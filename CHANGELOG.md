@@ -8,6 +8,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 Nothing yet. Add your entry under `Added`, `Changed` or `Fixed`.
 
+### Changed
+- Pull requests are reviewed by GitHub Copilot automatically: a repository
+  ruleset (`Copilot review on every PR`) asks for a review on every push to a PR
+  against `main`. Drafts are skipped until they are marked ready.
+
 ## [0.2.0] - 2026-12-01
 
 Audit and replay. Full notes: <https://github.com/iruzen-dono/workless/releases/tag/v0.2.0>
