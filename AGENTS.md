@@ -57,6 +57,20 @@ CI (`.github/workflows/ci.yml`) has four jobs: backend (PostgreSQL service, Pint
 then PHPUnit), frontend (lint, types, build), e2e (Playwright against a real
 backend), docker (builds both images).
 
+## How work lands (maintainers included)
+
+Nobody commits straight to `main`, not even the owner. The sequence is always:
+
+1. claim the issue with a short comment ("taking this") so two people do not
+   write the same patch;
+2. `git checkout -b <type>/<slug>` — `fix/`, `feat/`, `docs/`, `test/`, `chore/`;
+3. commit in small steps, `CHANGELOG.md` updated under `## [Unreleased]`;
+4. open a PR, wait for the four CI jobs, squash-merge.
+
+`main` is protected for everyone but admins, and the admin bypass exists only so
+a release fix is possible — not as a shortcut. A direct push skips the review
+that the rest of the project depends on.
+
 ## Rules that keep the engine honest
 
 - **A step type exists only if a runner exists.** `StepRunnerService` maps every
