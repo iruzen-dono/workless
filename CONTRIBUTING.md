@@ -85,7 +85,9 @@ and an approval waiting for a decision, so every page has something in it.
 - Claim the issue first: a one-line comment ("taking this") is enough, and it
   stops two people writing the same patch.
 - Work on a branch: `fix/`, `feat/`, `docs/`, `test/` or `chore/` + a short slug.
-  `main` accepts no direct commit, from anyone.
+  Normal work never lands on `main` directly. The maintainer keeps one narrow
+  exception — an admin bypass for a release fix that cannot wait — documented in
+  `AGENTS.md`; everything else, including their own work, goes through a PR.
 - One concern per PR. If you touch the engine and the UI, split it.
 - Describe the failure mode you fixed, not the files you touched.
 - Link the issue, and paste the test output that proves it.
