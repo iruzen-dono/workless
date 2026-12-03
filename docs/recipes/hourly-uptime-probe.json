@@ -1,0 +1,56 @@
+{
+  "name": "Hourly uptime probe",
+  "description": "Checks a public URL every hour and alerts Slack when the answer is 400 or worse. Needs the URL, a Slack integration and an active schedule.",
+  "tags": ["monitoring", "slack"],
+  "steps": [
+    {
+      "step_type": "schedule",
+      "label": "Every hour",
+      "config": {},
+      "position_x": 0,
+      "position_y": 160
+    },
+    {
+      "step_type": "http_request",
+      "label": "Probe the URL",
+      "config": {
+        "method": "GET",
+        "url": "https://example.com/health",
+        "headers": "{}",
+        "timeout": 10
+      },
+      "position_x": 260,
+      "position_y": 160
+    },
+    {
+      "step_type": "condition",
+      "label": "Status >= 400?",
+      "config": {
+        "field": "status",
+        "operator": "gte",
+        "value": 400
+      },
+      "position_x": 520,
+      "position_y": 160
+    },
+    {
+      "step_type": "slack_message",
+      "label": "Alert Slack",
+      "config": {
+        "text": "Service down (status {{status}}): {{body}}"
+      },
+      "position_x": 780,
+      "position_y": 160
+    }
+  ],
+  "connections": [
+    { "source_step_index": 0, "target_step_index": 1, "type": "success" },
+    { "source_step_index": 1, "target_step_index": 2, "type": "success" },
+    {
+      "source_step_index": 2,
+      "target_step_index": 3,
+      "type": "success",
+      "condition_expression": { "field": "result", "operator": "equals", "value": true }
+    }
+  ]
+}

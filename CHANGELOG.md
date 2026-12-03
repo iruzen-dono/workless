@@ -16,6 +16,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   refused with **409** while an execution is running, because a run walks the
   live steps and swapping them mid-flight would leave it half-old with no record
   of which. The workflow page now has a "Historique" action.
+- Three importable recipes under `docs/recipes/`: an hourly uptime probe, a
+  human-in-the-loop ticket flow and a nightly S3 export, each documented with the
+  credentials it needs in `docs/recipes.md`. `RecipeTest` imports every file and
+  asserts the graph it creates, so a recipe cannot rot (#9).
+
+### Fixed
+- `docs/api.md` carries the full route index now (58 routes, method and path) and
+  `DocumentationTest` fails, naming each missing route, when one is added without
+  documenting it. The README had drifted to "55 routes" while the router served
+  58 (#15).
 
 ## [0.3.0] - 2026-12-02
 
