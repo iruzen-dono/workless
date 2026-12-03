@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 55 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 58 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -200,9 +200,13 @@ sub-workflow inputs.
 `slack-notify` · `ai-triage` · `daily-report` · `http-health-check` ·
 `ai-email-summary` · `sql-digest` · `approval-publish` · `loop-batch`
 
+Three more, written for a purpose and importable as files — an uptime probe, a
+human-in-the-loop ticket flow and a nightly S3 export — with the credentials each
+one needs: [`docs/recipes.md`](./docs/recipes.md).
+
 ## API
 
-55 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+58 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```

@@ -213,3 +213,72 @@ curl -s -X POST localhost:8000/api/integrations/slack/connect \
 - Lists are paginated: `{"data":[…],"current_page":1,"last_page":1,"total":n}`.
 - A workflow read returns `rev`; send it back on writes you want to guard.
 - Authenticated routes are throttled (`120/min` per user); the four work-creating writes (`execute`, `retry`, `replay`, `import`) are capped at `60/min`. A `429` carries a `Retry-After` header.
+
+## Route index
+
+Every route under `/api`, one line each. Regenerate with
+`cd backend && php artisan route:list --path=api`, and paste the table back:
+`DocumentationTest` fails when a route is missing here, printing the missing
+method and path.
+
+| Method | Path |
+|---|---|
+| GET | `/api/analytics/summary` |
+| GET | `/api/approvals` |
+| GET | `/api/approvals/pending` |
+| POST | `/api/approvals/{approvalRequest}/respond` |
+| POST | `/api/auth/login` |
+| POST | `/api/auth/logout` |
+| GET | `/api/auth/me` |
+| POST | `/api/auth/register` |
+| GET | `/api/executions` |
+| GET | `/api/executions/{execution}` |
+| GET | `/api/executions/{execution}/audit` |
+| POST | `/api/executions/{execution}/cancel` |
+| GET | `/api/executions/{execution}/compare` |
+| POST | `/api/executions/{execution}/replay` |
+| POST | `/api/executions/{execution}/retry` |
+| GET | `/api/executions/{execution}/stream` |
+| GET | `/api/integrations` |
+| POST | `/api/integrations/{type}/connect` |
+| GET | `/api/metrics` |
+| GET | `/api/queue/failed` |
+| DELETE | `/api/queue/failed/{id}` |
+| POST | `/api/queue/failed/{id}/retry` |
+| GET | `/api/queue/stats` |
+| GET | `/api/schedules` |
+| POST | `/api/schedules` |
+| DELETE | `/api/schedules/{schedule}` |
+| GET | `/api/schedules/{schedule}` |
+| PUT | `/api/schedules/{schedule}` |
+| GET | `/api/templates` |
+| POST | `/api/templates/{key}` |
+| POST | `/api/webhook/{token}` |
+| DELETE | `/api/webhooks/{webhookTrigger}` |
+| POST | `/api/webhooks/{webhookTrigger}/regenerate` |
+| POST | `/api/webhooks/{webhookTrigger}/toggle` |
+| GET | `/api/workflows` |
+| POST | `/api/workflows` |
+| POST | `/api/workflows/import` |
+| DELETE | `/api/workflows/{workflow}` |
+| GET | `/api/workflows/{workflow}` |
+| PUT | `/api/workflows/{workflow}` |
+| POST | `/api/workflows/{workflow}/clone` |
+| POST | `/api/workflows/{workflow}/deploy` |
+| POST | `/api/workflows/{workflow}/execute` |
+| GET | `/api/workflows/{workflow}/executions` |
+| GET | `/api/workflows/{workflow}/export` |
+| GET | `/api/workflows/{workflow}/step-connections` |
+| POST | `/api/workflows/{workflow}/step-connections` |
+| DELETE | `/api/workflows/{workflow}/step-connections/{stepConnection}` |
+| GET | `/api/workflows/{workflow}/steps` |
+| POST | `/api/workflows/{workflow}/steps` |
+| DELETE | `/api/workflows/{workflow}/steps/{step}` |
+| GET | `/api/workflows/{workflow}/steps/{step}` |
+| PUT | `/api/workflows/{workflow}/steps/{step}` |
+| GET | `/api/workflows/{workflow}/versions` |
+| GET | `/api/workflows/{workflow}/versions/{version}` |
+| POST | `/api/workflows/{workflow}/versions/{version}/restore` |
+| GET | `/api/workflows/{workflow}/webhooks` |
+| POST | `/api/workflows/{workflow}/webhooks` |
+

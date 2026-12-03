@@ -1,0 +1,51 @@
+{
+  "name": "Nightly export",
+  "description": "Every night, reads the last executions with a read-only query and writes the rows to S3-compatible storage. Needs an `s3` disk in config/filesystems.php and an active schedule.",
+  "tags": ["schedule", "export", "s3"],
+  "steps": [
+    {
+      "step_type": "schedule",
+      "label": "Every night",
+      "config": {},
+      "position_x": 0,
+      "position_y": 160
+    },
+    {
+      "step_type": "database_query",
+      "label": "Read the executions",
+      "config": {
+        "query": "select id, workflow_id, status, created_at from executions order by id desc",
+        "limit": 500
+      },
+      "position_x": 260,
+      "position_y": 160
+    },
+    {
+      "step_type": "transform",
+      "label": "Pick the rows",
+      "config": {
+        "operation": "json_path",
+        "source_field": "rows"
+      },
+      "position_x": 520,
+      "position_y": 160
+    },
+    {
+      "step_type": "file_upload",
+      "label": "Write to object storage",
+      "config": {
+        "disk": "s3",
+        "path": "exports/nightly/",
+        "filename": "executions.json",
+        "content": "{{input}}"
+      },
+      "position_x": 780,
+      "position_y": 160
+    }
+  ],
+  "connections": [
+    { "source_step_index": 0, "target_step_index": 1, "type": "success" },
+    { "source_step_index": 1, "target_step_index": 2, "type": "success" },
+    { "source_step_index": 2, "target_step_index": 3, "type": "success" }
+  ]
+}
