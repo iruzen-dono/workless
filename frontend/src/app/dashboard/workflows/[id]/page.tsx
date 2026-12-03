@@ -973,6 +973,7 @@ export default function WorkflowBuilderPage() {
             className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
             onClick={handleSave}
             disabled={isSaving || !isDirty}
+            title="Enregistrer (Ctrl+S)"
           >
             <Save className="h-4 w-4 mr-1" />
             {isSaving ? "Sauvegarde..." : "Sauvegarder"}

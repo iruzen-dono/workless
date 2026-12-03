@@ -8,18 +8,10 @@ import { ArrowLeft, Download, GitCompare, History, RotateCcw, XCircle } from "lu
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { JsonBlock } from "@/components/ui/JsonBlock";
 import { executionsApi } from "@/lib/api";
+import { STATUS_STYLES } from "@/lib/status-styles";
 import type { Execution, ExecutionStepResult } from "@/types";
-
-const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-zinc-800 text-zinc-400",
-  running: "bg-blue-950 text-blue-300",
-  paused: "bg-amber-950 text-amber-300",
-  completed: "bg-emerald-950 text-emerald-300",
-  completed_with_errors: "bg-amber-950 text-amber-200",
-  failed: "bg-rose-950 text-rose-300",
-  cancelled: "bg-zinc-800 text-zinc-500",
-};
 
 const LOG_STYLES: Record<string, string> = {
   info: "text-zinc-400",
@@ -243,12 +235,8 @@ export default function ExecutionDetailPage() {
                     Données (sortie / entrée)
                   </summary>
                   <div className="mt-2 grid gap-2 lg:grid-cols-2">
-                    <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-400">
-                      {JSON.stringify(result.output_data ?? {}, null, 2)}
-                    </pre>
-                    <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-500">
-                      {JSON.stringify(result.input_data ?? {}, null, 2)}
-                    </pre>
+                    <JsonBlock value={result.output_data} />
+                    <JsonBlock value={result.input_data} muted />
                   </div>
                 </details>
               </Card>

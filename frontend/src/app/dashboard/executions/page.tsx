@@ -8,17 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { executionsApi } from "@/lib/api";
+import { STATUS_STYLES } from "@/lib/status-styles";
 import type { Execution } from "@/types";
-
-const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-zinc-800 text-zinc-400",
-  running: "bg-blue-950 text-blue-300",
-  paused: "bg-amber-950 text-amber-300",
-  completed: "bg-emerald-950 text-emerald-300",
-  completed_with_errors: "bg-amber-950 text-amber-200",
-  failed: "bg-rose-950 text-rose-300",
-  cancelled: "bg-zinc-800 text-zinc-500",
-};
 
 const FILTERS = ["", "failed", "completed_with_errors", "running", "paused", "completed"];
 

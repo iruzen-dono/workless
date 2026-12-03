@@ -69,3 +69,50 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
 
   await api.dispose();
 });
+
+/**
+ * The builder accepts keyboard shortcuts now (#13). The one that used to eat
+ * characters — Backspace/Delete — is checked first: it must remove the selected
+ * node and nothing else, and the undo stack must bring it back.
+ */
+test("Delete removes the selected node and Ctrl+Z restores it", async ({ page }) => {
+  const api = await playwrightRequest.newContext({ baseURL: API });
+
+  const email = `e2e-keys-${Date.now()}@workless.test`;
+  const register = await api.post("/api/auth/register", {
+    data: {
+      name: "E2E",
+      email,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "E2E workspace",
+    },
+  });
+  expect(register.status()).toBe(201);
+  const token: string = (await register.json()).data.token;
+
+  const created = await api.post("/api/templates/ai-triage", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(created.status()).toBe(201);
+  const workflowId: number = (await created.json()).data.id;
+
+  await page.addInitScript(([value]) => {
+    window.localStorage.setItem("workless.token", value);
+  }, [token]);
+
+  await page.goto(`/dashboard/workflows/${workflowId}`);
+  const nodes = page.locator(".react-flow__node");
+  await expect(nodes).toHaveCount(3);
+
+  await nodes.first().click();
+  await expect(nodes.first()).toHaveClass(/selected/);
+
+  await page.keyboard.press("Delete");
+  await expect(nodes).toHaveCount(2);
+
+  await page.keyboard.press("Control+z");
+  await expect(nodes).toHaveCount(3);
+
+  await api.dispose();
+});

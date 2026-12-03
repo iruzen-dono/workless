@@ -7,6 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- The frontend has a unit test runner: Vitest + React Testing Library
+  (`npm test`, `npm run test:watch`), wired into CI next to `lint` and `tsc`.
+  Three regressions are covered for real, no snapshots: every execution status
+  the API can return has a badge class, the JSON block pretty-prints an object
+  and renders `{}` for `null`, and `StepConfigPanel` renders the right fields for
+  two different step types (#14).
 - **Version history, and going back to it.** `GET /workflows/{id}/versions` lists
   the pinned definitions newest first with what each one contains, how many
   executions cite it, and which one is the live graph; `GET .../versions/{id}`
@@ -16,6 +22,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   refused with **409** while an execution is running, because a run walks the
   live steps and swapping them mid-flight would leave it half-old with no record
   of which. The workflow page now has a "Historique" action.
+
+### Fixed
+- The builder's keyboard shortcuts were wired but invisible and untested: the
+  Save button now advertises `Ctrl+S` in its title, and an end-to-end test
+  asserts that `Delete` removes the selected node and `Ctrl+Z` restores it (#13).
 
 ## [0.3.0] - 2026-12-02
 
