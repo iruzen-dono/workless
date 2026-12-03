@@ -34,3 +34,6 @@ export const STATUS_STYLES: Record<string, string> = {
   cancelled: "bg-zinc-800 text-zinc-500",
   skipped: "bg-zinc-800 text-zinc-500",
 };
+
+/** Status filter of the executions list: "all" first, then every status. */
+export const EXECUTION_FILTERS = ["", ...EXECUTION_STATUSES];

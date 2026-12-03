@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXECUTION_STATUSES, STATUS_STYLES } from "./status-styles";
+import { EXECUTION_FILTERS, EXECUTION_STATUSES, STATUS_STYLES } from "./status-styles";
 
 /**
  * The bug this catches: a status the API can return with no badge class, so the
@@ -23,5 +23,9 @@ describe("STATUS_STYLES", () => {
     for (const status of EXECUTION_STATUSES) {
       expect(STATUS_STYLES[status]?.trim().length ?? 0).toBeGreaterThan(0);
     }
+  });
+
+  it("offers every status in the list filter, plus the empty one", () => {
+    expect(EXECUTION_FILTERS).toEqual(["", ...EXECUTION_STATUSES]);
   });
 });

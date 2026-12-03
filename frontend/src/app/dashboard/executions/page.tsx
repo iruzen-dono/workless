@@ -8,10 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { executionsApi } from "@/lib/api";
-import { STATUS_STYLES } from "@/lib/status-styles";
+import { EXECUTION_FILTERS, STATUS_STYLES } from "@/lib/status-styles";
 import type { Execution } from "@/types";
 
-const FILTERS = ["", "failed", "completed_with_errors", "running", "paused", "completed"];
+
 
 function formatDuration(ms: number | null | undefined): string {
   if (!ms) return "—";
@@ -105,7 +105,7 @@ export default function ExecutionsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
-          {FILTERS.map((value) => (
+          {EXECUTION_FILTERS.map((value) => (
             <button
               key={value || "all"}
               onClick={() => {

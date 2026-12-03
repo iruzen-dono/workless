@@ -211,19 +211,19 @@ function DataFlowEdge({
           className="overflow-visible"
           style={{ pointerEvents: "none" }}
         >
-          <div className="bg-white rounded-lg shadow-xl border border-zinc-200 p-3 text-xs">
-            <div className="font-semibold text-zinc-800 mb-1 truncate">
+          <div className="bg-zinc-900 rounded-lg shadow-xl border border-zinc-800 p-3 text-xs">
+            <div className="font-semibold text-zinc-100 mb-1 truncate">
               {sourceLabel} → {targetLabel}
             </div>
-            <div className="text-zinc-500 space-y-0.5">
+            <div className="text-zinc-400 space-y-0.5">
               <span>Status: </span>
               <span
                 className={
                   status === "success"
-                    ? "text-green-600 font-medium"
+                    ? "text-emerald-300 font-medium"
                     : status === "error"
-                      ? "text-red-600 font-medium"
-                      : "text-blue-600 font-medium"
+                      ? "text-rose-300 font-medium"
+                      : "text-blue-300 font-medium"
                 }
               >
                 {status === "running"
@@ -236,7 +236,7 @@ function DataFlowEdge({
               </span>
             </div>
             {data?.lastOutput && (
-              <div className="mt-1 text-zinc-400 truncate">
+              <div className="mt-1 text-zinc-500 truncate">
                 Data: {JSON.stringify(data.lastOutput).slice(0, 40)}...
               </div>
             )}
@@ -266,21 +266,21 @@ function DataFlowEdge({
           align="start"
           side="top"
           sideOffset={4}
-          className="bg-white border-zinc-200 min-w-[160px]"
+          className="bg-zinc-900 border-zinc-800 min-w-[160px]"
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           <DropdownMenuItem
-            className="text-zinc-700 focus:bg-zinc-100 cursor-pointer"
+            className="text-zinc-300 focus:bg-zinc-800 cursor-pointer"
             onClick={handleDelete}
           >
-            Delete connection
+            Supprimer la connexion
           </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-zinc-200" />
           <DropdownMenuItem
-            className="text-zinc-700 focus:bg-zinc-100 cursor-pointer"
+            className="text-zinc-300 focus:bg-zinc-800 cursor-pointer"
             onClick={handleViewData}
           >
-            View data
+            Voir les données
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
