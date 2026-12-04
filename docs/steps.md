@@ -280,20 +280,24 @@ with a message naming both ways out.
 
 ## `sub_workflow`
 
-Runs another workflow and waits for the result — composition, not a queue hop.
+Dispatches another workflow onto the queue — one queue hop: the step returns
+immediately, it does not wait for the result.
 
 | Key | Required | Default |
 |---|---|---|
 | `workflow_id` | one of the two | — |
 | `workflow` | one of the two | — exact workflow name |
 | `include_input` | no | `true` |
-| `max_depth` | no | — guards runaway recursion |
+| `max_depth` | no | `3` — guards runaway recursion |
 
-**Returns:** `workflow_id`, `workflow_name`, `execution_id`, `status`, `depth`,
-`input_data`, `triggered_by`.
+**Returns:** `workflow_id`, `workflow_name`, `execution_id`, `depth`. That is the
+whole handoff: the sub-run is dispatched on the queue and runs on its own — the
+parent step never waits on it, and its own status is untouched when the sub-run
+fails. Track `execution_id` through the executions API for the sub-run's status
+and result; they never appear in the step's output.
 
 **Fails when:** the workflow is not found (`Sub-workflow not found. Provide
-workflow_id or an exact workflow name.`), or when the target is not deployed.
+workflow_id or an exact workflow name.`), or when the target has no steps.
 
 ---
 
