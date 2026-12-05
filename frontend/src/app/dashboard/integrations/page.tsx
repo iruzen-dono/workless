@@ -66,6 +66,20 @@ const integrationDefs = [
     ],
   },
   {
+    type: "imap",
+    label: "Email (IMAP, lecture)",
+    description: "Lire la boîte avec le même mot de passe d'application que l'envoi",
+    icon: Mail,
+    color: "bg-signal/10 text-signal-text border-signal/20",
+    fields: [
+      { key: "host", label: "Serveur IMAP", type: "text", placeholder: "imap.gmail.com" },
+      { key: "port", label: "Port", type: "text", placeholder: "993" },
+      { key: "username", label: "Utilisateur", type: "text", placeholder: "user@gmail.com" },
+      { key: "password", label: "Mot de passe d'application", type: "password", placeholder: "••••••••" },
+      { key: "encryption", label: "Chiffrement", type: "text", placeholder: "ssl" },
+    ],
+  },
+  {
     type: "http",
     label: "HTTP / Webhook",
     description: "Webhook entrant personnalisé",
