@@ -1,8 +1,11 @@
 # Build stage
 FROM php:8.3-cli-alpine AS build
 
-RUN apk add --no-cache postgresql-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-install pdo pdo_pgsql pcntl \
+# libzip: `webklex/php-imap` declares ext-zip, and composer refuses to install
+# against a platform that lacks it. The library never opens a zip itself; the
+# extension is cheaper than telling composer to ignore a real requirement.
+RUN apk add --no-cache postgresql-dev libzip-dev linux-headers $PHPIZE_DEPS \
+    && docker-php-ext-install pdo pdo_pgsql pcntl zip \
     && pecl install redis \
     && docker-php-ext-enable redis
 
@@ -18,8 +21,8 @@ RUN composer install --no-dev --no-interaction --optimize-autoloader
 # Production stage
 FROM php:8.3-fpm-alpine
 
-RUN apk add --no-cache nodejs postgresql-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-install pdo pdo_pgsql pcntl \
+RUN apk add --no-cache nodejs postgresql-dev libzip-dev linux-headers $PHPIZE_DEPS \
+    && docker-php-ext-install pdo pdo_pgsql pcntl zip \
     && pecl install redis \
     && docker-php-ext-enable redis
 

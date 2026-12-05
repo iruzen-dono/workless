@@ -29,6 +29,8 @@ final class IntegrationResolver
         'telegram_message' => 'telegram',
         'email' => 'smtp',
         'email_send' => 'smtp',
+        'mail_list' => 'imap',
+        'mail_fetch' => 'imap',
     ];
 
     /**
@@ -40,6 +42,8 @@ final class IntegrationResolver
         'discord' => ['required' => ['webhook_url'], 'allowed' => ['webhook_url']],
         'telegram' => ['required' => ['bot_token', 'chat_id'], 'allowed' => ['bot_token', 'chat_id']],
         'smtp' => ['required' => ['host'], 'allowed' => ['host', 'port', 'username', 'password', 'encryption', 'from_address', 'from_name']],
+        // Same app password as smtp, read side: one credential per workspace.
+        'imap' => ['required' => ['host', 'username', 'password'], 'allowed' => ['host', 'port', 'username', 'password', 'encryption', 'validate_cert']],
         'openai' => ['required' => ['api_key'], 'allowed' => ['api_key']],
         'anthropic' => ['required' => ['api_key'], 'allowed' => ['api_key']],
     ];

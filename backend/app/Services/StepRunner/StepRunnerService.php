@@ -52,6 +52,8 @@ class StepRunnerService
             'sub_workflow' => new SubWorkflowRunner,
             'file_upload' => new FileUploadRunner,
             'loop' => new LoopRunner,
+            'mail_list' => new MailListRunner,
+            'mail_fetch' => new MailFetchRunner,
 
             // An agent, not a completion: off by default (WORKLESS_AGENT_ENABLED).
             // Resolved from the container: its transports are shared with the

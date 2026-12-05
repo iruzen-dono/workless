@@ -99,6 +99,8 @@ const nodeTypes = {
   discord_message: ActionNode,
   telegram_message: ActionNode,
   database_query: ActionNode,
+  mail_list: ActionNode,
+  mail_fetch: ActionNode,
   sub_workflow: ActionNode,
   file_upload: ActionNode,
 };
@@ -133,6 +135,8 @@ const paletteItems: PaletteItem[] = [
   { type: "discord_message", label: "Discord", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "telegram_message", label: "Telegram", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "database_query", label: "SQL (lecture)", category: "action", icon: <Database className="h-3.5 w-3.5" /> },
+  { type: "mail_list", label: "Lire la boîte", category: "action", icon: <Mail className="h-3.5 w-3.5" /> },
+  { type: "mail_fetch", label: "Lire un message", category: "action", icon: <Mail className="h-3.5 w-3.5" /> },
   { type: "sub_workflow", label: "Sous-workflow", category: "action", icon: <Layers className="h-3.5 w-3.5" /> },
   { type: "file_upload", label: "Écrire un fichier", category: "action", icon: <Upload className="h-3.5 w-3.5" /> },
   { type: "agent", label: "Agent (opt-in)", category: "action", icon: <Bot className="h-3.5 w-3.5" /> },
