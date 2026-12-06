@@ -135,39 +135,57 @@ return [
     ],
 
     'ai-email-summary' => [
-        'name' => 'Résumé IA → email',
-        'description' => 'Reçoit un texte par webhook, le résume avec un LLM et l\'envoie par email.',
+        'name' => 'Texte → image → email',
+        'description' => 'Reçoit un texte par webhook, en fait décrire une illustration par un LLM, la génère, puis l\'envoie par email en pièce jointe. Deux choses à renseigner : l\'URL de votre modèle (Ollama, LM Studio, vLLM…) et l\'adresse du destinataire.',
         'category' => 'IA',
-        'icon' => 'Sparkles',
+        'icon' => 'Image',
         'steps' => [
             [
                 'key' => 'hook', 'type' => 'webhook', 'label' => 'Texte entrant',
-                'config' => [], 'x' => 0, 'y' => 140,
+                'config' => [], 'x' => 0, 'y' => 160,
             ],
             [
-                'key' => 'summary', 'type' => 'ai', 'label' => 'Résumer',
+                'key' => 'description', 'type' => 'ai', 'label' => 'Décrire l\'illustration',
                 'config' => [
-                    'provider' => 'openai',
-                    'model' => 'gpt-4o-mini',
-                    'prompt' => "Résume ce texte en 5 puces maximum, en français :\n{{input}}",
-                    'max_tokens' => 400,
-                ], 'x' => 280, 'y' => 140,
+                    // A local model by default: the container reaches the host
+                    // through host.docker.internal. Pick `custom` for anything
+                    // answering /chat/completions.
+                    'provider' => 'custom',
+                    'base_url' => 'http://host.docker.internal:11434/v1',
+                    'model' => 'llama3.2',
+                    'prompt' => "Transforme ce texte en une description visuelle pour un générateur d'images : sujet, style, lumière, cadrage, palette. Une seule phrase, en anglais, sans préambule.\n\n{{input}}",
+                    'max_tokens' => 200,
+                    'temperature' => 0.4,
+                ], 'x' => 280, 'y' => 160,
             ],
             [
-                'key' => 'mail', 'type' => 'email', 'label' => 'Envoyer le résumé',
+                'key' => 'image', 'type' => 'image', 'label' => 'Générer l\'image',
+                'config' => [
+                    'provider' => 'a1111',
+                    'base_url' => 'http://host.docker.internal:7860',
+                    'prompt' => '{{response}}',
+                    'negative_prompt' => 'text, watermark, signature, blurry, low quality',
+                    'size' => '768x768',
+                    'steps' => 28,
+                    'cfg_scale' => 7,
+                ], 'x' => 560, 'y' => 160,
+            ],
+            [
+                'key' => 'mail', 'type' => 'email', 'label' => 'Envoyer l\'image',
                 'config' => [
                     'to' => '',
-                    'subject' => 'Résumé automatique',
-                    'body' => '{{response}}',
-                ], 'x' => 560, 'y' => 140,
+                    'subject' => 'Votre illustration',
+                    'body' => "Illustration générée à partir de votre texte.\n\nDescription utilisée :\n{{prompt}}",
+                    'attach' => '{{absolute_path}}',
+                ], 'x' => 840, 'y' => 160,
             ],
         ],
         'connections' => [
-            ['from' => 'hook', 'to' => 'summary'],
-            ['from' => 'summary', 'to' => 'mail'],
+            ['from' => 'hook', 'to' => 'description'],
+            ['from' => 'description', 'to' => 'image'],
+            ['from' => 'image', 'to' => 'mail'],
         ],
     ],
-
     'sql-digest' => [
         'name' => 'Digest SQL quotidien',
         'description' => 'Lit une requête SELECT en lecture seule, la commente avec un LLM et l\'envoie par email.',

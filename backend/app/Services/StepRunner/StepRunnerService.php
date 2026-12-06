@@ -51,6 +51,7 @@ class StepRunnerService
             'database_query' => new DatabaseQueryRunner,
             'sub_workflow' => new SubWorkflowRunner,
             'file_upload' => new FileUploadRunner,
+            'image' => new ImageRunner,
             'loop' => new LoopRunner,
 
             // An agent, not a completion: off by default (WORKLESS_AGENT_ENABLED).

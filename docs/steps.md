@@ -124,10 +124,11 @@ through the application mailer. Both exist so old workflows keep working.
 | `to` | **yes** | — |
 | `subject` | no | `No Subject` |
 | `body` | **yes** | — |
-| `from_name` | no | — |
+| `attach` | no | — | absolute path produced by an earlier step (the `image` step returns `absolute_path`); a filled-in path that does not exist fails the step instead of sending without it |
+| `from_address`, `from_name` | no | — |
 | `host`, `port`, `username`, `password`, `encryption` | no | `587`, `tls` | only used when no `smtp` integration is connected |
 
-**Returns:** `to`, `subject`, `transport` (`integration` or `application`).
+**Returns:** `to`, `subject`, `body`, `attached` (path or `null`).
 
 ---
 
@@ -246,12 +247,57 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 | Key | Required | Default |
 |---|---|---|
 | `prompt` | **yes** | `''` |
-| `provider` | no | `openai` (`anthropic` also supported) |
+| `provider` | no | `openai` — `anthropic`, `ollama`, `custom` |
 | `model` | no | provider default |
 | `system` | no | — |
 | `api_key`, `base_url`, `max_tokens`, `temperature`, `timeout` | no | — |
 
-**Returns:** `content`, `completion_tokens`.
+**Returns:** `response`, `provider`, `model`, `usage` (`prompt_tokens` / `completion_tokens`
+/ `total_tokens`).
+
+### Plugging your own model
+
+`custom` is the provider to pick for a model you host. It speaks the OpenAI
+`/chat/completions` shape, so it works with LM Studio, vLLM, llama.cpp's server, Ollama on
+another machine, or a gateway:
+
+| | |
+|---|---|
+| `provider` | `custom` |
+| `base_url` | `http://host.docker.internal:11434/v1` — from a container, the host is `host.docker.internal`, not `localhost` |
+| `model` | the exact name the server answers, e.g. `qwen3:8b`, `deepseek-v4.1`, `llama3.2` |
+| `api_key` | empty for a local server; any value the gateway expects otherwise |
+
+Ollama is also a first-class provider (`provider: ollama`), which defaults to
+`http://localhost:11434/v1` and appends `/v1` if you omit it.
+
+---
+
+## `image`
+
+Text to image. Writes the PNG to a disk declared in `config/filesystems.php` (never an
+adapter the step invents) under `workless/images/`, and returns both the path relative to
+the disk and the absolute one — so the next step can attach it or link to it.
+
+Local first: `a1111` talks to Stable Diffusion WebUI, needs no key, and is the default.
+
+| Key | Required | Default |
+|---|---|---|
+| `prompt` | **yes** | — (usually `{{response}}` from the step before) |
+| `provider` | no | `a1111` — `openai` (`/v1/images/generations`), `custom` (same call on your own `base_url`) |
+| `base_url` | `custom` only | `http://127.0.0.1:7860` for a1111, `api.openai.com/v1` for openai |
+| `api_key` | no | — (or `OPENAI_API_KEY`); unused by a1111 |
+| `model` | no | `gpt-image-1` for openai; ignored by a1111 |
+| `negative_prompt`, `steps`, `cfg_scale`, `seed` | no | a1111 only (`25`, `7`, `-1`) |
+| `size` | no | `512x512` — `256x256`, `512x512`, `768x768`, `1024x1024` |
+| `disk` | no | `local` |
+| `timeout` | no | `120` |
+
+**Returns:** `provider`, `model`, `prompt`, `disk`, `path`, `absolute_path`, `bytes`,
+`width`, `height`, `mime`.
+
+From a container, a WebUI running on the host is `http://host.docker.internal:7860`, and
+the WebUI must be started with `--api` (or `--nowebui`) for `/sdapi/v1/txt2img` to answer.
 
 ---
 

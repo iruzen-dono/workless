@@ -69,8 +69,6 @@ export const KNOWN_STEP_TYPES = new Set([
   "http_request",
   "condition",
   "delay",
-  "email",
-  "email_send",
   "discord_message",
   "slack_message",
   "telegram_message",
@@ -83,7 +81,6 @@ export const KNOWN_STEP_TYPES = new Set([
   "error_handler",
   "approval",
   "loop",
-  "ai",
 ]);
 
 /**
@@ -171,14 +168,6 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Delay" },
         { key: "delay_seconds", label: "Delay (seconds)", type: "number", placeholder: "60" },
-      ];
-    case "email":
-    case "email_send":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Send Email" },
-        { key: "to", label: "To", type: "text", placeholder: "user@example.com" },
-        { key: "subject", label: "Subject", type: "text", placeholder: "Hello!" },
-        { key: "body", label: "Body", type: "textarea", placeholder: "Email content..." },
       ];
     case "discord_message":
       return [
@@ -319,28 +308,6 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
           ],
         },
         { key: "condition_value", label: "Exit Condition Value", type: "text", placeholder: "(optional) e.g. done" },
-      ];
-    case "ai":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "AI step" },
-        {
-          key: "provider",
-          label: "Provider",
-          type: "select",
-          options: [
-            { label: "OpenAI", value: "openai" },
-            { label: "Anthropic", value: "anthropic" },
-            { label: "Ollama (Local)", value: "ollama" },
-          ],
-        },
-        { key: "model", label: "Model", type: "text", placeholder: "gpt-4o-mini" },
-        { key: "system", label: "System Prompt", type: "textarea", placeholder: "(optional) You are a helpful assistant..." },
-        { key: "prompt", label: "Prompt", type: "textarea", placeholder: "Use {{field}} or {{input}} to inject data from previous steps" },
-        { key: "api_key", label: "API Key", type: "password", placeholder: "sk-... (or set OPENAI_API_KEY in .env)" },
-        { key: "base_url", label: "Base URL", type: "text", placeholder: "(optional) https://api.openai.com/v1" },
-        { key: "temperature", label: "Temperature", type: "number", placeholder: "0.7" },
-        { key: "max_tokens", label: "Max Tokens", type: "number", placeholder: "1024" },
-        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "60" },
       ];
     default:
       return [

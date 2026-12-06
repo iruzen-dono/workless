@@ -5,7 +5,7 @@ namespace App\Services\StepRunner;
 use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 
-class EmailRunner implements StepRunnerInterface
+class EmailRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -14,6 +14,17 @@ class EmailRunner implements StepRunnerInterface
         $to = trim($this->interpolate((string) ($config['to'] ?? ''), $input));
         $subject = $this->interpolate((string) ($config['subject'] ?? 'No Subject'), $input);
         $body = $this->interpolate((string) ($config['body'] ?? ''), $input);
+        $attach = trim($this->interpolate((string) ($config['attach'] ?? ''), $input));
+
+        // An attachment is a path produced by an earlier step (an image, an
+        // export). A path that was filled in but does not exist is an error, not
+        // a silently missing attachment.
+        if ($attach !== '' && ! is_file($attach)) {
+            return [
+                'success' => false,
+                'error' => "Attachment not found: '{$attach}'.",
+            ];
+        }
 
         if ($to === '') {
             return [
@@ -30,7 +41,7 @@ class EmailRunner implements StepRunnerInterface
         }
 
         try {
-            $compose = function ($message) use ($to, $subject, $config) {
+            $compose = function ($message) use ($to, $subject, $config, $attach) {
                 $message->to($to)->subject($subject);
 
                 if (! empty($config['from_address'])) {
@@ -38,6 +49,10 @@ class EmailRunner implements StepRunnerInterface
                         (string) $config['from_address'],
                         (string) ($config['from_name'] ?? '')
                     );
+                }
+
+                if ($attach !== '') {
+                    $message->attach($attach);
                 }
             };
 
@@ -58,6 +73,7 @@ class EmailRunner implements StepRunnerInterface
                 'to' => $to,
                 'subject' => $subject,
                 'body' => $body,
+                'attached' => $attach !== '' ? $attach : null,
             ];
         } catch (\Throwable $e) {
             return [
@@ -84,9 +100,71 @@ class EmailRunner implements StepRunnerInterface
             'port' => (int) ($config['port'] ?? 587),
             'username' => $config['username'] ?? null,
             'password' => $config['password'] ?? null,
-            'encryption' => $config['encryption'] ?? 'tls',
+            'encryption' => in_array($config['encryption'] ?? 'tls', ['tls', 'ssl'], true)
+                ? $config['encryption']
+                : null,
         ]]);
 
         return Mail::mailer('integration');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            [
+                'key' => 'to',
+                'label' => 'To',
+                'type' => 'text',
+                'required' => true,
+                'placeholder' => 'vous@exemple.com',
+                'help' => 'One address. It may come from the input, for example \'{{email}}\'.',
+            ],
+            ['key' => 'subject', 'label' => 'Subject', 'type' => 'text', 'default' => 'Workless — exécution'],
+            [
+                'key' => 'body',
+                'label' => 'Body',
+                'type' => 'textarea',
+                'placeholder' => '{{response}}',
+                'help' => 'Plain text; {{path.to.value}} inserts a value produced upstream.',
+            ],
+            [
+                'key' => 'attach',
+                'label' => 'Attachment',
+                'type' => 'text',
+                'placeholder' => '{{absolute_path}}',
+                'help' => 'An absolute path produced by an earlier step (the image step returns `absolute_path`). Leave empty to send no attachment.',
+            ],
+            [
+                'key' => 'from_address',
+                'label' => 'From address',
+                'type' => 'text',
+                'help' => 'Optional. Without it the application mailer\'s own from address is used.',
+            ],
+            ['key' => 'from_name', 'label' => 'From name', 'type' => 'text'],
+            [
+                'key' => 'host',
+                'label' => 'SMTP host',
+                'type' => 'text',
+                'placeholder' => 'smtp.exemple.com',
+                'help' => 'Fill the six SMTP fields below to send through your own server. Leave empty to use the application mailer (MAIL_* in the backend environment).',
+            ],
+            ['key' => 'port', 'label' => 'SMTP port', 'type' => 'number', 'default' => 587],
+            ['key' => 'username', 'label' => 'SMTP username', 'type' => 'text'],
+            ['key' => 'password', 'label' => 'SMTP password', 'type' => 'password'],
+            [
+                'key' => 'encryption',
+                'label' => 'Encryption',
+                'type' => 'select',
+                'default' => 'tls',
+                'options' => [
+                    ['value' => 'tls', 'label' => 'TLS (587)'],
+                    ['value' => 'ssl', 'label' => 'SSL (465)'],
+                    ['value' => 'none', 'label' => 'None (local relay)'],
+                ],
+            ],
+        ];
     }
 }
