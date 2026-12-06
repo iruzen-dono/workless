@@ -72,13 +72,13 @@ function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) {
           type="source"
           position={Position.Bottom}
           id="yes"
-          className="!bg-ok !border-emerald-600 !w-3 !h-3 !left-[30%]"
+          className="!bg-ok !border-ok !w-3 !h-3 !left-[30%]"
         />
         <Handle
           type="source"
           position={Position.Bottom}
           id="error"
-          className="!bg-current !border-red-600 !w-3 !h-3 !left-[70%]"
+          className="!bg-current !border-brick !w-3 !h-3 !left-[70%]"
         />
       </div>
     </div>

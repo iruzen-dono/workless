@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Masthead } from "@/components/shell/masthead";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { EmptyState } from "@/components/shell/empty-state";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
@@ -295,22 +296,17 @@ export default function SchedulesPage() {
       ) : (
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <Card className="border-rule bg-surface p-12 text-center">
-              <Clock className="h-12 w-12 text-faint mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-muted mb-2">
-                Aucun schedule
-              </h3>
-              <p className="text-sm text-faint mb-4">
-                Créez votre premier schedule pour planifier des tâches
-              </p>
-              <Button
-                className="bg-signal hover:bg-signal"
-                onClick={openNew}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Créer un schedule
-              </Button>
-            </Card>
+            <EmptyState
+              label="planification"
+              title="Aucun schedule"
+              body="Un schedule lance un workflow à heure fixe, sans que personne ne clique. Créez-en un pour que l'instance travaille la nuit."
+              action={
+                <Button onClick={openNew}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Créer un schedule
+                </Button>
+              }
+            />
           ) : (
             filtered.map((schedule) => (
               <Card

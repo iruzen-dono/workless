@@ -682,16 +682,16 @@ export default function StepConfigPanel({
           </div>
         )}
         {stepType === "code" && (
-          <div className="rounded-none border border-cyan-900/50 bg-cyan-950/20 p-3">
-            <p className="text-xs text-cyan-400 leading-relaxed">
-              The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">input</code> object.
+          <div className="rounded-none border border-rule bg-ground/40 p-3">
+            <p className="text-xs text-muted leading-relaxed">
+              The code runs in a sandboxed Node.js VM. Use <code className="text-paper font-mono text-[11px] bg-raised px-1">return</code> to output data. Input is available in <code className="text-paper font-mono text-[11px] bg-raised px-1">input</code> object.
             </p>
           </div>
         )}
         {stepType === "ai" && (
-          <div className="rounded-none border border-purple-900/50 bg-purple-950/20 p-3">
-            <p className="text-xs text-purple-300 leading-relaxed">
-              The reply is stored as <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
+          <div className="rounded-none border border-rule bg-ground/40 p-3">
+            <p className="text-xs text-muted leading-relaxed">
+              The reply is stored as <code className="text-paper font-mono text-[11px] bg-raised px-1">response</code> for the next steps. Interpolate upstream data with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{field}}"}</code> or the whole payload with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
           </div>
         )}
@@ -704,7 +704,7 @@ export default function StepConfigPanel({
             <label className="flex items-center gap-2 text-xs text-muted">
               <input
                 type="checkbox"
-                className="accent-violet-500"
+                className="accent-signal"
                 checked={config.retry_on_fail === true || config.retry_on_fail === "true"}
                 onChange={(e) => updateConfig("retry_on_fail", e.target.checked)}
               />
@@ -791,12 +791,12 @@ export default function StepConfigPanel({
                       <span className="text-xs font-medium text-muted">Statut</span>
                       <span
                         className={`text-xs font-semibold flex items-center gap-1 ${
-                          webhook.is_active ? "text-green-400" : "text-brick"
+                          webhook.is_active ? "text-ok" : "text-brick"
                         }`}
                       >
                         <span
                           className={`w-2 h-2 rounded-none ${
-                            webhook.is_active ? "bg-green-400" : "bg-red-400"
+                            webhook.is_active ? "bg-ok" : "bg-brick"
                           }`}
                         />
                         {webhook.is_active ? "Actif" : "Inactif"}
@@ -809,8 +809,8 @@ export default function StepConfigPanel({
                       size="sm"
                       className={`w-full text-xs ${
                         webhook.is_active
-                          ? "border-red-800/50 text-brick hover:bg-red-950/30"
-                          : "border-green-800/50 text-green-400 hover:bg-green-950/30"
+                          ? "border-brick/40 text-brick hover:bg-brick/10"
+                          : "border-ok/40 text-ok hover:bg-ok/10"
                       }`}
                       onClick={() => toggleMutation.mutate()}
                       disabled={toggleMutation.isPending}
@@ -908,7 +908,7 @@ export default function StepConfigPanel({
         </Button>
         <Button
           variant="ghost"
-          className="w-full text-brick hover:text-brick hover:bg-red-900/20"
+          className="w-full text-brick hover:text-brick hover:bg-brick/10"
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />

@@ -156,7 +156,7 @@ export default function AnalyticsPage() {
               value={formatDuration(totals.avg_duration_ms)}
               detail={`médiane ${formatDuration(totals.median_duration_ms)}`}
               icon={Clock}
-              tone="text-sky-400"
+              tone="text-muted"
             />
             <StatCard
               label="Échecs"

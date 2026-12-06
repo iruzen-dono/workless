@@ -33,7 +33,7 @@ import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 const statusColors: Record<string, string> = {
   draft: "bg-raised text-muted",
   active: "bg-ok/15 text-ok border-ok/40",
-  paused: "bg-ochre/10 text-ochre border-amber-800",
+  paused: "bg-ochre/10 text-ochre border-ochre/30",
   archived: "bg-raised text-faint",
 };
 

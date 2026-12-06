@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { EmptyState } from "@/components/shell/empty-state";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Circle,
@@ -22,15 +23,15 @@ import type { FailedJob } from "@/lib/api";
 
 const priorityColors: Record<string, { bg: string; text: string; bar: string; border: string }> = {
   high: {
-    bg: "bg-red-500/10",
+    bg: "bg-brick/10",
     text: "text-brick",
-    bar: "bg-red-500",
+    bar: "bg-brick",
     border: "border-brick/20",
   },
   default: {
-    bg: "bg-amber-500/10",
+    bg: "bg-ochre/10",
     text: "text-ochre",
-    bar: "bg-amber-500",
+    bar: "bg-ochre",
     border: "border-ochre/20",
   },
   low: {
@@ -179,7 +180,7 @@ function FailedJobsTable() {
       <div className="p-4 border-b border-rule flex items-center justify-between">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-5 w-5 text-brick" />
-          <h2 className="text-lg font-semibold text-paper">Failed Jobs</h2>
+          <h2 className="text-lg font-semibold text-paper">Jobs en échec</h2>
           {meta && (
             <span className="text-xs text-faint">({meta.total} total)</span>
           )}
@@ -213,14 +214,15 @@ function FailedJobsTable() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-center text-faint">Loading...</div>
+        <div className="p-8 text-center text-faint">Chargement…</div>
       ) : isError ? (
         <QueryError what="Les jobs en échec" onRetry={() => refetch()} />
       ) : jobs.length === 0 ? (
-        <div className="p-8 text-center text-faint">
-          <AlertCircle className="h-8 w-8 mx-auto mb-2 text-faint" />
-          <p className="text-sm">No failed jobs</p>
-        </div>
+        <EmptyState
+          label="file d'échecs"
+          title="Aucun job en échec"
+          body="La file est saine. Un job apparaît ici quand le worker l'abandonne, avec son payload et le bouton pour le relancer."
+        />
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -230,7 +232,7 @@ function FailedJobsTable() {
                   <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">ID</th>
                   <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Queue</th>
                   <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Payload</th>
-                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Failed At</th>
+                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Échec le</th>
                   <th className="text-right px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
@@ -243,10 +245,10 @@ function FailedJobsTable() {
                         variant="outline"
                         className={`text-xs ${
                           job.queue === "high"
-                            ? "bg-red-500/10 text-brick border-brick/20"
+                            ? "bg-brick/10 text-brick border-brick/30"
                             : job.queue === "low"
                             ? "bg-ok/12 text-ok border-ok/20"
-                            : "bg-amber-500/10 text-ochre border-ochre/20"
+                            : "bg-ochre/10 text-ochre border-ochre/20"
                         }`}
                       >
                         {job.queue}
@@ -414,7 +416,7 @@ export default function QueueMonitorPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-rose-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-faint">Failed Jobs</p>
+              <p className="text-sm text-faint">Jobs en échec</p>
               <AlertCircle className="h-5 w-5 text-brick" />
             </div>
             <p className="text-3xl font-bold mt-2 text-paper">

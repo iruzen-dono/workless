@@ -1363,7 +1363,7 @@ export default function WorkflowBuilderPage() {
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-faint">Steps complétés</span>
-                  <span className="text-green-400">{completedSteps.length}</span>
+                  <span className="text-ok">{completedSteps.length}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-faint">En cours</span>

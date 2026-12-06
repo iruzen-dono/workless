@@ -26,7 +26,7 @@ const integrationDefs = [
     label: "Discord",
     description: "Envoyer et recevoir des messages Discord",
     icon: MessageCircle,
-    color: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+    color: "bg-ok/10 text-ok border-ok/25",
     fields: [
       { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://discord.com/api/webhooks/..." },
     ],
@@ -36,7 +36,7 @@ const integrationDefs = [
     label: "Telegram",
     description: "Bot Telegram pour notifications",
     icon: MessageCircle,
-    color: "bg-sky-500/10 text-sky-400 border-sky-500/20",
+    color: "bg-ochre/10 text-ochre border-ochre/25",
     fields: [
       { key: "bot_token", label: "Bot Token", type: "text", placeholder: "Votre token Telegram" },
       { key: "chat_id", label: "Chat ID", type: "text", placeholder: "@username ou -123456" },
@@ -57,7 +57,7 @@ const integrationDefs = [
     label: "Email (SMTP)",
     description: "Serveur SMTP pour envoi d'emails",
     icon: Mail,
-    color: "bg-pink-500/10 text-pink-400 border-pink-500/20",
+    color: "bg-signal/10 text-signal-text border-signal/25",
     fields: [
       { key: "host", label: "SMTP Host", type: "text", placeholder: "smtp.gmail.com" },
       { key: "port", label: "Port", type: "text", placeholder: "587" },
@@ -70,7 +70,7 @@ const integrationDefs = [
     label: "HTTP / Webhook",
     description: "Webhook entrant personnalisé",
     icon: Globe,
-    color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+    color: "bg-muted/10 text-muted border-rule-strong",
     fields: [
       { key: "name", label: "Name", type: "text", placeholder: "Mon webhook" },
     ],

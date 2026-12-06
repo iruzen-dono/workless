@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { approvalsApi, type Approval } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   ThumbsUp,
   ThumbsDown,
-  CheckCircle2,
   Loader2,
   Clock,
   ChevronDown,
@@ -95,23 +95,22 @@ export default function ApprovalsPage() {
         {pendingLoading && (
           <div className="flex items-center gap-2 text-faint py-8">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">Loading approvals...</span>
+            <span className="text-sm">Chargement des demandes…</span>
           </div>
         )}
 
         {pendingError && (
-          <div className="rounded-none border border-red-800/50 bg-red-900/20 p-4 text-sm text-brick">
-            Unable to load pending approvals.
+          <div className="border border-brick/40 bg-brick/10 p-4 text-sm text-brick">
+            Impossible de charger les demandes en attente.
           </div>
         )}
 
         {!pendingLoading && !pendingError && pendingApprovals.length === 0 && (
-          <div className="rounded-none border border-rule bg-surface p-8 text-center">
-            <CheckCircle2 className="h-8 w-8 text-green-500 mx-auto mb-2" />
-            <p className="text-sm text-muted">
-              No pending approvals. All caught up!
-            </p>
-          </div>
+          <EmptyState
+            label="file d'approbation"
+            title="Aucune demande en attente"
+            body="Tout est traité. Une demande apparaît ici dès qu'une étape du moteur attend une réponse humaine."
+          />
         )}
 
         {pendingApprovals.map((approval) => (
@@ -188,7 +187,7 @@ export default function ApprovalsPage() {
                       </Button>
                       <Button
                         size="sm"
-                        className="flex-1 bg-brick-deep hover:bg-red-500 text-paper text-xs h-7"
+                        className="flex-1 bg-brick-deep hover:bg-brick text-paper text-xs h-7"
                         onClick={() =>
                           respondMutation.mutate({
                             id: approval.id,
@@ -212,19 +211,21 @@ export default function ApprovalsPage() {
 
       {/* History */}
       <section>
-        <h2 className="text-lg font-semibold text-paper mb-4">History</h2>
+        <h2 className="text-lg font-semibold text-paper mb-4">Historique</h2>
 
         {historyLoading && (
           <div className="flex items-center gap-2 text-faint py-4">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">Loading history...</span>
+            <span className="text-sm">Chargement de l&apos;historique…</span>
           </div>
         )}
 
         {!historyLoading && allApprovals.length === 0 && (
-          <div className="rounded-none border border-rule bg-surface p-6 text-center">
-            <p className="text-sm text-faint">No approval history yet.</p>
-          </div>
+          <EmptyState
+            compact
+            title="Aucun historique"
+            body="Les demandes traitées s'archivent ici, avec la décision, la note et l'auteur."
+          />
         )}
 
         {allApprovals.length > 0 && (
@@ -253,12 +254,12 @@ export default function ApprovalsPage() {
                     </td>
                     <td className="py-3 px-3">
                       {approval.status === "approved" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-green-400 bg-green-900/20 px-2 py-0.5 rounded-none border border-green-800/40">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-ok bg-ok/10 px-2 py-0.5 border border-ok/40">
                           <ThumbsUp className="h-3 w-3" />
                           Approved
                         </span>
                       ) : approval.status === "rejected" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-brick bg-red-900/20 px-2 py-0.5 rounded-none border border-red-800/40">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-brick bg-brick/10 px-2 py-0.5 border border-brick/40">
                           <ThumbsDown className="h-3 w-3" />
                           Rejected
                         </span>
