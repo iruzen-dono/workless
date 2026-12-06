@@ -174,6 +174,37 @@ through the application mailer. Both exist so old workflows keep working.
 
 ---
 
+## `whatsapp_message`
+
+Sends a WhatsApp message. Two transports, two different trades:
+
+- **`cloud`** — Meta's official WhatsApp Cloud API. Stable, free inside its conversation
+  allowance, but it needs a Meta app, a business number and a token. Free-form text only
+  reaches someone who wrote to you in the **last 24 hours**; past that window you must send
+  an approved **template** (`mode: template`).
+- **`bridge`** — posts to a small HTTP gateway you host (whatsmeow, a Baileys service, your
+  own) at `POST {base_url}/message` with `{to, text}`. No Meta account and no key, but it is
+  an **unofficial** client: WhatsApp can restrict the number that uses it. That decision
+  belongs to whoever runs the bridge.
+
+| Key | Required | Default |
+|---|---|---|
+| `to` | **yes** | — E.164 without the plus (`22890000000`); may be interpolated (`{{phone}}`) |
+| `provider` | no | `cloud` — `bridge` |
+| `phone_number_id`, `token` | `cloud` | — (or `WHATSAPP_TOKEN`) |
+| `base_url`, `secret` | `bridge` | — (`secret` optional, sent as `Bearer`) |
+| `mode` | no | `text` — `template` (cloud only) |
+| `text` | `mode=text` | — |
+| `template_name`, `language`, `template_params` | `mode=template` | `en`; params comma-separated, interpolated |
+| `timeout` | no | `20` |
+
+**Returns:** `channel` (`whatsapp`), `provider`, `mode`, `to`, `message_id`.
+
+A bridge has no template registry, so `mode=template` is refused with an explanation rather
+than sending a name nobody reads.
+
+---
+
 ## `transform`
 
 Reshapes the input without touching the network.

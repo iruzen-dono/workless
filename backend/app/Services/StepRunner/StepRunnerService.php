@@ -43,6 +43,7 @@ class StepRunnerService
             'discord_message' => new DiscordRunner,
             'slack_message' => new SlackRunner,
             'telegram_message' => new TelegramRunner,
+            'whatsapp_message' => new WhatsAppRunner,
             'transform' => new TransformRunner,
             'error_handler' => new ErrorHandlerRunner,
             'code' => new CodeRunner,
