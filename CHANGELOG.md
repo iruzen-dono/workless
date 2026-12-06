@@ -6,6 +6,8 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-06
+
 ### Changed
 - **Answering an approval gate is an admin's call.** `POST
   /approvals/{id}/respond` had no role check while eleven other sensitive writes
