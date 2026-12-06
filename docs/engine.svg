@@ -1,55 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="300" viewBox="0 0 860 300" role="img" aria-labelledby="title">
   <title id="title">Workless: client, API, queue, dispatcher, step runners, database</title>
-  <rect width="860" height="300" fill="#0b0b0f"/>
-  <g font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">
+  <rect width="860" height="300" fill="#0b0b0a"/>
+  <g font-family="ui-monospace, SF Mono, Cascadia Mono, Consolas, monospace" font-size="11.5">
 
     <!-- client -->
-    <rect x="24" y="96" width="150" height="64" rx="6" fill="#141418" stroke="#3f3f46"/>
-    <text x="99" y="122" fill="#e4e4e7" text-anchor="middle" font-size="13" font-weight="600">Next.js client</text>
-    <text x="99" y="141" fill="#8b8b93" text-anchor="middle">builder · dashboard</text>
+    <rect x="24" y="96" width="150" height="64" rx="2" fill="#121211" stroke="rgba(231,226,215,.28)" stroke-width="1.5"/>
+    <text x="99" y="122" fill="#e7e2d7" text-anchor="middle" font-size="12.5">Next.js client</text>
+    <text x="99" y="141" fill="#8a8577" text-anchor="middle">builder · dashboard</text>
 
     <!-- api -->
-    <rect x="214" y="86" width="150" height="84" rx="6" fill="#141418" stroke="#3f3f46"/>
-    <text x="289" y="112" fill="#e4e4e7" text-anchor="middle" font-size="13" font-weight="600">Laravel API</text>
-    <text x="289" y="131" fill="#8b8b93" text-anchor="middle">50 routes · Sanctum</text>
-    <text x="289" y="150" fill="#8b8b93" text-anchor="middle">rev · 409 on stale write</text>
+    <rect x="214" y="86" width="150" height="84" rx="2" fill="#121211" stroke="rgba(231,226,215,.28)" stroke-width="1.5"/>
+    <text x="289" y="112" fill="#e7e2d7" text-anchor="middle" font-size="12.5">Laravel API</text>
+    <text x="289" y="131" fill="#8a8577" text-anchor="middle">69 routes · Sanctum</text>
+    <text x="289" y="150" fill="#8a8577" text-anchor="middle">rev · 409 on stale write</text>
 
     <!-- queue -->
-    <rect x="404" y="96" width="130" height="64" rx="6" fill="#141418" stroke="#3f3f46"/>
-    <text x="469" y="122" fill="#e4e4e7" text-anchor="middle" font-size="13" font-weight="600">Queue</text>
-    <text x="469" y="141" fill="#8b8b93" text-anchor="middle">Redis · max_concurrent</text>
+    <rect x="404" y="96" width="130" height="64" rx="2" fill="#121211" stroke="rgba(231,226,215,.28)" stroke-width="1.5"/>
+    <text x="469" y="122" fill="#e7e2d7" text-anchor="middle" font-size="12.5">Queue</text>
+    <text x="469" y="141" fill="#8a8577" text-anchor="middle">Redis · max_concurrent</text>
 
-    <!-- dispatcher -->
-    <rect x="574" y="76" width="150" height="104" rx="6" fill="#111a14" stroke="#166534"/>
-    <text x="649" y="102" fill="#d1fae5" text-anchor="middle" font-size="13" font-weight="600">DispatcherJob</text>
-    <text x="649" y="121" fill="#86efac" text-anchor="middle">DAG · entry steps</text>
-    <text x="649" y="139" fill="#86efac" text-anchor="middle">retry · error port</text>
-    <text x="649" y="157" fill="#86efac" text-anchor="middle">attempt_number</text>
+    <!-- dispatcher: the live piece, so it carries the one accent -->
+    <rect x="574" y="76" width="150" height="104" rx="2" fill="#181817" stroke="#b4532a" stroke-width="1.5"/>
+    <text x="649" y="102" fill="#c9663c" text-anchor="middle" font-size="12.5">DispatcherJob</text>
+    <text x="649" y="121" fill="#97917f" text-anchor="middle">DAG · entry steps</text>
+    <text x="649" y="139" fill="#97917f" text-anchor="middle">retry · error port</text>
+    <text x="649" y="157" fill="#97917f" text-anchor="middle">attempt_number</text>
 
     <!-- runners -->
-    <rect x="574" y="212" width="150" height="60" rx="6" fill="#141418" stroke="#3f3f46"/>
-    <text x="649" y="236" fill="#e4e4e7" text-anchor="middle" font-size="13" font-weight="600">Step runners</text>
-    <text x="649" y="255" fill="#8b8b93" text-anchor="middle">17 types · one interface</text>
+    <rect x="574" y="212" width="150" height="60" rx="2" fill="#121211" stroke="rgba(231,226,215,.28)" stroke-width="1.5"/>
+    <text x="649" y="236" fill="#e7e2d7" text-anchor="middle" font-size="12.5">Step runners</text>
+    <text x="649" y="255" fill="#8a8577" text-anchor="middle">18 types · one interface</text>
 
     <!-- db -->
-    <rect x="214" y="212" width="150" height="60" rx="6" fill="#141418" stroke="#3f3f46"/>
-    <text x="289" y="236" fill="#e4e4e7" text-anchor="middle" font-size="13" font-weight="600">PostgreSQL</text>
-    <text x="289" y="255" fill="#8b8b93" text-anchor="middle">graph · runs · step results</text>
+    <rect x="214" y="212" width="150" height="60" rx="2" fill="#121211" stroke="rgba(231,226,215,.28)" stroke-width="1.5"/>
+    <text x="289" y="236" fill="#e7e2d7" text-anchor="middle" font-size="12.5">PostgreSQL</text>
+    <text x="289" y="255" fill="#8a8577" text-anchor="middle">graph · runs · step results</text>
 
     <!-- arrows -->
     <defs>
       <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M0,0 L10,5 L0,10 z" fill="#52525b"/>
+        <path d="M0,0 L10,5 L0,10 z" fill="rgba(231,226,215,.45)"/>
       </marker>
     </defs>
-    <g stroke="#52525b" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <g stroke="rgba(231,226,215,.35)" stroke-width="1.5" fill="none" marker-end="url(#a)">
       <path d="M174,118 L210,118"/>
       <path d="M364,128 L400,128"/>
       <path d="M534,128 L570,128"/>
       <path d="M649,180 L649,208"/>
       <path d="M574,242 L368,242"/>
     </g>
-    <text x="469" y="70" fill="#71717a" text-anchor="middle" font-size="11">one job per run, released when the cap is hit</text>
-    <text x="300" y="228" fill="#71717a" text-anchor="middle" font-size="10" dx="0" dy="-14"></text>
+    <text x="469" y="70" fill="#8a8577" text-anchor="middle" font-size="10.5">one job per run · a new job at the cap</text>
   </g>
 </svg>

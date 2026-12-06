@@ -25,7 +25,7 @@ visual builder and dashboard are a Next.js app on top of that API.
 execution, then the analytics for the week — taken from the demo workspace
 `php artisan workless:demo` creates.
 
-![Workless in use: workflow list, builder, execution detail, analytics](./docs/demo.gif)
+![Workless in use: login, dashboard, workflow list, builder, executions, run detail, approvals, analytics](./docs/demo.gif)
 
 ---
 
