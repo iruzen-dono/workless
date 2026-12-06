@@ -52,7 +52,7 @@ palette under "Types de cette instance".
 | `method` | no | `GET` | |
 | `headers` | no | `[]` | object |
 | `body` | no | `null` | string or object |
-| `timeout` | no | — | seconds |
+| `timeout` | no | — | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-request |
 
 **Returns:** `status`, `headers`, `body`, `json` (decoded when the response is JSON),
 `data` (the decoded body, or the raw body).
@@ -104,6 +104,11 @@ never a silent pass.
 | Key | Required | Default |
 |---|---|---|
 | `delay_seconds` | no | `0` |
+
+The value may not exceed `WORKLESS_STEP_BUDGET` (540 by default): the queue
+worker is given 600 s, so a longer delay would be killed mid-step instead of
+waiting. The API answers 422, `workless:validate` reports it, and the runner
+refuses it with the number in the message.
 
 **Returns:** `delayed_seconds`.
 
@@ -353,7 +358,7 @@ the reasoning and for adding a second agent.
 | `cwd` | no | app root | working directory of the agent |
 | `base_url` | **http only** | — | e.g. `http://127.0.0.1:8765/v1` |
 | `api_key` | no | `WORKLESS_AGENT_API_KEY` | http transport |
-| `timeout` | no | `120` | seconds, then the process is killed |
+| `timeout` | no | `120` | seconds, then the process is killed; at most `WORKLESS_STEP_BUDGET` (540) |
 
 **Returns:** `text`, `transport`, and for the CLI `exit_code`, `stderr`.
 

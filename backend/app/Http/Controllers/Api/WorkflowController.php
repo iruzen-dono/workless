@@ -10,6 +10,7 @@ use App\Models\WorkflowVersion;
 use App\Rules\ValidStepType;
 use App\Services\ExecutionStarter;
 use App\Services\WorkflowSnapshot;
+use App\Support\StepBudget;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -325,6 +326,20 @@ class WorkflowController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        // A step that asks for more than a worker will ever give it would be
+        // killed mid-run; refusing it here keeps the import all-or-nothing, and
+        // names the step index so the author knows which one to fix.
+        foreach ($request->steps as $i => $stepData) {
+            $over = StepBudget::violation((string) $stepData['step_type'], (array) ($stepData['config'] ?? []));
+
+            if ($over !== null) {
+                return response()->json([
+                    'message' => 'Validation failed.',
+                    'errors' => ["steps.{$i}.config" => [$over]],
+                ], 422);
+            }
         }
 
         // A connection that points at a step index outside the list would be

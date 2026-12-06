@@ -6,6 +6,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A step can no longer ask for more time than the worker has.** `WORKLESS_STEP_BUDGET`
+  (540 s by default) bounds what a single step may request — `delay.delay_seconds`,
+  `http_request.timeout`, `agent.timeout`. Above it the queue worker kills the process
+  mid-step, and the run kept a signal message that named neither the field nor the number.
+  The API answers 422 with that sentence, `POST /workflows/import` refuses the whole file
+  and names the step index, `workless:validate` reports it, and the runners refuse again
+  before sleeping or sending anything, because a stored workflow may predate the rule
+  (#128). The rest of #128 — a `delay` of hours as a delayed re-dispatch instead of a held
+  worker — is deliberately not in this change.
+
 ## [0.4.2] - 2026-12-06
 
 ### Changed

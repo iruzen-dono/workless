@@ -3,6 +3,7 @@
 namespace App\Services\StepRunner;
 
 use App\Services\Agent\AgentClient;
+use App\Support\StepBudget;
 
 /**
  * Runs an AI agent, not a completion.
@@ -69,6 +70,15 @@ class AgentRunner implements DescribesConfig, StepRunnerInterface
                 'success' => false,
                 'error' => 'The agent step is disabled on this instance. Set WORKLESS_AGENT_ENABLED=true to allow it: '
                     .'an agent runs commands and reads files on the worker machine.',
+            ];
+        }
+
+        // The agent's own timeout is spent inside the worker's job: past the
+        // budget the process is killed before the agent could answer.
+        if ($over = StepBudget::violation('agent', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
             ];
         }
 

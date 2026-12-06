@@ -221,7 +221,7 @@ healthy with `/up` answering 200.
 | Type | What it does |
 |---|---|
 | `webhook`, `schedule` | Triggers — entry points of the graph, never executed as actions |
-| `http_request` | Any HTTP call; URL, headers and body accept `{{field}}` |
+| `http_request` | Any HTTP call; URL, headers and body accept `{{field}}`; `timeout` is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s) |
 | `ai` | OpenAI-compatible, Anthropic or local Ollama; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
 | `agent` | A whole agent task: `cli` on the worker (`hermes -z`, the agent keeps its tools) or `http` through the bridge; off by default, the prompt travels as one argv entry, the child gets a stripped environment, 120 s default timeout |
 | `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
@@ -233,7 +233,7 @@ healthy with `/up` answering 200.
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in a `node:vm` sandbox with a timeout |
 | `email`, `slack_message`, `discord_message`, `telegram_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key |
-| `delay`, `error_handler` | Pacing and failure handling |
+| `delay`, `error_handler` | Pacing (at most 540 s per step — the worker is given 600) and failure handling |
 
 Templating `{{path.to.field}}` / `{{input}}` works in HTTP calls, email fields,
 condition values, loop conditions, AI prompts, messages, SQL bindings and

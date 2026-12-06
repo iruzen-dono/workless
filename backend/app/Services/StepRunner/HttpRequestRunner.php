@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\StepBudget;
 use Illuminate\Support\Facades\Http;
 
 class HttpRequestRunner implements StepRunnerInterface
@@ -10,6 +11,15 @@ class HttpRequestRunner implements StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // Same rule as the delay: a timeout above the worker's budget would be
+        // killed mid-request, so it is refused with the field and the number.
+        if ($over = StepBudget::violation('http_request', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         $method = strtoupper((string) ($config['method'] ?? 'GET'));
         $url = $this->interpolate((string) ($config['url'] ?? ''), $input);
         $body = $config['body'] ?? null;

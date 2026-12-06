@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\StepRunner\StepRunnerService;
+use App\Support\StepBudget;
 use Illuminate\Console\Command;
 
 /**
@@ -92,6 +93,10 @@ class ValidateCommand extends Command
 
             if (! in_array($step['step_type'], $known, true)) {
                 $problems[] = "Step #{$index} uses unknown step_type \"{$step['step_type']}\".";
+            }
+
+            if ($over = StepBudget::violation((string) $step['step_type'], (array) ($step['config'] ?? []))) {
+                $problems[] = "Step #{$index}: {$over}";
             }
         }
 

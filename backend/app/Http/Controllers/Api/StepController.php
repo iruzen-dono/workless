@@ -7,6 +7,7 @@ use App\Models\Step;
 use App\Models\Workflow;
 use App\Rules\ValidStepType;
 use App\Services\ScheduleSync;
+use App\Support\StepBudget;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -45,6 +46,10 @@ class StepController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        if ($over = StepBudget::violation((string) $request->step_type, (array) ($request->config ?? []))) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => ['config' => [$over]]], 422);
         }
 
         if ($this->staleRevision($request, $workflow)) {
@@ -92,6 +97,16 @@ class StepController extends Controller
 
         if ($this->staleRevision($request, $workflow)) {
             return $this->conflict($workflow);
+        }
+
+        // The effective values: a request may change the type, the config, both,
+        // or neither — checking only what was sent would let a PATCH swap in a
+        // 900 s delay by changing the type alone.
+        $effectiveType = (string) ($request->step_type ?? $step->step_type);
+        $effectiveConfig = $request->has('config') ? (array) $request->config : (array) $step->config;
+
+        if ($over = StepBudget::violation($effectiveType, $effectiveConfig)) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => ['config' => [$over]]], 422);
         }
 
         $step->update($request->only([

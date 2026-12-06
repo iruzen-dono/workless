@@ -27,6 +27,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Step Budget
+    |--------------------------------------------------------------------------
+    |
+    | How many seconds a single step may ask from a worker. `docker-compose.yml`
+    | gives the worker 600 s (`--timeout=600`) and the queue's `retry_after` is
+    | 660; a step above this budget is not slow, it is impossible — the process
+    | is killed mid-step. The API, the importer, `workless:validate` and the
+    | runners refuse it with the same sentence.
+    |
+    */
+    'step_budget_seconds' => (int) env('WORKLESS_STEP_BUDGET', 540),
+
+    /*
+    |--------------------------------------------------------------------------
     | Extra step types
     |--------------------------------------------------------------------------
     |
