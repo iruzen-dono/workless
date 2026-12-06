@@ -36,7 +36,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Area | State | Evidence |
 |---|---|---|
 | Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — the suite passes |
-| Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
+| Steps | 18 registered types (17 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
@@ -186,9 +186,11 @@ Releases follow [`docs/RELEASING.md`](docs/RELEASING.md) — a checklist whose e
 line has a command that decides, so a tag means "this commit is what the README
 describes", not "it seemed fine".
 
-Verified on 2026-11-30 from an empty volume: `migrate` exits 0, 26 tables in
-PostgreSQL, register returns 201, a workflow runs through the Redis queue, and
-the browser logs in against the containerised frontend with no console error.
+Verified on 2026-11-30 from an empty volume: `migrate` exits 0, register returns
+201, a workflow runs through the Redis queue, and the browser logs in against the
+containerised frontend with no console error. Re-measured on 2026-12-06: a fresh
+`migrate` creates **27 tables**, and `docker compose up` brings all 7 services to
+healthy with `/up` answering 200.
 
 ## What it does
 
@@ -197,12 +199,13 @@ the browser logs in against the containerised frontend with no console error.
 | **DAG execution** | Steps run when their `success` predecessors are done; a step can also be wired on the `error` port |
 | **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`resume_step_id`); upstream is not replayed |
 | **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice |
-| **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it |
+| **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it. `POST …/audit/share` mints a signed 7-day link that opens it with no account; revoking clears the run's secret, so every link minted for it dies at once |
+| **Version history** | Any change that alters the graph pins a version; `GET /workflows/{id}/versions` lists them and `POST …/versions/{n}/restore` puts one back — the restored definition becomes current **as a new version**, so restoring is itself reversible |
 | **Compare two runs** | `GET /executions/{id}/compare?with=N` puts two runs of the same workflow side by side per step (status, attempts, duration, output changed) and names the **first step where they diverged** — the "why did this one fail where that one passed" question, answered from data |
 | **Per-step retry** | `retry_on_fail`, `max_tries` (1–5), fixed or exponential backoff, `attempt_number` persisted; the backoff is released to the queue (never slept in the worker), worst case 65 s across 5 attempts |
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
-| **Concurrency cap** | `max_concurrent` per workflow; excess runs are released back to the queue, never run in parallel |
+| **Concurrency cap** | `max_concurrent` per workflow: an excess run re-dispatches itself 15 s later — a **new** job with its own counter, not a `release()` that spends the retry budget — and after 1 h without a slot it is marked `failed` with a message that names the limit |
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS`, scheduled daily at 03:15 |
@@ -220,11 +223,12 @@ the browser logs in against the containerised frontend with no console error.
 | `webhook`, `schedule` | Triggers — entry points of the graph, never executed as actions |
 | `http_request` | Any HTTP call; URL, headers and body accept `{{field}}` |
 | `ai` | OpenAI-compatible, Anthropic or local Ollama; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
+| `agent` | A whole agent task: `cli` on the worker (`hermes -z`, the agent keeps its tools) or `http` through the bridge; off by default, the prompt travels as one argv entry, the child gets a stripped environment, 120 s default timeout |
 | `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
-| `transform` | `json_path`, `concat`, `format`, `upper`, `lower` |
+| `transform` | `json_path`, `concat`, `format`, `upper`, `lower`, `trim`, `prefix_suffix` |
 | `loop` | Runs its body once per pass: `max_iterations` (1–50), optional `condition_field`/`condition_operator`/`condition_value` exit; each pass is counted in `execution_step_results.pass` |
 | `approval` | Human in the loop |
-| `database_query` | Single `SELECT`/`WITH` statement, DML and stacked queries refused before reaching the DB, 1000-row cap |
+| `database_query` | Three declared datasets (`executions`, `workflows`, `steps`), read-only, workspace injected by the runner — no SQL to write, so no other tenant's rows to read; 1000-row cap. Raw SQL exists for a single-tenant instance behind `WORKLESS_DATABASE_RAW_QUERY=true` |
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in a `node:vm` sandbox with a timeout |
@@ -286,7 +290,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 
 ## CLI
 
-Four commands, and exit codes that mean something — that is what makes them usable in a
+Seven commands, and exit codes that mean something — that is what makes them usable in a
 pipeline rather than a convenience wrapper around the API.
 
 | Command | What it does |
@@ -296,6 +300,8 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:logs {execution} [--json]` | the step results of a run: status, attempts, duration, error |
 | `workless:audit-conditions [--json]` | conditions saved before 0.4.0: their false branch is stored as a success edge and has to be re-saved |
 | `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
+| `workless:demo [--fresh] [--email=] [--password=…]` | create (or rebuild) the demo workspace: three workflows, a week of runs, one failure and a pending approval |
+| `workless:purge-executions` | retention: finished runs older than `WORKLESS_RETENTION_DAYS`, and Assistant messages past theirs; scheduled daily at 03:15 |
 
 ```bash
 php artisan workless:validate ./workflow.json

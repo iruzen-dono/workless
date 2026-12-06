@@ -140,37 +140,48 @@ api_keys
 
 ## 3. Architecture API
 
-**51 routes** sous `/api`, générées depuis l'application :
+**69 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
 ```
 
-Vue d'ensemble (le détail vit dans [`docs/api.md`](./docs/api.md)) :
+Vue d'ensemble (le détail, méthode par méthode, vit dans [`docs/api.md`](./docs/api.md) — et un test vérifie que le tableau reste exact) :
 
 ```
 Auth            POST /auth/register · /auth/login · /auth/logout   GET /auth/me
 Workflows       GET|POST /workflows · GET|PUT /workflows/{id} · DELETE (archive) · deploy · execute
                 · clone · export · import · steps · step-connections · webhooks
-Exécutions      GET /executions · GET /executions/{id} · POST cancel · POST retry
-                GET /workflows/{id}/executions
+Versions        GET /workflows/{id}/versions · GET …/{n} · POST …/{n}/restore
+Exécutions      GET /executions · GET /executions/{id} · POST cancel · retry · replay
+                GET /workflows/{id}/executions · GET /executions/{id}/compare?with=N
+                GET /executions/{id}/stream (SSE) · GET …/audit · GET …/audit.html
+                POST …/audit/share · DELETE …/audit/share
 Templates       GET /templates · POST /templates/{key}
+Steps           GET /steps/types
 Analytics       GET /analytics/summary?days=N
-Approbations    GET /approvals · GET /approvals/pending · POST /approvals/{id}/respond
+Approbations    GET /approvals · GET /approvals/pending · POST /approvals/{id}/respond (admin)
+Assistant       GET /assistant/messages · POST /assistant/messages (6/min) · DELETE
 Intégrations    GET /integrations · POST /integrations/{type}/connect
-Schedules       apiResource /schedules
+Clés d'API      GET|POST /keys · DELETE /keys/{id}
+Schedules       apiResource /schedules · POST …/pause · POST …/resume
 Queue           GET /queue/stats · GET /queue/failed · POST retry · DELETE
+Audit           GET /audit/{execution}?expires=…&signature=…&s=…   (public, signé, révocable)
+Métriques       GET /metrics                                      (Prometheus, agrégats seuls)
 Webhook entrant POST /webhook/{token}                       (public, signé, throttlé)
 ```
 
 **Autorisation.** `team_members.role` vaut `admin` ou `member`. Le middleware
 `EnsureRole` (`role:admin`) garde les actions destructrices ou sensibles :
 archivage de workflow, deploy, connexion d'intégration, rotation/désactivation de
-webhook, purge/retry de la queue. Un membre lit et exécute, mais reçoit **403**
-sur le reste ; un utilisateur sans appartenance à l'espace reçoit 404.
+webhook, purge/retry de la queue, **réponse à une approbation**. Un membre lit et
+exécute, mais reçoit **403** sur le reste ; un utilisateur sans appartenance à
+l'espace reçoit 404.
 
 **Limites de débit.** Connexion 5/min par email + IP, inscription 10/h par IP,
-webhook public 60/min par token + IP (au-delà : **429**).
+API authentifiée 120/min, écritures qui créent du travail 60/min, messages
+assistant 6/min (un message = un run d'agent), métriques 60/min, webhook public
+60/min par token + IP (au-delà : **429** avec `Retry-After`).
 
 ---
 
@@ -418,11 +429,24 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape)
 
-**État au 2026-12-05 (mesuré, pas estimé) :** 375 tests / 1 635 assertions
-(374 passés, 1 skip expliqué), **69 routes `/api`**, 18 types de steps, 8 templates,
-24 tests Playwright sur 11 specs, CI à 5 jobs (backend, frontend, e2e, images Docker,
-CodeQL JS/TS). Les chiffres de cette ligne sont re-mesurés à chaque release —
-voir [[docs/RELEASING]] pour la procédure et les portes à franchir.
+### PHASE 4 — Version 0.4 « Ledger & audit » — **livrée**
+- [x] Versions de workflow épinglées (`/workflows/{id}/versions`) et restauration qui crée une **nouvelle** version — restaurer reste réversible
+- [x] Replay sur la définition épinglée, comparaison de deux exécutions, partage d'audit signé 7 jours et **révocable** (le secret du run tombe, tous les liens meurent)
+- [x] Step `agent` (`cli` sur le worker ou `http` via le bridge), opt-in, prompt en un seul argv, environnement vidé
+- [x] Assistant : lecture du fil, action possible uniquement sur trois intentions nommées, **6 messages/min par utilisateur**
+- [x] Approbations : répondre est une action `admin` — un gate que n'importe qui relâche ne garde rien
+- [x] `max_concurrent` : re-dispatch 15 s / plafond 1 h / message qui nomme la limite (plus de `release()` qui brûle le budget de retry)
+- [x] Interface Ledger — une identité, rien qui flotte, tampons de statut, `.ledger` ; builder au clavier, ruban de run, états d'erreur « ce n'est pas une liste vide »
+- [x] `duration_ms` élargi en `bigint` : un run mis en pause puis repris des semaines plus tard redevient fermable
+- [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
+- [~] IMAP (réception) — PR en revue ; le garde de cible doit couvrir l'hôte IMAP avant merge
+
+**État au 2026-12-06 (mesuré, pas estimé) :** 379 tests / 1 647 assertions
+(378 passés, 1 skip expliqué), **69 routes `/api`**, 18 types de steps, 8 templates,
+**44 tests vitest** côté frontend, 24 tests Playwright sur 11 specs, CI à 5 jobs
+(backend Postgres, frontend, e2e, images Docker, CodeQL JS/TS). Les chiffres de
+cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
+procédure et les portes à franchir.
 
 ---
 

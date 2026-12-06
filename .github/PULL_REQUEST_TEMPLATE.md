@@ -18,7 +18,7 @@ cd backend && DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 - [ ] One concern in this PR
 - [ ] A test covers the new behaviour (or the PR is documentation only)
 - [ ] `php artisan test` passes
-- [ ] `CHANGELOG.md` updated under `## [Unreleased]` (unless docs-only)
+- [ ] No `CHANGELOG.md` hunk: the entry is written at merge, under `## [Unreleased]`
 - [ ] `npm run lint`, `npx tsc --noEmit` and `npm run build` pass (if the client changed)
 - [ ] Documentation updated when behaviour changed (`README.md`, `WORKLESS.md`, `docs/`)
 - [ ] No secret, token or credential in the diff

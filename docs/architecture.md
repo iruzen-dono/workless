@@ -48,8 +48,12 @@ the same steps forever.
    but the run continued), `paused` (approval) or `cancelled`.
 
 Per-workflow concurrency is enforced before the loop: when
-`executions (running for that workflow) >= max_concurrent`, the job releases
-itself with `release(15)` and the execution stays `pending`.
+`executions (running for that workflow) >= max_concurrent`, the job does **not**
+call `release()` — that would spend the job's retry budget on a condition the
+worker cannot fix. It dispatches a **new** job 15 s later carrying a wait
+counter in its payload and returns; the execution stays `pending`. After 240
+waits (1 h) the run is marked `failed` with a message naming `max_concurrent`,
+so a run can neither jump the cap nor wait forever without saying so.
 
 ## Failure handling
 

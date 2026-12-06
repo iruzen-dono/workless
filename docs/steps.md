@@ -287,7 +287,7 @@ Starts another workflow and returns **immediately** — composition, not a call.
 | `workflow_id` | one of the two | — |
 | `workflow` | one of the two | — exact workflow name |
 | `include_input` | no | `true` |
-| `max_depth` | no | — guards runaway recursion |
+| `max_depth` | no | 3 — guards runaway recursion |
 
 **It does not wait.** The step succeeds as soon as the child run is queued: its
 output carries the child's `execution_id`, not its result. A later step cannot read
