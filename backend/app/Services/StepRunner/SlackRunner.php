@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Works with the classic hooks.slack.com URLs. No app, no OAuth scope.
  */
-class SlackRunner implements StepRunnerInterface
+class SlackRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -109,6 +109,18 @@ class SlackRunner implements StepRunnerInterface
             'success' => false,
             'status' => $response->status(),
             'error' => "Slack returned HTTP {$response->status()}: {$body}",
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'webhook_url', 'label' => 'Webhook URL', 'type' => 'text', 'placeholder' => 'https://hooks.slack.com/services/…', 'help' => 'Le webhook entrant du canal.'],
+            ['key' => 'text', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
+            ['key' => 'channel', 'label' => 'Channel override', 'type' => 'text', 'placeholder' => '(optional) #alerts', 'help' => 'Seulement si le webhook autorise un autre canal.'],
         ];
     }
 }

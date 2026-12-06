@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * The bot token belongs to the user (BotFather) and may live in the step config
  * or in TELEGRAM_BOT_TOKEN. It is never written to logs or error messages.
  */
-class TelegramRunner implements StepRunnerInterface
+class TelegramRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -118,6 +118,19 @@ class TelegramRunner implements StepRunnerInterface
             'success' => false,
             'status' => $response->status(),
             'error' => "Telegram returned HTTP {$response->status()}: {$description}",
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'bot_token', 'label' => 'Bot token', 'type' => 'password', 'placeholder' => '123456:ABC… (ou TELEGRAM_BOT_TOKEN)', 'help' => 'Laisse vide si le workspace en a un dans Intégrations.'],
+            ['key' => 'chat_id', 'label' => 'Chat ID', 'type' => 'text', 'placeholder' => '-1001234567890', 'help' => 'Le salon ou l\'utilisateur qui reçoit.'],
+            ['key' => 'text', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
+            ['key' => 'parse_mode', 'label' => 'Parse mode', 'type' => 'select', 'options' => [['value' => '', 'label' => 'Texte brut'], ['value' => 'HTML', 'label' => 'HTML'], ['value' => 'Markdown', 'label' => 'Markdown'], ['value' => 'MarkdownV2', 'label' => 'MarkdownV2']]],
         ];
     }
 }

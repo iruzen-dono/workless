@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class TransformRunner implements StepRunnerInterface
+class TransformRunner implements StepRunnerInterface, DescribesConfig
 {
     public function run(array $input, array $config): array
     {
@@ -77,5 +77,21 @@ class TransformRunner implements StepRunnerInterface
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'operation', 'label' => 'Operation', 'type' => 'select', 'help' => 'Ce qu\'on fait de la valeur. L\'étape suivante lit le résultat sous `result`.', 'options' => [['value' => 'json_path', 'label' => 'Lire un champ'], ['value' => 'concat', 'label' => 'Concaténer des champs'], ['value' => 'format', 'label' => 'Formater un template'], ['value' => 'upper', 'label' => 'Majuscules'], ['value' => 'lower', 'label' => 'Minuscules'], ['value' => 'trim', 'label' => 'Trim'], ['value' => 'prefix_suffix', 'label' => 'Préfixe et suffixe']]],
+            ['key' => 'source_field', 'label' => 'Source field', 'type' => 'text', 'placeholder' => 'data.name'],
+            ['key' => 'fields', 'label' => 'Fields to join (concat only)', 'type' => 'text', 'placeholder' => 'first_name, last_name'],
+            ['key' => 'separator', 'label' => 'Separator (concat only)', 'type' => 'text', 'placeholder' => ', '],
+            ['key' => 'template', 'label' => 'Template (format only)', 'type' => 'text', 'placeholder' => 'Hello {{name}}'],
+            ['key' => 'prefix', 'label' => 'Prefix (prefix_suffix only)', 'type' => 'text', 'placeholder' => 'Facture '],
+            ['key' => 'suffix', 'label' => 'Suffix (prefix_suffix only)', 'type' => 'text', 'placeholder' => ' €'],
+        ];
     }
 }

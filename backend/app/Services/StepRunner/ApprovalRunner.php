@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use Illuminate\Support\Facades\Log;
 
-class ApprovalRunner implements StepRunnerInterface
+class ApprovalRunner implements StepRunnerInterface, DescribesConfig
 {
     public function run(array $input, array $config): array
     {
@@ -30,6 +30,17 @@ class ApprovalRunner implements StepRunnerInterface
             ],
             'approval_required' => true,
             'approval_message' => $message,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'message', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Message à destination du valideur…'],
+            ['key' => 'approval_options', 'label' => 'Approval Options', 'type' => 'select', 'options' => [['value' => 'single', 'label' => 'Un valideur'], ['value' => 'any', 'label' => 'N\'importe lequel'], ['value' => 'all', 'label' => 'Tous']]],
         ];
     }
 }

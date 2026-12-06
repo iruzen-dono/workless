@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
  * Defaults to the private "local" disk. The disk must already exist in
  * config/filesystems.php: the step never invents an adapter or a path outside it.
  */
-class FileUploadRunner implements StepRunnerInterface
+class FileUploadRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -103,5 +103,19 @@ class FileUploadRunner implements StepRunnerInterface
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'disk', 'label' => 'Disk', 'type' => 'text', 'placeholder' => 'local', 'help' => 'Un disque déclaré dans config/filesystems.php ; l\'étape n\'en invente pas.'],
+            ['key' => 'path', 'label' => 'Path', 'type' => 'text', 'placeholder' => 'exports/report.csv', 'help' => 'Un chemin qui finit par / prend le nom de fichier ci-dessous.'],
+            ['key' => 'filename', 'label' => 'Filename (si le chemin finit par /)', 'type' => 'text', 'placeholder' => 'report.csv'],
+            ['key' => 'content', 'label' => 'Content', 'type' => 'textarea', 'placeholder' => '{{response}}'],
+            ['key' => 'base64', 'label' => 'Content is base64', 'type' => 'select', 'options' => [['value' => '', 'label' => 'Non'], ['value' => '1', 'label' => 'Oui']]],
+        ];
     }
 }

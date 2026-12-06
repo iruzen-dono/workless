@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use Illuminate\Support\Facades\Log;
 
-class ErrorHandlerRunner implements StepRunnerInterface
+class ErrorHandlerRunner implements StepRunnerInterface, DescribesConfig
 {
     public function run(array $input, array $config): array
     {
@@ -24,5 +24,13 @@ class ErrorHandlerRunner implements StepRunnerInterface
                 'handled_at' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [];
     }
 }

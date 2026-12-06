@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class LoopRunner implements StepRunnerInterface
+class LoopRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -82,6 +82,19 @@ class LoopRunner implements StepRunnerInterface
                 '_loop_total' => $maxIterations,
                 '_loop_exit_reason' => 'continuing',
             ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'max_iterations', 'label' => 'Max Iterations', 'type' => 'number', 'placeholder' => '3', 'help' => 'Garde-fou : la boucle s\'arrête là même si la condition n\'est jamais vraie.'],
+            ['key' => 'condition_field', 'label' => 'Exit Condition Field', 'type' => 'text', 'placeholder' => '(optionnel) data.status'],
+            ['key' => 'condition_operator', 'label' => 'Exit Condition Operator', 'type' => 'select', 'options' => [['value' => '', 'label' => 'Aucune'], ['value' => '==', 'label' => '=='], ['value' => '!=', 'label' => '!='], ['value' => '>', 'label' => '>'], ['value' => '<', 'label' => '<']]],
+            ['key' => 'condition_value', 'label' => 'Exit Condition Value', 'type' => 'text', 'placeholder' => '(optionnel) done'],
         ];
     }
 }

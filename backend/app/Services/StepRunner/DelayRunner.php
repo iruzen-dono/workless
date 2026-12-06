@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use App\Support\StepBudget;
 
-class DelayRunner implements StepRunnerInterface
+class DelayRunner implements StepRunnerInterface, DescribesConfig
 {
     public function run(array $input, array $config): array
     {
@@ -27,6 +27,16 @@ class DelayRunner implements StepRunnerInterface
         return [
             'success' => true,
             'delayed_seconds' => $seconds,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'delay_seconds', 'label' => 'Delay (secondes)', 'type' => 'number', 'placeholder' => '60', 'help' => 'Le worker dort réellement : ce n\'est pas un cron, rien d\'autre ne tourne pendant ce temps.'],
         ];
     }
 }

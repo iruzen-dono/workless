@@ -5,7 +5,7 @@ namespace App\Services\StepRunner;
 use App\Support\StepBudget;
 use Illuminate\Support\Facades\Http;
 
-class HttpRequestRunner implements StepRunnerInterface
+class HttpRequestRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -155,5 +155,19 @@ class HttpRequestRunner implements StepRunnerInterface
         }
 
         return $resolved;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'method', 'label' => 'Method', 'type' => 'select', 'help' => 'GET lit, POST crée, PUT/PATCH met à jour, DELETE supprime. La requête part du serveur, pas de ton navigateur.', 'options' => [['value' => 'GET', 'label' => 'GET'], ['value' => 'POST', 'label' => 'POST'], ['value' => 'PUT', 'label' => 'PUT'], ['value' => 'DELETE', 'label' => 'DELETE']]],
+            ['key' => 'url', 'label' => 'URL', 'type' => 'text', 'placeholder' => 'https://api.example.com/endpoint', 'help' => 'L\'adresse complète, appelée par le serveur Workless. Elle doit être joignable depuis le conteneur backend : les adresses privées et loopback sont refusées.'],
+            ['key' => 'headers', 'label' => 'Headers (JSON)', 'type' => 'textarea', 'placeholder' => '{"Authorization": "Bearer {{token}}"}', 'help' => 'Un objet JSON, un en-tête par ligne. {{champ}} est remplacé par la valeur produite par l\'étape d\'avant.'],
+            ['key' => 'body', 'label' => 'Body', 'type' => 'textarea', 'placeholder' => '{"key": "{{value}}"}', 'help' => 'Envoyé tel quel avec POST, PUT, PATCH et DELETE. {{champ}} y est interpolé aussi.'],
+            ['key' => 'timeout', 'label' => 'Timeout (secondes)', 'type' => 'number', 'placeholder' => '30', 'help' => 'Passé ce délai, l\'étape échoue avec l\'erreur cURL au lieu de bloquer le run.'],
+        ];
     }
 }

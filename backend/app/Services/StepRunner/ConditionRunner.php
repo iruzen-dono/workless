@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class ConditionRunner implements StepRunnerInterface
+class ConditionRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -41,6 +41,18 @@ class ConditionRunner implements StepRunnerInterface
             'operator' => $operator,
             'expected' => $value,
             'actual' => $actualValue,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'field', 'label' => 'Field', 'type' => 'text', 'placeholder' => 'data.status', 'help' => 'Le chemin de la valeur à tester, dans ce que l\'étape précédente a produit.'],
+            ['key' => 'operator', 'label' => 'Operator', 'type' => 'select', 'options' => [['value' => '==', 'label' => '=='], ['value' => '!=', 'label' => '!='], ['value' => '>', 'label' => '>'], ['value' => '<', 'label' => '<'], ['value' => 'contains', 'label' => 'contains']]],
+            ['key' => 'value', 'label' => 'Value', 'type' => 'text', 'placeholder' => 'active'],
         ];
     }
 }

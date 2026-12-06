@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * and pastes the URL. `?wait=true` is appended so Discord returns the created
  * message (and a real error status) instead of an empty 204.
  */
-class DiscordRunner implements StepRunnerInterface
+class DiscordRunner implements StepRunnerInterface, DescribesConfig
 {
     use InterpolatesInput;
 
@@ -116,6 +116,18 @@ class DiscordRunner implements StepRunnerInterface
             'success' => false,
             'status' => $response->status(),
             'error' => "Discord returned HTTP {$response->status()}: {$body}",
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'webhook_url', 'label' => 'Webhook URL', 'type' => 'text', 'placeholder' => 'https://discord.com/api/webhooks/…', 'help' => 'Le webhook du salon. Un workspace peut le stocker une fois dans Intégrations.'],
+            ['key' => 'content', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
+            ['key' => 'username', 'label' => 'Bot name', 'type' => 'text', 'placeholder' => '(optional) Workless'],
         ];
     }
 }

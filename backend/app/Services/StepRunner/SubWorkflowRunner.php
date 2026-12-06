@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * the parent step returns immediately. `_workflow_depth` carries the call depth
  * through the input to stop runaway recursion.
  */
-class SubWorkflowRunner implements StepRunnerInterface, WorkspaceAware
+class SubWorkflowRunner implements StepRunnerInterface, DescribesConfig, WorkspaceAware
 {
     use InterpolatesInput;
 
@@ -171,5 +171,17 @@ class SubWorkflowRunner implements StepRunnerInterface, WorkspaceAware
         }
 
         return $resolved;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'workflow_id', 'label' => 'Workflow ID', 'type' => 'number', 'placeholder' => '12', 'help' => 'Ou son nom ci-dessous. Le sous-workflow démarre et rend la main tout de suite : il n\'attend pas.'],
+            ['key' => 'workflow', 'label' => '…ou nom du workflow', 'type' => 'text', 'placeholder' => 'Envoyer la facture'],
+            ['key' => 'max_depth', 'label' => 'Profondeur max', 'type' => 'number', 'placeholder' => '3', 'help' => 'Garde-fou contre les appels circulaires.'],
+        ];
     }
 }

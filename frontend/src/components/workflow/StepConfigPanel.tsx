@@ -64,23 +64,13 @@ const HTTP_PRESETS: { label: string; config: Record<string, unknown> }[] = [
  * silently.
  */
 export const KNOWN_STEP_TYPES = new Set([
+  // Triggers are not runners: the schedule field is a cron widget and a webhook
+  // gets its URL from the engine. `database_query` lists datasets that only the
+  // server knows. Everything else describes itself through `GET /api/steps/types`.
+  "schedule",
   "trigger",
   "webhook",
-  "http_request",
-  "condition",
-  "delay",
-  "discord_message",
-  "slack_message",
-  "telegram_message",
-  "schedule",
   "database_query",
-  "sub_workflow",
-  "file_upload",
-  "transform",
-  "code",
-  "error_handler",
-  "approval",
-  "loop",
 ]);
 
 /**
@@ -102,105 +92,6 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
         { key: "label", label: "Label", type: "text", placeholder: "Nom du déclencheur" },
         { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://..." },
       ];
-    case "http_request":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "HTTP Request" },
-        {
-          key: "method",
-          label: "Method",
-          type: "select",
-          help: "GET reads, POST creates, PUT/PATCH updates, DELETE removes. The server sends the request, not your browser.",
-          options: [
-            { label: "GET", value: "GET" },
-            { label: "POST", value: "POST" },
-            { label: "PUT", value: "PUT" },
-            { label: "DELETE", value: "DELETE" },
-          ],
-        },
-        {
-          key: "url",
-          label: "URL",
-          type: "text",
-          placeholder: "https://api.example.com/endpoint",
-          help: "The full address, called by the Workless server (not by your browser). It must be reachable from the backend container; private and loopback addresses are refused.",
-        },
-        {
-          key: "headers",
-          label: "Headers (JSON)",
-          type: "textarea",
-          placeholder: '{"Authorization": "Bearer {{token}}"}',
-          help: 'A JSON object, one header per line. {{field}} is replaced by the value the previous step produced.',
-        },
-        {
-          key: "body",
-          label: "Body",
-          type: "textarea",
-          placeholder: '{"key": "{{value}}"}',
-          help: "Sent as-is with POST, PUT, PATCH and DELETE. {{field}} is interpolated here too.",
-        },
-        {
-          key: "timeout",
-          label: "Timeout (seconds)",
-          type: "number",
-          placeholder: "30",
-          help: "Past this, the step fails with the cURL error instead of hanging the run.",
-        },
-      ];
-    case "condition":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Condition" },
-        { key: "field", label: "Field", type: "text", placeholder: "data.status" },
-        {
-          key: "operator",
-          label: "Operator",
-          type: "select",
-          options: [
-            { label: "==", value: "==" },
-            { label: "!=", value: "!=" },
-            { label: ">", value: ">" },
-            { label: "<", value: "<" },
-            { label: "contains", value: "contains" },
-          ],
-        },
-        { key: "value", label: "Value", type: "text", placeholder: "active" },
-      ];
-    case "delay":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Delay" },
-        { key: "delay_seconds", label: "Delay (seconds)", type: "number", placeholder: "60" },
-      ];
-    case "discord_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Discord message" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://discord.com/api/webhooks/…" },
-        { key: "content", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        { key: "username", label: "Bot name", type: "text", placeholder: "(optional) Workless" },
-      ];
-    case "slack_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Slack message" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://hooks.slack.com/services/…" },
-        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        { key: "channel", label: "Channel override", type: "text", placeholder: "(optional) #alerts" },
-      ];
-    case "telegram_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Telegram message" },
-        { key: "bot_token", label: "Bot token", type: "password", placeholder: "123456:ABC… (or TELEGRAM_BOT_TOKEN)" },
-        { key: "chat_id", label: "Chat ID", type: "text", placeholder: "-1001234567890" },
-        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        {
-          key: "parse_mode",
-          label: "Parse mode",
-          type: "select",
-          options: [
-            { label: "Plain text", value: "" },
-            { label: "HTML", value: "HTML" },
-            { label: "Markdown", value: "Markdown" },
-            { label: "MarkdownV2", value: "MarkdownV2" },
-          ],
-        },
-      ];
     case "database_query":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Database query" },
@@ -208,111 +99,16 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
           key: "dataset",
           label: "Dataset",
           type: "select",
-          help: "Your workspace's rows of that table. Free SQL is not offered here: the engine writes the query so it cannot read another workspace.",
+          help: "Les lignes de cette table dans votre workspace. Le SQL libre n'est pas proposé ici : le moteur écrit la requête, donc il ne peut pas lire un autre workspace.",
           options: (datasets.length > 0 ? datasets : ["executions", "workflows", "steps"]).map((name) => ({
             label: name,
             value: name,
           })),
         },
-        { key: "limit", label: "Row limit", type: "number", placeholder: "100", help: "Capped at 1000 by the runner." },
-      ];
-    case "sub_workflow":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Run sub-workflow" },
-        { key: "workflow_id", label: "Workflow ID", type: "number", placeholder: "12" },
-        { key: "workflow", label: "…or workflow name", type: "text", placeholder: "Send invoice" },
-        { key: "max_depth", label: "Max nesting depth", type: "number", placeholder: "3" },
-      ];
-    case "file_upload":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Write file" },
-        { key: "disk", label: "Disk", type: "text", placeholder: "local" },
-        { key: "path", label: "Path", type: "text", placeholder: "exports/report.csv" },
-        { key: "filename", label: "Filename (if path ends with /)", type: "text", placeholder: "report.csv" },
-        { key: "content", label: "Content", type: "textarea", placeholder: "{{response}}" },
-        {
-          key: "base64",
-          label: "Content is base64",
-          type: "select",
-          options: [
-            { label: "No", value: "" },
-            { label: "Yes", value: "1" },
-          ],
-        },
-      ];
-    case "transform":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Transform" },
-        {
-          key: "operation",
-          label: "Operation",
-          type: "select",
-          help: "What to do with the value. The next step reads the result under `result`.",
-          options: [
-            { label: "Read a field", value: "json_path" },
-            { label: "Concatenate fields", value: "concat" },
-            { label: "Format a template", value: "format" },
-            { label: "Uppercase", value: "upper" },
-            { label: "Lowercase", value: "lower" },
-            { label: "Trim", value: "trim" },
-            { label: "Prefix and suffix", value: "prefix_suffix" },
-          ],
-        },
-        { key: "source_field", label: "Source field", type: "text", placeholder: "data.name" },
-        { key: "fields", label: "Fields to join (concat only)", type: "text", placeholder: "first_name, last_name" },
-        { key: "separator", label: "Separator (concat only)", type: "text", placeholder: ", " },
-        { key: "template", label: "Template (format only)", type: "text", placeholder: "Hello {{name}}" },
-        { key: "prefix", label: "Prefix (prefix_suffix only)", type: "text", placeholder: "Invoice " },
-        { key: "suffix", label: "Suffix (prefix_suffix only)", type: "text", placeholder: " €" },
-      ];
-    case "code":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Code" },
-        { key: "code", label: "Code", type: "textarea", placeholder: "// Write your JavaScript code here" },
-        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "5" },
-      ];
-    case "error_handler":
-      // The runner reads no config: it reports the failure it was routed. The
-      // old selects wrote keys nothing ever read.
-      return [{ key: "label", label: "Label", type: "text", placeholder: "Error Handler" }];
-    case "approval":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Approval step" },
-        { key: "message", label: "Message", type: "textarea", placeholder: "Message to reviewer..." },
-        {
-          key: "approval_options",
-          label: "Approval Options",
-          type: "select",
-          options: [
-            { label: "Single approver", value: "single" },
-            { label: "Any approver", value: "any" },
-            { label: "All approvers", value: "all" },
-          ],
-        },
-      ];
-    case "loop":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Loop" },
-        { key: "max_iterations", label: "Max Iterations", type: "number", placeholder: "3" },
-        { key: "condition_field", label: "Exit Condition Field", type: "text", placeholder: "(optional) e.g. data.status" },
-        {
-          key: "condition_operator",
-          label: "Exit Condition Operator",
-          type: "select",
-          options: [
-            { label: "None", value: "" },
-            { label: "==", value: "==" },
-            { label: "!=", value: "!=" },
-            { label: ">", value: ">" },
-            { label: "<", value: "<" },
-          ],
-        },
-        { key: "condition_value", label: "Exit Condition Value", type: "text", placeholder: "(optional) e.g. done" },
+        { key: "limit", label: "Row limit", type: "number", placeholder: "100", help: "Plafonné à 1000 par le runner." },
       ];
     default:
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Step label" },
-      ];
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Step label" }];
   }
 }
 
@@ -361,6 +157,7 @@ export default function StepConfigPanel({
     type: field.type,
     placeholder: field.placeholder,
     options: field.options,
+    help: field.help,
   }));
   const fields =
     hasHandWrittenForm || describedFields.length === 0

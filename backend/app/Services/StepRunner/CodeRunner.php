@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use Illuminate\Support\Facades\Log;
 
-class CodeRunner implements StepRunnerInterface
+class CodeRunner implements StepRunnerInterface, DescribesConfig
 {
     private string $nodePath;
 
@@ -94,5 +94,16 @@ class CodeRunner implements StepRunnerInterface
         ]);
 
         return $result;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            ['key' => 'code', 'label' => 'Code', 'type' => 'textarea', 'placeholder' => '// JavaScript exécuté dans une VM Node', 'help' => 'Le code tourne dans une VM isolée ; `return` fournit la sortie, `input` contient ce que l\'étape d\'avant a produit.'],
+            ['key' => 'timeout', 'label' => 'Timeout (secondes)', 'type' => 'number', 'placeholder' => '5', 'help' => 'La VM est tuée au-delà.'],
+        ];
     }
 }
