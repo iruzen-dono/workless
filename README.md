@@ -36,7 +36,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Area | State | Evidence |
 |---|---|---|
 | Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — the suite passes |
-| Steps | 18 registered types (17 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
+| Steps | 20 registered types (19 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
@@ -222,7 +222,8 @@ healthy with `/up` answering 200.
 |---|---|
 | `webhook`, `schedule` | Triggers — entry points of the graph, never executed as actions |
 | `http_request` | Any HTTP call; URL, headers and body accept `{{field}}`; `timeout` is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s) |
-| `ai` | OpenAI-compatible, Anthropic or local Ollama; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
+| `ai` | OpenAI-compatible, Anthropic or local Ollama; a step names its own model and `base_url`, so a proxy or an OpenAI-compatible server works; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
+| `image` | Text to image: a local Stable Diffusion WebUI (`a1111`, no key), `openai`, or any `custom` base URL that speaks the same route; the bytes land on a configured disk and the output carries the relative and absolute path |
 | `agent` | A whole agent task: `cli` on the worker (`hermes -z`, the agent keeps its tools) or `http` through the bridge; off by default, the prompt travels as one argv entry, the child gets a stripped environment, 120 s default timeout |
 | `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
 | `transform` | `json_path`, `concat`, `format`, `upper`, `lower`, `trim`, `prefix_suffix` |
@@ -232,7 +233,7 @@ healthy with `/up` answering 200.
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in a `node:vm` sandbox with a timeout |
-| `email`, `slack_message`, `discord_message`, `telegram_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key |
+| `email`, `slack_message`, `discord_message`, `telegram_message`, `whatsapp_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key. WhatsApp has two transports: the Meta Cloud API (official, needs a business number) or a self-hosted bridge |
 | `delay`, `error_handler` | Pacing — up to 30 s the worker sleeps, above that the run is parked and re-queued for the wake time (max 30 days) — and failure handling |
 
 Templating `{{path.to.field}}` / `{{input}}` works in HTTP calls, email fields,
