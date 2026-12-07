@@ -404,6 +404,14 @@ export const webhooksApi = {
       method: 'POST',
     }),
 
+  // Protect the endpoint with an HMAC secret (the server returns it once), or
+  // pass null to go back to a URL-only webhook.
+  setSecret: (id: number, secret: string | null) =>
+    request<{ message: string; data: Webhook }>(`/webhooks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ secret }),
+    }),
+
   delete: (id: number) =>
     request<{ message: string }>(`/webhooks/${id}`, {
       method: 'DELETE',

@@ -88,10 +88,10 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
       return [{ key: "label", label: "Label", type: "text", placeholder: "Chaque matin" }];
     case "trigger":
     case "webhook":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Nom du déclencheur" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://..." },
-      ];
+      // The URL is not a field: the engine mints it when the trigger is created,
+      // and the block below this form shows it with a copy button. A text input
+      // here only invited people to type the wrong thing into it.
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Nom du déclencheur" }];
     case "database_query":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Database query" },
@@ -201,6 +201,25 @@ export default function StepConfigPanel({
     onSuccess: () => {
       toast.success("Token regénéré");
       setRegenerateConfirm(false);
+    },
+    onError: (err: Error) => {
+      toast.error("Erreur: " + err.message);
+    },
+  });
+
+  // The secret is returned once, when it is set. Keep it in local state so the
+  // panel can show it immediately, and remember which mode we are in without
+  // refetching (the query does not invalidate itself).
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [signatureEnabled, setSignatureEnabled] = useState<boolean | null>(null);
+  const signatureOn = signatureEnabled ?? webhook?.signature_enabled ?? false;
+
+  const secretMutation = useMutation({
+    mutationFn: (secret: string | null) => webhooksApi.setSecret(webhook!.id, secret),
+    onSuccess: (res, secret) => {
+      setSignatureEnabled(secret !== null);
+      setRevealedSecret(secret === null ? null : res.data?.secret ?? secret);
+      toast.success(secret === null ? "Signature retirée" : "Secret généré");
     },
     onError: (err: Error) => {
       toast.error("Erreur: " + err.message);
@@ -550,6 +569,99 @@ export default function StepConfigPanel({
                       </div>
                     </div>
 
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] leading-snug text-faint">
+                        Envoyez-y un JSON : le trigger le passe tel quel à la première étape
+                        (donc <code className="font-mono text-paper">{"{{text}}"}</code> lit le
+                        champ <code className="font-mono text-paper">text</code>).
+                      </p>
+                      <pre className="overflow-x-auto border border-rule bg-raised px-2 py-1.5 font-mono text-[10px] leading-relaxed text-muted">
+                        {`curl -X POST ${webhookUrl} \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "votre texte"}'`}
+                      </pre>
+                      {/* Signature: opt-in, because an unguessable token in the URL
+                          is already enough to start testing. */}
+                      <div className="space-y-1.5 border-t border-rule pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-muted">Signature</span>
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-wider ${
+                              signatureOn ? "text-signal-text" : "text-faint"
+                            }`}
+                          >
+                            {signatureOn ? "requise" : "non"}
+                          </span>
+                        </div>
+
+                        {signatureOn ? (
+                          <>
+                            <p className="text-[11px] leading-snug text-faint">
+                              Chaque appel doit porter{" "}
+                              <code className="font-mono text-paper">
+                                X-Workless-Signature: sha256=HMAC_SHA256(corps brut, secret)
+                              </code>
+                              . Sans elle, 401.
+                            </p>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="px-0 h-auto text-[11px] text-faint hover:text-brick"
+                              disabled={secretMutation.isPending}
+                              onClick={() => secretMutation.mutate(null)}
+                            >
+                              Retirer la signature
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-[11px] leading-snug text-faint">
+                              Ouvert par URL : le jeton fait 32 caractères, donc c&apos;est
+                              déjà difficile à deviner. Générez un secret si cette URL circule.
+                            </p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-[11px]"
+                              disabled={secretMutation.isPending}
+                              onClick={() => {
+                                const bytes = new Uint8Array(24);
+                                crypto.getRandomValues(bytes);
+                                const secret = Array.from(bytes)
+                                  .map((b) => b.toString(16).padStart(2, "0"))
+                                  .join("");
+                                secretMutation.mutate(secret);
+                              }}
+                            >
+                              Générer un secret
+                            </Button>
+                          </>
+                        )}
+
+                        {revealedSecret && (
+                          <div className="space-y-1 border border-signal/40 bg-signal/5 px-2 py-1.5">
+                            <p className="text-[11px] leading-snug text-signal-text">
+                              Copiez-le maintenant : il n&apos;est plus affiché ensuite.
+                            </p>
+                            <div className="flex items-center gap-1">
+                              <code className="min-w-0 flex-1 truncate font-mono text-[10px] text-paper">
+                                {revealedSecret}
+                              </code>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 shrink-0"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(revealedSecret);
+                                  toast.success("Secret copié");
+                                }}
+                              >
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     {/* Status */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted">Statut</span>
@@ -627,11 +739,11 @@ export default function StepConfigPanel({
                   </>
                 ) : (
                   <div className="rounded-none border border-rule bg-surface p-3">
-                    <p className="text-xs text-faint text-center">
+                    <p className="text-xs text-faint">
                       {webhooksData ? (
                         <>
-                          Aucun webhook configuré pour ce step.
-                          <br />
+                          Aucune URL pour l&apos;instant : elle est créée par le
+                          moteur, pas saisie ici. Enregistrez le workflow, puis{" "}
                           <Button
                             variant="link"
                             size="sm"
@@ -648,8 +760,9 @@ export default function StepConfigPanel({
                               }
                             }}
                           >
-                            Créer un webhook
+                            créez le webhook
                           </Button>
+                          .
                         </>
                       ) : (
                         "Chargement..."

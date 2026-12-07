@@ -53,15 +53,50 @@ class WebhookTriggerController extends Controller
             'workflow_id' => $workflow->id,
             'step_id' => $validated['step_id'] ?? null,
             'token' => Str::random(32),
-            'secret' => Str::random(48),
+            // A token in the URL is already unguessable, so a fresh endpoint is
+            // usable immediately: paste the URL, POST, done. A signing secret is
+            // opt-in through update() — requiring one before anyone has a URL to
+            // curl only produced 401s.
+            'secret' => null,
             'is_active' => true,
         ]);
 
         return response()->json([
-            'message' => 'Webhook created.',
-            // The secret is shown once, on creation.
-            'data' => $trigger->makeVisible('secret'),
+            'message' => 'Webhook created. POST to the URL to start a run.',
+            'data' => $trigger,
         ], 201);
+    }
+
+    /**
+     * Protect an existing endpoint with an HMAC secret, or remove it.
+     *
+     * The secret is returned exactly once, at the moment it is set: the column is
+     * hidden and encrypted, so losing it means generating another one.
+     */
+    public function update(Request $request, WebhookTrigger $webhookTrigger): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($webhookTrigger->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $validated = $request->validate([
+            'secret' => 'present|nullable|string|min:16|max:128',
+        ]);
+
+        $secret = $validated['secret'];
+
+        $webhookTrigger->update(['secret' => $secret]);
+
+        return response()->json([
+            'message' => $secret === null
+                ? 'Signature removed: the URL alone starts a run.'
+                : 'Signature required from now on. Copy the secret, it is not shown again.',
+            'data' => $secret === null
+                ? $webhookTrigger->fresh()
+                : $webhookTrigger->fresh()->makeVisible('secret'),
+        ]);
     }
 
     public function regenerate(Request $request, WebhookTrigger $webhookTrigger): JsonResponse

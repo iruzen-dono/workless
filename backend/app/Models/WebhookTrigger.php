@@ -9,6 +9,8 @@ class WebhookTrigger extends Model
 {
     protected $hidden = ['secret'];
 
+    protected $appends = ['signature_enabled'];
+
     protected $fillable = [
         'workflow_id',
         'step_id',
@@ -37,5 +39,14 @@ class WebhookTrigger extends Model
     public function step(): BelongsTo
     {
         return $this->belongsTo(Step::class);
+    }
+
+    /**
+     * Whether this endpoint expects an HMAC signature. The secret itself never
+     * leaves the server, but the panel has to know if it must show the header.
+     */
+    public function getSignatureEnabledAttribute(): bool
+    {
+        return ! empty($this->secret);
     }
 }

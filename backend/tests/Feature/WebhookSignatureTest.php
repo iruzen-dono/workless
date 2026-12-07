@@ -85,7 +85,81 @@ class WebhookSignatureTest extends TestCase
         $this->assertSame(1, Execution::count());
     }
 
-    public function test_the_api_returns_the_secret_once_and_hides_it_afterwards(): void
+    public function test_a_new_trigger_is_open_by_url_and_carries_no_secret(): void
+    {
+        [$user, $workspace] = $this->admin();
+
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
+
+        $created = $this->postJson("/api/workflows/{$workflow->id}/webhooks", [])->assertCreated();
+
+        $this->assertArrayNotHasKey('secret', $created->json('data'));
+        $this->assertFalse($created->json('data.signature_enabled'));
+
+        // The point of a URL-only trigger: paste it, POST, it runs.
+        $token = $created->json('data.token');
+        $this->call('POST', "/api/webhook/{$token}", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+        ], json_encode(['text' => 'bonjour']))->assertOk()->assertJson(['status' => 'accepted']);
+
+        $this->assertSame(1, Execution::count());
+    }
+
+    public function test_setting_a_secret_makes_the_signature_required_and_shows_it_once(): void
+    {
+        [$user, $workspace] = $this->admin();
+
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
+        $created = $this->postJson("/api/workflows/{$workflow->id}/webhooks", [])->assertCreated();
+        $id = $created->json('data.id');
+        $token = $created->json('data.token');
+
+        $patched = $this->patchJson("/api/webhooks/{$id}", ['secret' => 'un-secret-de-16-caracteres'])->assertOk();
+        $this->assertSame('un-secret-de-16-caracteres', $patched->json('data.secret'));
+        $this->assertTrue($patched->json('data.signature_enabled'));
+
+        // Read back: the flag is visible, the secret is not.
+        $listed = $this->getJson("/api/workflows/{$workflow->id}/webhooks")->assertOk();
+        $this->assertArrayNotHasKey('secret', $listed->json('data.0'));
+        $this->assertTrue($listed->json('data.0.signature_enabled'));
+
+        $body = json_encode(['text' => 'bonjour']);
+        $this->call('POST', "/api/webhook/{$token}", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+        ], $body)->assertStatus(401);
+
+        $this->call('POST', "/api/webhook/{$token}", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_WORKLESS_SIGNATURE' => 'sha256='.hash_hmac('sha256', $body, 'un-secret-de-16-caracteres'),
+        ], $body)->assertOk()->assertJson(['status' => 'accepted']);
+    }
+
+    public function test_removing_the_secret_opens_the_endpoint_again(): void
+    {
+        [$user, $workspace] = $this->admin();
+
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
+        $created = $this->postJson("/api/workflows/{$workflow->id}/webhooks", [])->assertCreated();
+        $id = $created->json('data.id');
+        $token = $created->json('data.token');
+
+        $this->patchJson("/api/webhooks/{$id}", ['secret' => 'un-secret-de-16-caracteres'])->assertOk();
+        $this->patchJson("/api/webhooks/{$id}", ['secret' => null])->assertOk()
+            ->assertJsonPath('data.signature_enabled', false);
+
+        $this->call('POST', "/api/webhook/{$token}", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+        ], json_encode(['text' => 'rebonjour']))->assertOk()->assertJson(['status' => 'accepted']);
+    }
+
+    /**
+     * @return array{0: User, 1: Workspace}
+     */
+    private function admin(): array
     {
         $user = User::factory()->create();
         $workspace = Workspace::factory()->create();
@@ -97,12 +171,6 @@ class WebhookSignatureTest extends TestCase
         ]);
         Sanctum::actingAs($user);
 
-        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
-
-        $created = $this->postJson("/api/workflows/{$workflow->id}/webhooks", [])->assertCreated();
-        $this->assertNotEmpty($created->json('data.secret'));
-
-        $listed = $this->getJson("/api/workflows/{$workflow->id}/webhooks")->assertOk();
-        $this->assertArrayNotHasKey('secret', $listed->json('data.0'));
+        return [$user, $workspace];
     }
 }

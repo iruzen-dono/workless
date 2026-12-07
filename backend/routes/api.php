@@ -119,6 +119,7 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // Webhooks (nested under workflows)
     Route::get('/workflows/{workflow}/webhooks', [WebhookTriggerController::class, 'index']);
     Route::post('/workflows/{workflow}/webhooks', [WebhookTriggerController::class, 'store']);
+    Route::patch('/webhooks/{webhookTrigger}', [WebhookTriggerController::class, 'update'])->middleware('role:admin');
     Route::post('/webhooks/{webhookTrigger}/regenerate', [WebhookTriggerController::class, 'regenerate'])->middleware('role:admin');
     Route::post('/webhooks/{webhookTrigger}/toggle', [WebhookTriggerController::class, 'toggle'])->middleware('role:admin');
     Route::delete('/webhooks/{webhookTrigger}', [WebhookTriggerController::class, 'destroy'])->middleware('role:admin');

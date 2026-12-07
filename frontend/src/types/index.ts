@@ -221,6 +221,8 @@ export interface Webhook {
   step_id: number;
   token: string;
   is_active: boolean;
+  signature_enabled?: boolean;
+  secret?: string;
   created_at: string;
   updated_at: string;
 }
