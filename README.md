@@ -233,7 +233,7 @@ healthy with `/up` answering 200.
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in a `node:vm` sandbox with a timeout |
 | `email`, `slack_message`, `discord_message`, `telegram_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key |
-| `delay`, `error_handler` | Pacing (at most 540 s per step — the worker is given 600) and failure handling |
+| `delay`, `error_handler` | Pacing — up to 30 s the worker sleeps, above that the run is parked and re-queued for the wake time (max 30 days) — and failure handling |
 
 Templating `{{path.to.field}}` / `{{input}}` works in HTTP calls, email fields,
 condition values, loop conditions, AI prompts, messages, SQL bindings and

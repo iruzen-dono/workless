@@ -9,6 +9,8 @@ use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
 use App\Services\StepRunner\StepRunnerService;
+use App\Support\StepBudget;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -555,6 +557,24 @@ class DispatcherJob implements ShouldQueue
 
             usleep($e->delayMs * 1000);
             $this->handle($stepRunnerService);
+        } catch (DelayDetached $e) {
+            // The run reached a delay it refuses to sleep through. Park it and
+            // hand the wait to the queue: a *new* job, like the concurrency
+            // cap, because `release()` spends this job's tries and a one-hour
+            // wait would kill the run with MaxAttemptsExceededException.
+            if ($this->job !== null && ! $this->job instanceof SyncJob) {
+                self::dispatch($this->execution, $this->concurrencyWaits)
+                    ->delay(now()->addSeconds($e->seconds));
+
+                return;
+            }
+
+            // No worker to hand the wait to (sync queue, or handle() called
+            // directly): sleep here, as the dispatcher did before, then resume
+            // in this process.
+            $this->log('info', "Sync queue: sleeping {$e->seconds}s for a detached delay step.");
+            usleep($e->seconds * 1_000_000);
+            $this->handle($stepRunnerService);
         } catch (\Exception $e) {
             $this->log('error', 'Execution failed: '.$e->getMessage());
             $this->completeExecution('failed', $e->getMessage());
@@ -609,6 +629,14 @@ class DispatcherJob implements ShouldQueue
         $pass = $stepResult->exists && ! $resumingThisStep
             ? (int) ($stepResult->pass ?? 1) + 1
             : ((int) ($stepResult->pass ?? 0) ?: 1);
+
+        if ($step->step_type === 'delay') {
+            $finished = $this->parkOrResumeDelay($step, $stepResult, $inputData, $pass);
+
+            if ($finished !== null) {
+                return $finished;
+            }
+        }
 
         $stepResult->fill([
             'status' => 'running',
@@ -692,6 +720,92 @@ class DispatcherJob implements ShouldQueue
         );
 
         return $output;
+    }
+
+    /**
+     * A `delay` step either sleeps a few seconds in the worker or parks the run.
+     *
+     * Short delays stay inline: a queue round trip costs about as much as the
+     * sleep. Above `workless.delay_inline_seconds` the step is written as
+     * `pending` with the wake time in `output_data._detached_delay`, the resume
+     * cursor points at it, and `DelayDetached` hands the wait to the queue — so
+     * a one-hour delay costs a delayed job, not an hour of a worker. The marker
+     * lives in the database, which is what makes the wait survive a worker
+     * restart in between.
+     *
+     * @return array<string, mixed>|null the output when the wait is over, null to run inline
+     */
+    private function parkOrResumeDelay(Step $step, ExecutionStepResult $stepResult, array $inputData, int $pass): ?array
+    {
+        $seconds = (int) ($step->config['delay_seconds'] ?? 0);
+        $inline = StepBudget::inlineLimit();
+
+        if ($seconds <= $inline) {
+            return null;
+        }
+
+        $marker = $stepResult->exists ? ($stepResult->output_data['_detached_delay'] ?? null) : null;
+
+        if (is_array($marker) && isset($marker['resume_at'])) {
+            $resumeAt = Carbon::parse((string) $marker['resume_at']);
+
+            if (now()->lt($resumeAt)) {
+                // Woken before the wake time (a restarted worker re-delivered the
+                // job): hand the remainder back instead of spinning on it.
+                $remaining = (int) max(1, now()->diffInSeconds($resumeAt, false));
+
+                $this->execution->update(['resume_step_id' => $step->id]);
+                $this->log('info', "Delay step {$step->label}: {$remaining}s left, requeueing.", ['step_id' => $step->id]);
+
+                throw new DelayDetached($remaining, "{$remaining}s left.");
+            }
+
+            // The wait is over: complete the step with the delay it asked for and
+            // continue in this same job — the queue already paid for the wait.
+            $output = [
+                'success' => true,
+                'delayed_seconds' => $seconds,
+                'waited_seconds' => $seconds,
+                'detached' => true,
+            ];
+
+            $stepResult->update([
+                'status' => 'completed',
+                'input_data' => $inputData,
+                'output_data' => $output,
+                'completed_at' => now(),
+                'pass' => $pass,
+                'error_message' => null,
+            ]);
+
+            $this->log('info', "Delay step {$step->label}: {$seconds}s already elapsed while parked; continuing.", ['step_id' => $step->id]);
+
+            return $output;
+        }
+
+        // First time here: park the run. `pending` is the honest status — the
+        // step has not run yet, and the wake time is in the row, not in a
+        // process that could be killed.
+        $resumeAt = now()->addSeconds($seconds);
+
+        $stepResult->fill([
+            'status' => 'pending',
+            'input_data' => $inputData,
+            'output_data' => ['_detached_delay' => [
+                'seconds' => $seconds,
+                'resume_at' => $resumeAt->toIso8601String(),
+            ]],
+            'started_at' => now(),
+            'completed_at' => null,
+            'pass' => $pass,
+            'error_message' => null,
+        ])->save();
+
+        $this->execution->update(['resume_step_id' => $step->id]);
+
+        $this->log('info', "Delay step {$step->label}: parked for {$seconds}s, resuming at {$resumeAt->toIso8601String()}.", ['step_id' => $step->id]);
+
+        throw new DelayDetached($seconds);
     }
 
     /**

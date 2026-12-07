@@ -41,6 +41,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Delays
+    |--------------------------------------------------------------------------
+    |
+    | A `delay` up to `delay_inline_seconds` is slept inside the worker: a few
+    | seconds are cheaper than a queue round trip. Above that the run is parked
+    | and a new dispatcher job is queued for the wake time, so a one-hour wait
+    | does not hold a worker for an hour.
+    |
+    | `delay_max_seconds` is the other end: a delay of ten years is a typo, not
+    | an intent, and it is refused at write time (30 days by default).
+    |
+    */
+    'delay_inline_seconds' => (int) env('WORKLESS_DELAY_INLINE', 30),
+
+    'delay_max_seconds' => (int) env('WORKLESS_DELAY_MAX', 2_592_000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Extra step types
     |--------------------------------------------------------------------------
     |

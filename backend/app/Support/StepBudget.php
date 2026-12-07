@@ -23,16 +23,27 @@ final class StepBudget
     /**
      * The config fields that can consume the worker's budget, per step type.
      *
+     * `delay` is deliberately absent: it no longer sleeps in the worker past
+     * `workless.delay_inline_seconds` — the dispatcher parks the run and queues
+     * a new job for the wake time, so a step asking for an hour costs a row and
+     * a delayed job, not an hour of a worker. Its only bound is a sanity
+     * maximum, checked by `delayViolation()`.
+     *
      * @return list<string>
      */
     public static function fields(string $stepType): array
     {
         return match ($stepType) {
-            'delay' => ['delay_seconds'],
             'http_request' => ['timeout'],
             'agent' => ['timeout'],
             default => [],
         };
+    }
+
+    /** How long a delay may be slept inside the worker before the run is parked. */
+    public static function inlineLimit(): int
+    {
+        return max(0, (int) config('workless.delay_inline_seconds', 30));
     }
 
     /**
@@ -43,6 +54,10 @@ final class StepBudget
      */
     public static function violation(string $stepType, array $config): ?string
     {
+        if ($stepType === 'delay') {
+            return self::delayViolation($config);
+        }
+
         $limit = self::limit();
 
         foreach (self::fields($stepType) as $field) {
@@ -69,5 +84,33 @@ final class StepBudget
         }
 
         return null;
+    }
+
+    /**
+     * A delay may be long — that is the point of parking the run — but not
+     * absurd: ten years is a typo, and a typo should not sit in a queue for a
+     * decade.
+     */
+    public static function delayViolation(array $config): ?string
+    {
+        $max = max(1, (int) config('workless.delay_max_seconds', 2_592_000));
+        $raw = $config['delay_seconds'] ?? null;
+
+        if (! is_numeric($raw)) {
+            return null;
+        }
+
+        $seconds = (int) $raw;
+
+        if ($seconds <= $max) {
+            return null;
+        }
+
+        return sprintf(
+            'delay.delay_seconds asks for %d s; the maximum is %d s (WORKLESS_DELAY_MAX). '
+            .'A long wait is allowed — it is parked, not slept — but this looks like a typo.',
+            $seconds,
+            $max,
+        );
     }
 }

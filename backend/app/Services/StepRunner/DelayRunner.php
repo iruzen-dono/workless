@@ -2,22 +2,19 @@
 
 namespace App\Services\StepRunner;
 
-use App\Support\StepBudget;
-
 class DelayRunner implements DescribesConfig, StepRunnerInterface
 {
+    /**
+     * Sleeps, but only ever for the short delays the dispatcher keeps inline.
+     *
+     * Anything above `workless.delay_inline_seconds` never reaches this class:
+     * `DispatcherJob` parks the run and queues a new job for the wake time, so a
+     * one-hour wait costs a row and a delayed job instead of an hour of a
+     * worker. The rules live in `App\Support\StepBudget` (`inlineLimit()` and
+     * `delayViolation()`), not here.
+     */
     public function run(array $input, array $config): array
     {
-        // Refused before sleeping: a delay longer than the worker's budget does
-        // not wait, it disappears when the process is killed — and the run keeps
-        // a signal message instead of the number that caused it.
-        if ($over = StepBudget::violation('delay', $config)) {
-            return [
-                'success' => false,
-                'error' => $over,
-            ];
-        }
-
         $seconds = (int) ($config['delay_seconds'] ?? 0);
 
         if ($seconds > 0) {
@@ -36,7 +33,7 @@ class DelayRunner implements DescribesConfig, StepRunnerInterface
     public function describe(): array
     {
         return [
-            ['key' => 'delay_seconds', 'label' => 'Delay (secondes)', 'type' => 'number', 'placeholder' => '60', 'help' => 'Le worker dort réellement : ce n\'est pas un cron, rien d\'autre ne tourne pendant ce temps.'],
+            ['key' => 'delay_seconds', 'label' => 'Delay (secondes)', 'type' => 'number', 'placeholder' => '60', 'help' => 'Jusqu\'à 30 s (WORKLESS_DELAY_INLINE), le worker dort. Au-delà, le run est mis en pause et reprend à l\'heure prévue : le worker est libéré.'],
         ];
     }
 }

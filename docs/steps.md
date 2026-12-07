@@ -105,12 +105,20 @@ never a silent pass.
 |---|---|---|
 | `delay_seconds` | no | `0` |
 
-The value may not exceed `WORKLESS_STEP_BUDGET` (540 by default): the queue
-worker is given 600 s, so a longer delay would be killed mid-step instead of
-waiting. The API answers 422, `workless:validate` reports it, and the runner
-refuses it with the number in the message.
+Up to `WORKLESS_DELAY_INLINE` (30 s by default) the worker really sleeps: a few
+seconds are cheaper than a queue round trip. Above that the run is **parked**: the
+step is written as `pending` with its wake time, the resume cursor points at it,
+and a new dispatcher job is queued for that moment — a one-hour delay costs a row
+and a delayed job, not an hour of a worker. The wait lives in the database, so a
+worker restart in between changes nothing; if a worker wakes early, the remainder
+goes back to the queue.
 
-**Returns:** `delayed_seconds`.
+**Returns:** `delayed_seconds`, plus `waited_seconds` and `detached: true` when
+the run was parked.
+
+The only limit is `WORKLESS_DELAY_MAX` (30 days by default): a delay of ten years
+is a typo, and a typo should not sit in a queue for a decade. The API answers
+422, `workless:validate` reports it.
 
 ---
 

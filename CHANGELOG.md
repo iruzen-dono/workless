@@ -6,16 +6,29 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Changed
+- **A long `delay` no longer holds a worker.** Up to `WORKLESS_DELAY_INLINE` (30 s)
+  the step sleeps in the process — that is cheaper than a queue round trip. Above
+  it the run is **parked**: the step is written as `pending` with its wake time in
+  `output_data._detached_delay`, the execution's `resume_step_id` points at it, and
+  a new dispatcher job is queued for that moment. A one-hour wait costs a row and a
+  delayed job instead of an hour of a worker; because the wake time is data and not
+  a process, the wait survives a worker restart, and a job that wakes early puts
+  the remainder back on the queue. A parked run stays `running`, so it still counts
+  against `max_concurrent` — it is active, just not occupying a worker.
+- **The 540 s ceiling on `delay` is gone.** It existed only because the worker had
+  to sleep the wait (#128). `delay` now keeps a typo guard instead —
+  `WORKLESS_DELAY_MAX`, 30 days — while the ceiling stays where it belongs:
+  `http_request.timeout` and `agent.timeout`.
+
 ### Fixed
 - **A step can no longer ask for more time than the worker has.** `WORKLESS_STEP_BUDGET`
-  (540 s by default) bounds what a single step may request — `delay.delay_seconds`,
-  `http_request.timeout`, `agent.timeout`. Above it the queue worker kills the process
-  mid-step, and the run kept a signal message that named neither the field nor the number.
-  The API answers 422 with that sentence, `POST /workflows/import` refuses the whole file
-  and names the step index, `workless:validate` reports it, and the runners refuse again
-  before sleeping or sending anything, because a stored workflow may predate the rule
-  (#128). The rest of #128 — a `delay` of hours as a delayed re-dispatch instead of a held
-  worker — is deliberately not in this change.
+  (540 s by default) bounds what a single step may request — `http_request.timeout`,
+  `agent.timeout`. Above it the queue worker kills the process mid-step, and the run
+  kept a signal message that named neither the field nor the number. The API answers
+  422 with that sentence, `POST /workflows/import` refuses the whole file and names
+  the step index, `workless:validate` reports it, and the runners refuse again before
+  sending anything, because a stored workflow may predate the rule (#128).
 
 ## [0.4.2] - 2026-12-06
 

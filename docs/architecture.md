@@ -55,6 +55,15 @@ counter in its payload and returns; the execution stays `pending`. After 240
 waits (1 h) the run is marked `failed` with a message naming `max_concurrent`,
 so a run can neither jump the cap nor wait forever without saying so.
 
+**Long delays are parked the same way.** A `delay` above
+`workless.delay_inline_seconds` (30 s) is not slept in the worker: the step row
+is written as `pending` with `resume_at` in `output_data._detached_delay`, the
+execution's `resume_step_id` points at it, and a new dispatcher job is queued for
+the wake time. Because the wake time is a row and not a process, the wait
+survives a worker restart; a job that wakes early re-queues the remainder. A
+parked run keeps the `running` status, so it still counts against
+`max_concurrent` — it is active, just not occupying a worker.
+
 ## Failure handling
 
 Three independent knobs, and they compose:

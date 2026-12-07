@@ -8,7 +8,6 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
-use App\Services\StepRunner\DelayRunner;
 use App\Services\StepRunner\HttpRequestRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -56,18 +55,20 @@ class StepBudgetTest extends TestCase
         Sanctum::actingAs($this->admin);
     }
 
-    public function test_a_delay_longer_than_the_worker_budget_is_refused_at_write_time(): void
+    public function test_a_delay_longer_than_the_maximum_is_refused_at_write_time(): void
     {
+        $over = (int) config('workless.delay_max_seconds') + 1;
+
         $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
             'step_type' => 'delay',
-            'config' => ['delay_seconds' => 900],
+            'config' => ['delay_seconds' => $over],
         ]);
 
         $response->assertStatus(422);
 
         $message = (string) $response->json('errors.config.0');
-        $this->assertStringContainsString('900', $message);
-        $this->assertStringContainsString((string) config('workless.step_budget_seconds'), $message);
+        $this->assertStringContainsString((string) $over, $message);
+        $this->assertStringContainsString((string) config('workless.delay_max_seconds'), $message);
         $this->assertStringContainsString('delay_seconds', $message);
 
         $this->assertSame(0, $this->workflow->steps()->count());
@@ -83,9 +84,22 @@ class StepBudgetTest extends TestCase
         $this->assertSame(1, $this->workflow->steps()->count());
     }
 
-    public function test_the_budget_follows_the_configuration(): void
+    /**
+     * The old 540 s ceiling was a workaround: the worker could not hold a longer
+     * wait. A delay is now parked and re-queued, so two hours is a legitimate
+     * request — and it is what #128 was about.
+     */
+    public function test_a_two_hour_delay_is_accepted_now_that_it_is_parked(): void
     {
-        config(['workless.step_budget_seconds' => 120]);
+        $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
+            'step_type' => 'delay',
+            'config' => ['delay_seconds' => 7200],
+        ])->assertStatus(201);
+    }
+
+    public function test_the_maximum_follows_the_configuration(): void
+    {
+        config(['workless.delay_max_seconds' => 120]);
 
         $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
             'step_type' => 'delay',
@@ -109,7 +123,7 @@ class StepBudgetTest extends TestCase
         $this->assertStringContainsString('timeout', (string) $response->json('errors.config.0'));
     }
 
-    public function test_updating_a_step_to_an_over_budget_delay_is_refused(): void
+    public function test_updating_a_step_to_an_over_maximum_delay_is_refused(): void
     {
         $step = Step::factory()->create([
             'workflow_id' => $this->workflow->id,
@@ -118,20 +132,20 @@ class StepBudgetTest extends TestCase
         ]);
 
         $this->patchJson("/api/workflows/{$this->workflow->id}/steps/{$step->id}", [
-            'config' => ['delay_seconds' => 900],
+            'config' => ['delay_seconds' => (int) config('workless.delay_max_seconds') + 1],
         ])->assertStatus(422);
 
         $this->assertSame(['delay_seconds' => 10], $step->fresh()->config);
     }
 
-    public function test_an_import_with_an_over_budget_step_creates_nothing(): void
+    public function test_an_import_with_an_over_maximum_step_creates_nothing(): void
     {
         $before = Workflow::count();
 
         $response = $this->postJson('/api/workflows/import', [
             'name' => 'Too patient',
             'steps' => [
-                ['step_type' => 'delay', 'config' => ['delay_seconds' => 900]],
+                ['step_type' => 'delay', 'config' => ['delay_seconds' => (int) config('workless.delay_max_seconds') + 1]],
             ],
             'connections' => [],
         ]);
@@ -139,17 +153,6 @@ class StepBudgetTest extends TestCase
         $response->assertStatus(422);
         $this->assertSame($before, Workflow::count());
         $this->assertStringContainsString('steps.0.config', (string) array_key_first($response->json('errors')));
-    }
-
-    public function test_the_delay_runner_refuses_instead_of_sleeping(): void
-    {
-        $started = microtime(true);
-
-        $result = (new DelayRunner)->run([], ['delay_seconds' => 3600]);
-
-        $this->assertFalse($result['success']);
-        $this->assertStringContainsString('3600', $result['error']);
-        $this->assertLessThan(1.0, microtime(true) - $started, 'the runner waited instead of refusing');
     }
 
     public function test_the_http_runner_refuses_before_sending_anything(): void
@@ -167,17 +170,19 @@ class StepBudgetTest extends TestCase
 
     public function test_the_cli_validator_answers_the_same_sentence(): void
     {
+        $over = (int) config('workless.delay_max_seconds') + 1;
+
         $path = tempnam(sys_get_temp_dir(), 'workless-').'.json';
         file_put_contents($path, json_encode([
             'steps' => [
-                ['step_type' => 'delay', 'config' => ['delay_seconds' => 900]],
+                ['step_type' => 'delay', 'config' => ['delay_seconds' => $over]],
             ],
             'connections' => [],
         ]));
 
         try {
             $this->artisan('workless:validate', ['file' => $path])
-                ->expectsOutputToContain('540')
+                ->expectsOutputToContain((string) config('workless.delay_max_seconds'))
                 ->assertExitCode(1);
         } finally {
             @unlink($path);
