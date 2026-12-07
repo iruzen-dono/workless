@@ -168,6 +168,10 @@ export default function StepConfigPanel({
   const [showRawEditor, setShowRawEditor] = useState(false);
   const showsJsonEditor =
     (!hasHandWrittenForm && describedFields.length === 0) || showRawEditor;
+  // A form exists when the type is hand-written here or when a runner described
+  // it. The raw editor must stay reachable beside either: a key the form does
+  // not surface would otherwise be unreachable from the canvas.
+  const hasForm = hasHandWrittenForm || describedFields.length > 0;
   const [rawConfig, setRawConfig] = useState(() => JSON.stringify(existingConfig, null, 2));
   const [rawError, setRawError] = useState<string | null>(null);
   const [loadedNodeId, setLoadedNodeId] = useState(node.id);
@@ -426,7 +430,7 @@ export default function StepConfigPanel({
             )}
           </div>
         ))}
-        {hasHandWrittenForm && (
+        {hasForm && (
           <button
             type="button"
             onClick={() => {

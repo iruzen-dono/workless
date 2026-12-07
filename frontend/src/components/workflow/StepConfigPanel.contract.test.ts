@@ -1,122 +1,32 @@
 import { describe, expect, it } from "vitest";
-import {
-  KNOWN_STEP_TYPES,
-  getFieldsForStepType,
-} from "./StepConfigPanel";
+import { KNOWN_STEP_TYPES, getFieldsForStepType } from "./StepConfigPanel";
 
 /**
  * The panel is the only way to write a step's config in the canvas. A field
  * whose key no runner reads is worse than a missing field: the step saves, the
  * run succeeds, and the value never arrives (#89).
  *
- * The whitelist below is what the engine actually reads, taken from each
- * runner's `$config[...]` accesses. Keep it next to the code it describes: a
- * new key in a form must come with the runner line that reads it.
+ * Since #135 the contract has two halves:
+ *
+ * - the types this file draws itself (`KNOWN_STEP_TYPES`: triggers and the
+ *   dataset picker) must only write keys the engine reads — that is what
+ *   `KEYS_THE_ENGINE_READS` pins, taken from each runner's `$config[...]`;
+ * - every other type is described by its **runner** (`DescribesConfig`, served
+ *   by `GET /api/steps/types`), so the client must not invent a field for it.
+ *   That half is checked in `StepConfigPanel.test.tsx`, where the endpoint is
+ *   mocked with the schema the runner ships.
  */
 const KEYS_THE_ENGINE_READS: Record<string, string[]> = {
   trigger: ["webhook_url"],
   webhook: ["webhook_url"],
-  http_request: ["body", "headers", "method", "timeout", "url"],
-  condition: ["field", "operator", "value"],
-  delay: ["delay_seconds"],
-  email: [
-    "body",
-    "encryption",
-    "from_address",
-    "from_name",
-    "host",
-    "password",
-    "port",
-    "subject",
-    "to",
-    "username",
-  ],
-  email_send: [
-    "body",
-    "encryption",
-    "from_address",
-    "from_name",
-    "host",
-    "password",
-    "port",
-    "subject",
-    "to",
-    "username",
-  ],
-  discord_message: [
-    "content",
-    "embeds",
-    "message",
-    "timeout",
-    "url",
-    "webhook_url",
-    "username",
-    "avatar_url",
-    "thread_name",
-  ],
-  slack_message: [
-    "blocks",
-    "message",
-    "mrkdwn",
-    "text",
-    "timeout",
-    "url",
-    "webhook_url",
-    "channel",
-    "username",
-    "icon_emoji",
-    "icon_url",
-  ],
-  telegram_message: [
-    "bot_token",
-    "chat_id",
-    "disable_web_page_preview",
-    "message",
-    "parse_mode",
-    "text",
-    "timeout",
-  ],
-  // The cron is drawn by <CronField>; the node's own row is written by the
-  // builder actions, not by a runner config.
   schedule: [],
-  // Since #89 the runner takes a dataset, never SQL: the engine builds the
-  // statement and injects the tenant predicate.
   database_query: ["dataset", "limit"],
-  sub_workflow: ["include_input", "input", "max_depth", "workflow", "workflow_id"],
-  file_upload: ["base64", "content", "disk", "filename", "path", "raw", "visibility"],
-  transform: [
-    "field",
-    "fields",
-    "format",
-    "operation",
-    "prefix",
-    "separator",
-    "source_field",
-    "suffix",
-    "template",
-  ],
-  code: ["code", "timeout"],
-  // The runner reads no config at all: it reports the failure it was routed.
-  error_handler: [],
-  approval: ["approval_options", "message"],
-  loop: ["condition_field", "condition_operator", "condition_value", "max_iterations"],
-  ai: [
-    "api_key",
-    "base_url",
-    "max_tokens",
-    "model",
-    "prompt",
-    "provider",
-    "system",
-    "temperature",
-    "timeout",
-  ],
 };
 
 const DATASETS = ["executions", "workflows", "steps"];
 
-describe("StepConfigPanel — les formulaires écrivent les clés que les runners lisent", () => {
-  it("chaque type connu a une liste blanche, pour qu'un nouveau type ne passe pas sans elle", () => {
+describe("StepConfigPanel — the forms write the keys the runners read", () => {
+  it("every hand-drawn type has a whitelist, so a new one cannot slip through", () => {
     const missing = Array.from(KNOWN_STEP_TYPES).filter(
       (type) => !(type in KEYS_THE_ENGINE_READS)
     );
@@ -124,7 +34,7 @@ describe("StepConfigPanel — les formulaires écrivent les clés que les runner
     expect(missing).toEqual([]);
   });
 
-  it("aucune clé écrite n'est ignorée par l'engine", () => {
+  it("no key written by a hand-drawn form is ignored by the engine", () => {
     const violations: string[] = [];
 
     for (const type of KNOWN_STEP_TYPES) {
@@ -142,7 +52,7 @@ describe("StepConfigPanel — les formulaires écrivent les clés que les runner
     expect(violations).toEqual([]);
   });
 
-  it("database_query propose un dataset et n'écrit plus de SQL", () => {
+  it("database_query offers a dataset and no longer writes SQL", () => {
     const keys = getFieldsForStepType("database_query", DATASETS).map((field) => field.key);
 
     expect(keys).toContain("dataset");
@@ -151,7 +61,7 @@ describe("StepConfigPanel — les formulaires écrivent les clés que les runner
     expect(keys).not.toContain("connection");
   });
 
-  it("le select de dataset vient de l'API, pas d'une copie dans le client", () => {
+  it("the dataset select comes from the API, not from a copy in the client", () => {
     const dataset = getFieldsForStepType("database_query", ["executions"]).find(
       (field) => field.key === "dataset"
     );
@@ -159,11 +69,11 @@ describe("StepConfigPanel — les formulaires écrivent les clés que les runner
     expect(dataset?.options?.map((option) => option.value)).toEqual(["executions"]);
   });
 
-  it("transform écrit operation et source_field, pas du code que rien n'exécute", () => {
+  it("a type described by its runner has no client-side field list", () => {
+    // `transform` used to have a hand-written form here; since #135 its fields
+    // come from `TransformRunner::describe()`. The client may only add `label`.
     const keys = getFieldsForStepType("transform", DATASETS).map((field) => field.key);
 
-    expect(keys).toContain("operation");
-    expect(keys).toContain("source_field");
-    expect(keys).not.toContain("code");
+    expect(keys).toEqual(["label"]);
   });
 });
