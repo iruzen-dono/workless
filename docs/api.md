@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 69 routes
+cd backend && php artisan route:list --path=api      # 70 routes
 ```
 
 ## A real session
@@ -297,6 +297,7 @@ method and path.
 | GET | `/api/templates` |
 | POST | `/api/templates/{key}` |
 | POST | `/api/webhook/{token}` |
+| PATCH | `/api/webhooks/{webhookTrigger}` |
 | DELETE | `/api/webhooks/{webhookTrigger}` |
 | POST | `/api/webhooks/{webhookTrigger}/regenerate` |
 | POST | `/api/webhooks/{webhookTrigger}/toggle` |

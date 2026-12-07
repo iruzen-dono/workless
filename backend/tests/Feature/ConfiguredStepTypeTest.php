@@ -125,7 +125,7 @@ class ConfiguredStepTypeTest extends TestCase
         ]], $echo['fields']);
 
         // A runner that says nothing still works; its node is raw JSON.
-        $this->assertSame([], $data->firstWhere('type', 'delay')['fields']);
+        $this->assertSame([], $data->firstWhere('type', 'database_query')['fields']);
     }
 
     public function test_a_malformed_field_is_dropped_instead_of_rendered(): void

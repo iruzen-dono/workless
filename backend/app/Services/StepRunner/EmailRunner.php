@@ -94,15 +94,19 @@ class EmailRunner implements DescribesConfig, StepRunnerInterface
             return null;
         }
 
+        // `encryption` is optional in an integration payload, and reading it
+        // straight into the mailer above turned a missing key into an
+        // ErrorException: the mailer was never built and the run failed before
+        // the SMTP attempt could even happen.
+        $encryption = $config['encryption'] ?? 'tls';
+
         config(['mail.mailers.integration' => [
             'transport' => 'smtp',
             'host' => $host,
             'port' => (int) ($config['port'] ?? 587),
             'username' => $config['username'] ?? null,
             'password' => $config['password'] ?? null,
-            'encryption' => in_array($config['encryption'] ?? 'tls', ['tls', 'ssl'], true)
-                ? $config['encryption']
-                : null,
+            'encryption' => in_array($encryption, ['tls', 'ssl'], true) ? $encryption : null,
         ]]);
 
         return Mail::mailer('integration');
