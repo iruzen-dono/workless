@@ -76,6 +76,35 @@ jobs:
       - name: Run tests
         run: php artisan test
 
+  # PHP is not a CodeQL language, so `.github/workflows/codeql.yml` only covers
+  # JavaScript/TypeScript. This is the other half: Larastan at level 5 with a
+  # baseline that may only shrink — the goal is "no new error", not "rewrite
+  # the tree in one pull request".
+  analyse_php:
+    name: analyse (PHP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_pgsql, pgsql, bcmath, gd, zip, xml, curl, intl
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: PHPStan (Larastan, level 5, baseline)
+        run: ./vendor/bin/phpstan analyse --no-progress --error-format=github
+
   frontend:
     name: frontend (Next.js)
     runs-on: ubuntu-latest

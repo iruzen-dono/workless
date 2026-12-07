@@ -55,10 +55,12 @@ npm run test:e2e    # serves the standalone build on :3100, no dev server needed
 
 With Docker: `make up`, `make test`, `make fmt`, `make demo`.
 
-CI (`.github/workflows/ci.yml`) has five jobs: backend (PostgreSQL service, Pint
+CI (`.github/workflows/ci.yml`) has six jobs: backend (PostgreSQL service, Pint
 then PHPUnit), frontend (lint, types, build), e2e (Playwright against a real
-backend), docker (builds both images), and `analyse` (CodeQL for
-JavaScript/TypeScript — PHP is not a CodeQL language, so the job says so).
+backend), docker (builds both images), `analyse` (CodeQL for
+JavaScript/TypeScript — PHP is not a CodeQL language, so the job says so), and
+`analyse (PHP)` (PHPStan + Larastan, level 5, with a baseline that may only
+shrink).
 
 ## How work lands (maintainers included)
 
@@ -70,7 +72,7 @@ Nobody commits straight to `main`, not even the owner. The sequence is always:
 3. commit in small steps, **no `CHANGELOG.md` hunk** — the entry is written by the
    maintainer at merge, under `## [Unreleased]`, because one shared block makes
    every open PR conflict with every other;
-4. open a PR, wait for the five CI jobs, squash-merge.
+4. open a PR, wait for the six CI jobs, squash-merge.
 
 `main` is protected for everyone but admins, and the admin bypass exists only so
 a release fix is possible — not as a shortcut. A direct push skips the review

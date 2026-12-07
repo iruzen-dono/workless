@@ -45,6 +45,7 @@ gh run list --limit 1 --json headSha,status,conclusion
 cd backend
 php artisan test                  # 0 failed, 0 errors (skips allowed and explained)
 php vendor/bin/pint --test        # "pint: passed"
+php vendor/bin/phpstan analyse --no-progress   # level 5, nothing outside the baseline
 ```
 
 ### 4. Frontend
@@ -124,5 +125,5 @@ release that will be re-derived from scratch.
 ## What does not block a release
 
 Known limits that are documented, reproducible, and honest: a feature behind an
-opt-in flag, no frontend unit tests yet, no CodeQL workflow. What blocks is a
+opt-in flag, no frontend unit tests in CI yet, no hosted demo. What blocks is a
 gap between what the README promises and what the code does.

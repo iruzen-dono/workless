@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+
+    paths:
+        - app
+        - config
+
+    # Larastan's own rules understand Eloquent, facades and `config()`; telling
+    # PHPStan not to trust annotations blindly keeps it honest about untyped
+    # array shapes coming from the database and from jsonb columns.
+    treatPhpDocTypesAsCertain: false

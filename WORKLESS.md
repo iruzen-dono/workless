@@ -444,8 +444,8 @@ en production — sans ça, aucune planification ne se déclenche.
 **État au 2026-12-06 (mesuré, pas estimé) :** 379 tests / 1 649 assertions
 (379 passés sur PostgreSQL en CI), **69 routes `/api`**, 18 types de steps, 8 templates,
 **44 tests vitest** côté frontend (13 fichiers, hors CI), 24 tests Playwright sur
-11 specs, CI à 5 jobs
-(backend Postgres, frontend, e2e, images Docker, CodeQL JS/TS). Les chiffres de
+11 specs, CI à 6 jobs
+(backend Postgres, frontend, e2e, images Docker, CodeQL JS/TS, PHPStan/Larastan). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.
 

@@ -98,7 +98,7 @@ and an approval waiting for a decision, so every page has something in it.
   release — but the section is one shared block, and every open PR that adds a
   line to it conflicts with every other. (This *used* to be the instruction, which
   is why older branches carry the line: it is dropped at merge, not by rebasing.)
-- `main` is protected: your PR cannot merge until the five CI jobs are green (backend, frontend, e2e, images, CodeQL), and
+- `main` is protected: your PR cannot merge until the six CI jobs are green (backend, frontend, e2e, images, CodeQL, PHPStan), and
   the branch cannot be force-pushed.
 
 ## Releasing

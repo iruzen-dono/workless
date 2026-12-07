@@ -1,0 +1,793 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/AuditConditions.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Step\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Console/Commands/AuditConditions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/CheckSchedules.php
+
+		-
+			message: '#^Parameter \#1 \$workflow of method App\\Services\\WorkflowSnapshot\:\:pin\(\) expects App\\Models\\Workflow, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/CheckSchedules.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$attempt_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$error_message\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$output_data\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>label" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>step_type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/LogsCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$attempt_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$completed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$error_message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$started_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>label" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>step_type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/RunCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Call to an undefined method DateTimeInterface\:\:modify\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Cannot clone string\.$#'
+			identifier: clone.nonObject
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Parameter \#2 \$step of method App\\Console\\Commands\\SeedDemo\:\:stepResult\(\) expects App\\Models\\Step\|null, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Parameter \#2 \$step of method App\\Console\\Commands\\SeedDemo\:\:stepResult\(\) expects App\\Models\\Step\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Property App\\Models\\Execution\:\:\$created_at \(Carbon\\Carbon\|string\|null\) does not accept DateTimeInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Property App\\Models\\Execution\:\:\$updated_at \(Carbon\\Carbon\|string\|null\) does not accept DateTimeInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Console/Commands/SeedDemo.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Execution\:\:\$avg_duration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Execution\:\:\$executions\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Execution\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Execution\:\:\$succeeded\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/AnalyticsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Execution\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workflow\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApprovalController.php
+
+		-
+			message: '#^Parameter \#1 \$execution of job class App\\Jobs\\DispatcherJob constructor expects App\\Models\\Execution in App\\Jobs\\DispatcherJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/ApprovalController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$team\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$definition\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$input_data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$output_data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_number\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace_id\.$#'
+			identifier: property.notFound
+			count: 12
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Cannot call method diffInMilliseconds\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Parameter \#1 \$result of method App\\Http\\Controllers\\Api\\ExecutionController\:\:sideOf\(\) expects App\\Models\\ExecutionStepResult\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>step" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/ExecutionController.php
+
+		-
+			message: '#^Cannot access property \$uuid on array\<mixed\>\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/QueueMonitorController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\QueueMonitorController\:\:failedJobsFor\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Http/Controllers/Api/QueueMonitorController.php
+
+		-
+			message: '#^Parameter \#1 \$rows of method App\\Http\\Controllers\\Api\\QueueMonitorController\:\:ownersOf\(\) expects Illuminate\\Support\\Collection\<int, object\>, Illuminate\\Support\\Collection\<int, non\-empty\-array\<mixed\>\|object\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/QueueMonitorController.php
+
+		-
+			message: '#^Parameter \#1 \$rows of method App\\Http\\Controllers\\Api\\QueueMonitorController\:\:ownersOf\(\) expects Illuminate\\Support\\Collection\<int, object\>, Illuminate\\Support\\Collection\<int, stdClass\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/QueueMonitorController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/ScheduleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$source_step_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/StepConnectionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_step_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/StepConnectionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Parameter \#1 \$workflow of method App\\Services\\WorkflowSnapshot\:\:pin\(\) expects App\\Models\\Workflow, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/WebhookTriggerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$condition_expression\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$config\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$position_x\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$position_y\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$source_step_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step_type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$target_step_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Http/Controllers/Api/WorkflowController.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''condition_expression'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''config'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''label'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''position_x'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''position_y'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''source_port'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''source_step_id'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''step_type'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''target_port'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''target_step_id'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Offset ''type'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, version_number\: int, created_at\: Carbon\\Carbon\|null, steps\: 0, connections\: 0, executions_count\: int\<0, max\>, is_current\: bool\}, Closure\(App\\Models\\WorkflowVersion\)\: array\{id\: int\<0, max\>, version_number\: int, created_at\: Carbon\\Carbon\|null, steps\: 0, connections\: 0, executions_count\: int\<0, max\>, is_current\: bool\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/WorkflowVersionController.php
+
+		-
+			message: '#^Parameter \#4 \$labels of method App\\Http\\Controllers\\MetricsController\:\:counts\(\) expects array\<string, string\>, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/MetricsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$team\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/SetCurrentWorkspace.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$input_data\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$max_concurrent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$output_data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:stepConnections\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:steps\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments \*NEVER\*, array\{''stop'', ''continue'', ''continue_error…''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Offset mixed on non\-empty\-array\<array\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/DispatcherJob.php
+
+		-
+			message: '#^Cannot call method isFuture\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/ApiKey.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Integration\:\:\$config\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Integration.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AssistantService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/AssistantService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AssistantService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$steps_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AssistantService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ExecutionReplay.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ExecutionReplay.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$workspace_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ExecutionReplay.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Integration\:\:\$config\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Integrations/IntegrationResolver.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>config" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Integrations/IntegrationResolver.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:mapWithKeys\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\<int\<0, max\>, lowercase\-string&uppercase\-string\>, Closure\(App\\Models\\Step\)\: non\-empty\-array\<int\<0, max\>, lowercase\-string&uppercase\-string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ScheduleSync.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Services/StepRunner/AiRunner.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/StepRunner/CodeRunner.php
+
+		-
+			message: '#^Method App\\Services\\StepRunner\\EmailRunner\:\:integrationMailer\(\) should return Illuminate\\Mail\\Mailer\|null but returns Illuminate\\Contracts\\Mail\\Mailer\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/StepRunner/EmailRunner.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Services/StepRunner/TelegramRunner.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WorkflowSnapshot.php
+
+		-
+			message: '#^Method App\\Services\\WorkflowSnapshot\:\:pin\(\) should return App\\Models\\WorkflowVersion\|null but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/WorkflowSnapshot.php
+
+		-
+			message: '#^Method App\\Services\\WorkflowSnapshot\:\:pin\(\) should return App\\Models\\WorkflowVersion\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/WorkflowSnapshot.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>version_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/WorkflowSnapshot.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 11
+			path: config/app.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 5
+			path: config/auth.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 21
+			path: config/cache.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 64
+			path: config/database.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 9
+			path: config/filesystems.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 23
+			path: config/logging.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 14
+			path: config/mail.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 20
+			path: config/queue.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 2
+			path: config/sanctum.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 7
+			path: config/services.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 15
+			path: config/session.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 25
+			path: config/workless.php
