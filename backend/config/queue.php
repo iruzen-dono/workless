@@ -70,7 +70,11 @@ return [
         'redis' => [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
-            'queue' => env('REDIS_QUEUE', 'high,default,low'),
+            // One queue name, no commas: `queue:work` splits this value on
+            // commas, so "high,default,low" made the worker pop from three
+            // queues that never received anything while the dispatcher pushed
+            // into a key literally named "high,default,low".
+            'queue' => env('REDIS_QUEUE', 'default'),
             // Above DispatcherJob::$timeout (600): the queue must not hand a
             // job out again while the worker is still running it.
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 660),

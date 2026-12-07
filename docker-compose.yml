@@ -146,7 +146,7 @@ services:
     container_name: workless-queue
     # --timeout above the longest step (a delay holds the worker, an agent run
     # may spend its own 120 s): the worker's default of 60 killed both.
-    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=600
+    command: php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=600
     environment: *app-env
     extra_hosts:
       - "host.docker.internal:host-gateway"
