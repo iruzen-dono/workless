@@ -133,6 +133,12 @@ jobs:
       - name: Types
         run: npx tsc --noEmit
 
+      # 44 tests over 13 files (status styles, JSON block, toasts, the palette,
+      # the step panel). They ran only on a developer machine until now: the
+      # job built the client without ever executing a unit test.
+      - name: Unit tests
+        run: npx vitest run
+
       - name: Build
         run: npm run build
 

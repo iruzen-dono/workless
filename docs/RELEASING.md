@@ -125,5 +125,5 @@ release that will be re-derived from scratch.
 ## What does not block a release
 
 Known limits that are documented, reproducible, and honest: a feature behind an
-opt-in flag, no frontend unit tests in CI yet, no hosted demo. What blocks is a
+opt-in flag, a missing hosted demo. What blocks is a
 gap between what the README promises and what the code does.
