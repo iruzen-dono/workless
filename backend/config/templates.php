@@ -153,7 +153,9 @@ return [
                     'provider' => 'custom',
                     'base_url' => 'http://host.docker.internal:11434/v1',
                     'model' => 'llama3.2',
-                    'prompt' => "Transforme ce texte en une description visuelle pour un générateur d'images : sujet, style, lumière, cadrage, palette. Une seule phrase, en anglais, sans préambule.\n\n{{input}}",
+                    // `{{text}}` reads the webhook body's field directly, so the
+                    // prompt receives the sentence, not a JSON envelope.
+                    'prompt' => "Transforme ce texte en une description visuelle pour un générateur d'images : sujet, style, lumière, cadrage, palette. Une seule phrase, en anglais, sans préambule.\n\n{{text}}",
                     'max_tokens' => 200,
                     'temperature' => 0.4,
                 ], 'x' => 280, 'y' => 160,

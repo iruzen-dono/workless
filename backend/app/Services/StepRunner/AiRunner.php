@@ -36,6 +36,15 @@ class AiRunner implements StepRunnerInterface, DescribesConfig
             'model' => 'llama3.2',
             'env_key' => null,
         ],
+        // Anything that speaks the OpenAI chat-completions dialect: LM Studio,
+        // vLLM, OpenRouter, a gateway in front of your own weights. No default
+        // endpoint on purpose — a silent fallback would post your prompt to
+        // api.openai.com when you meant your own machine.
+        'custom' => [
+            'endpoint' => null,
+            'model' => null,
+            'env_key' => null,
+        ],
     ];
 
     public function run(array $input, array $config): array
@@ -61,6 +70,14 @@ class AiRunner implements StepRunnerInterface, DescribesConfig
         }
 
         $model = trim((string) ($config['model'] ?? '')) ?: $settings['model'];
+
+        if ($provider === 'custom' && ($model === null || $model === '')) {
+            return [
+                'success' => false,
+                'error' => "A custom provider needs a model name: it is whatever your server exposes (llama3.2, qwen2.5:14b, …).",
+            ];
+        }
+
         $prompt = $this->interpolate($promptTemplate, $input);
 
         $system = trim((string) ($config['system'] ?? ''));
@@ -78,7 +95,17 @@ class AiRunner implements StepRunnerInterface, DescribesConfig
             ];
         }
 
-        $baseUrl = rtrim(trim((string) ($config['base_url'] ?? '')) ?: $settings['endpoint'], '/');
+        $configuredBaseUrl = rtrim(trim((string) ($config['base_url'] ?? '')), '/');
+
+        if ($provider === 'custom' && $configuredBaseUrl === '') {
+            return [
+                'success' => false,
+                'error' => 'A custom provider needs a base_url, e.g. http://host.docker.internal:1234/v1 (LM Studio) or https://openrouter.ai/api/v1.',
+            ];
+        }
+
+        $baseUrl = $configuredBaseUrl !== '' ? $configuredBaseUrl : rtrim((string) $settings['endpoint'], '/');
+
         if ($provider === 'ollama' && ! str_ends_with($baseUrl, '/v1')) {
             $baseUrl .= '/v1';
         }
