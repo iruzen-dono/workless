@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * the parent step returns immediately. `_workflow_depth` carries the call depth
  * through the input to stop runaway recursion.
  */
-class SubWorkflowRunner implements StepRunnerInterface, DescribesConfig, WorkspaceAware
+class SubWorkflowRunner implements DescribesConfig, StepRunnerInterface, WorkspaceAware
 {
     use InterpolatesInput;
 

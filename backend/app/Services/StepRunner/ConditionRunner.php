@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class ConditionRunner implements StepRunnerInterface, DescribesConfig
+class ConditionRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

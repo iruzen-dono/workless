@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * The bot token belongs to the user (BotFather) and may live in the step config
  * or in TELEGRAM_BOT_TOKEN. It is never written to logs or error messages.
  */
-class TelegramRunner implements StepRunnerInterface, DescribesConfig
+class TelegramRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

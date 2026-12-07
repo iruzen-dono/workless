@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use App\Support\StepBudget;
 
-class DelayRunner implements StepRunnerInterface, DescribesConfig
+class DelayRunner implements DescribesConfig, StepRunnerInterface
 {
     public function run(array $input, array $config): array
     {

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
  * Defaults to the private "local" disk. The disk must already exist in
  * config/filesystems.php: the step never invents an adapter or a path outside it.
  */
-class FileUploadRunner implements StepRunnerInterface, DescribesConfig
+class FileUploadRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

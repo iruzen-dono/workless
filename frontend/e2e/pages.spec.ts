@@ -94,7 +94,7 @@ test("approvals shows the pending count the API returns", async ({ page }) => {
 
   await open(page, session, "/dashboard/approvals");
   if (pending.data.length === 0) {
-    await expect(page.getByText("No pending approvals")).toBeVisible();
+    await expect(page.getByText("Aucune demande en attente")).toBeVisible();
   } else {
     await expect(page.getByText(String(pending.data.length)).first()).toBeVisible();
   }
@@ -107,7 +107,7 @@ test("the queue page and the API agree on the failed-job count", async ({ page }
 
   await open(page, session, "/dashboard/queue");
   if (total === 0) {
-    await expect(page.getByText("No failed jobs")).toBeVisible();
+    await expect(page.getByText("Aucun job en échec")).toBeVisible();
   } else {
     await expect(page.getByText(String(total)).first()).toBeVisible();
   }

@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use Illuminate\Support\Facades\Log;
 
-class CodeRunner implements StepRunnerInterface, DescribesConfig
+class CodeRunner implements DescribesConfig, StepRunnerInterface
 {
     private string $nodePath;
 

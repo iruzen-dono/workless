@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Works with the classic hooks.slack.com URLs. No app, no OAuth scope.
  */
-class SlackRunner implements StepRunnerInterface, DescribesConfig
+class SlackRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

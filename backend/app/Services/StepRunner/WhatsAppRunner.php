@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  * Tokens are never echoed: failures report the status and the API's own message,
  * never the request URL or the Authorization header.
  */
-class WhatsAppRunner implements StepRunnerInterface, DescribesConfig
+class WhatsAppRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

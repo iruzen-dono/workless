@@ -5,7 +5,7 @@ namespace App\Services\StepRunner;
 use App\Support\StepBudget;
 use Illuminate\Support\Facades\Http;
 
-class HttpRequestRunner implements StepRunnerInterface, DescribesConfig
+class HttpRequestRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

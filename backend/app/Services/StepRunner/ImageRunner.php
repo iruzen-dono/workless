@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
  * carries both the path relative to the disk and the absolute one, so the next
  * step can either attach the file or link to it.
  */
-class ImageRunner implements StepRunnerInterface, DescribesConfig
+class ImageRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

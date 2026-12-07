@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * and pastes the URL. `?wait=true` is appended so Discord returns the created
  * message (and a real error status) instead of an empty 204.
  */
-class DiscordRunner implements StepRunnerInterface, DescribesConfig
+class DiscordRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

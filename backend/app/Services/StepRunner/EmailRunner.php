@@ -5,7 +5,7 @@ namespace App\Services\StepRunner;
 use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 
-class EmailRunner implements StepRunnerInterface, DescribesConfig
+class EmailRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

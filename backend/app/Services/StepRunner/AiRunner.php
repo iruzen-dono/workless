@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Credentials are never hard-coded: the step config may carry an api_key,
  * otherwise the provider's environment variable is used.
  */
-class AiRunner implements StepRunnerInterface, DescribesConfig
+class AiRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -74,7 +74,7 @@ class AiRunner implements StepRunnerInterface, DescribesConfig
         if ($provider === 'custom' && ($model === null || $model === '')) {
             return [
                 'success' => false,
-                'error' => "A custom provider needs a model name: it is whatever your server exposes (llama3.2, qwen2.5:14b, …).",
+                'error' => 'A custom provider needs a model name: it is whatever your server exposes (llama3.2, qwen2.5:14b, …).',
             ];
         }
 

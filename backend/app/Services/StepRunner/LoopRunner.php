@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class LoopRunner implements StepRunnerInterface, DescribesConfig
+class LoopRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 

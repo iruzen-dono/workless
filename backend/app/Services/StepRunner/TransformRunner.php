@@ -2,7 +2,7 @@
 
 namespace App\Services\StepRunner;
 
-class TransformRunner implements StepRunnerInterface, DescribesConfig
+class TransformRunner implements DescribesConfig, StepRunnerInterface
 {
     public function run(array $input, array $config): array
     {

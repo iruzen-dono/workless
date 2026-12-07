@@ -4,7 +4,7 @@ namespace App\Services\StepRunner;
 
 use Illuminate\Support\Facades\Log;
 
-class ApprovalRunner implements StepRunnerInterface, DescribesConfig
+class ApprovalRunner implements DescribesConfig, StepRunnerInterface
 {
     public function run(array $input, array $config): array
     {
