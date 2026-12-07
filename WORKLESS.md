@@ -441,8 +441,8 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [~] IMAP (réception) — PR en revue ; le garde de cible doit couvrir l'hôte IMAP avant merge
 
-**État au 2026-12-06 (mesuré, pas estimé) :** 379 tests / 1 649 assertions
-(379 passés sur PostgreSQL en CI), **70 routes `/api`**, 20 types de steps, 8 templates,
+**État au 2026-12-07 (mesuré, pas estimé) :** 409 tests / 1 763 assertions
+(409 passés sur PostgreSQL en CI), **70 routes `/api`**, 20 types de steps, 8 templates,
 **45 tests vitest** côté frontend (13 fichiers, dans la CI), 24 tests Playwright sur
 11 specs, CI à 6 jobs
 (backend Postgres, frontend, e2e, images Docker, CodeQL JS/TS, PHPStan/Larastan). Les chiffres de

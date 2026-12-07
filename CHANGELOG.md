@@ -6,6 +6,8 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
 ### Added
 - **Two new step types: `image` and `whatsapp_message`.** Text to image through a
   local Stable Diffusion WebUI (no key), OpenAI, or any `custom` base URL that
