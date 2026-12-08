@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -49,6 +50,14 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // A stored workflow may predate the rule enforced where it was written.
+        if ($over = StepBudget::violation('ai', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         $provider = strtolower(trim((string) ($config['provider'] ?? 'openai')));
 
         if (! isset(self::PROVIDERS[$provider])) {

@@ -8,12 +8,17 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
+use App\Services\StepRunner\AiRunner;
+use App\Services\StepRunner\DiscordRunner;
 use App\Services\StepRunner\HttpRequestRunner;
 use App\Services\StepRunner\ImageRunner;
+use App\Services\StepRunner\SlackRunner;
+use App\Services\StepRunner\TelegramRunner;
 use App\Services\StepRunner\WhatsAppRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -262,5 +267,67 @@ class StepBudgetTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    /**
+     * Each of these hands `config['timeout']` to `Http::timeout()`: a value
+     * above the budget kills the worker inside the call, exactly like an
+     * `http_request` above it.
+     *
+     * @return array<string, array{string, array<string, mixed>, class-string}>
+     */
+    public static function channelsAndTheAiStep(): array
+    {
+        return [
+            'ai' => ['ai', [
+                'provider' => 'openai',
+                'base_url' => 'https://api.example.com/v1',
+                'prompt' => 'hello',
+            ], AiRunner::class],
+            'telegram' => ['telegram_message', [
+                'bot_token' => '123:abc',
+                'chat_id' => '42',
+                'text' => 'hello',
+            ], TelegramRunner::class],
+            'discord' => ['discord_message', [
+                'webhook_url' => 'https://discord.com/api/webhooks/1/abc',
+                'content' => 'hello',
+            ], DiscordRunner::class],
+            'slack' => ['slack_message', [
+                'webhook_url' => 'https://hooks.slack.com/services/1/2/3',
+                'text' => 'hello',
+            ], SlackRunner::class],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  class-string  $runner
+     */
+    #[DataProvider('channelsAndTheAiStep')]
+    public function test_a_timeout_over_the_budget_is_refused_where_it_is_written(string $type, array $config, string $runner): void
+    {
+        $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
+            'step_type' => $type,
+            'config' => $config + ['timeout' => 900],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString($type.'.timeout', (string) $response->json('errors.config.0'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  class-string  $runner
+     */
+    #[DataProvider('channelsAndTheAiStep')]
+    public function test_the_runner_refuses_before_calling_any_server(string $type, array $config, string $runner): void
+    {
+        Http::preventStrayRequests();
+
+        $result = (new $runner)->run([], $config + ['timeout' => 3600]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString($type.'.timeout', $result['error']);
     }
 }

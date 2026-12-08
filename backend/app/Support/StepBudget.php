@@ -41,6 +41,13 @@ final class StepBudget
             // and the worker kills the process mid-step just the same.
             'image' => ['timeout'],
             'whatsapp_message' => ['timeout'],
+            // Each of these reads `config['timeout']` and hands it to
+            // `Http::timeout()`, so the worker can be killed inside the call
+            // just as it can inside an `http_request`.
+            'ai' => ['timeout'],
+            'telegram_message' => ['timeout'],
+            'discord_message' => ['timeout'],
+            'slack_message' => ['timeout'],
             default => [],
         };
     }

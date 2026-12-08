@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -23,6 +24,14 @@ class TelegramRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // A stored workflow may predate the rule enforced where it was written.
+        if ($over = StepBudget::violation('telegram_message', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         $token = trim((string) ($config['bot_token'] ?? ''));
         if ($token === '') {
             $token = trim((string) config('services.telegram.token', env('TELEGRAM_BOT_TOKEN', '')));

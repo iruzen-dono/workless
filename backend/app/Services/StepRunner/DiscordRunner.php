@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -22,6 +23,14 @@ class DiscordRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // A stored workflow may predate the rule enforced where it was written.
+        if ($over = StepBudget::violation('discord_message', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         $url = trim((string) ($config['webhook_url'] ?? $config['url'] ?? ''));
 
         if ($url === '') {
