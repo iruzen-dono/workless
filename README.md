@@ -198,7 +198,7 @@ healthy with `/up` answering 200.
 |---|---|
 | **DAG execution** | Steps run when their `success` predecessors are done; a step can also be wired on the `error` port |
 | **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`resume_step_id`); upstream is not replayed |
-| **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice |
+| **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice. Effects that already succeeded (`email`, Slack, Discord, Telegram, WhatsApp) are **skipped**, not re-sent |
 | **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it. `POST …/audit/share` mints a signed 7-day link that opens it with no account; revoking clears the run's secret, so every link minted for it dies at once |
 | **Version history** | Any change that alters the graph pins a version; `GET /workflows/{id}/versions` lists them and `POST …/versions/{n}/restore` puts one back — the restored definition becomes current **as a new version**, so restoring is itself reversible |
 | **Compare two runs** | `GET /executions/{id}/compare?with=N` puts two runs of the same workflow side by side per step (status, attempts, duration, output changed) and names the **first step where they diverged** — the "why did this one fail where that one passed" question, answered from data |

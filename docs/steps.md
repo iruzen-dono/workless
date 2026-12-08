@@ -33,16 +33,37 @@ palette under "Types de cette instance".
 | `slack_message` | — | post to a Slack webhook | webhook URL, `text` |
 | `discord_message` | — | post to a Discord webhook | webhook URL, `content` |
 | `telegram_message` | — | send via a bot | `bot_token`, `chat_id`, `text` |
+| `whatsapp_message` | — | send via the Meta Cloud API or a self-hosted bridge | `to`, `text` |
 | `transform` | — | reshape the input | `operation` |
 | `error_handler` | — | catch a failure on the error port | — |
 | `code` | — | run JavaScript (opt-in) | `code` |
 | `approval` | — | pause for a human decision | — |
 | `ai` | — | one model completion | `prompt` |
+| `image` | — | text to image, written to a disk | `prompt` |
 | `database_query` | — | read a workspace dataset | `dataset` |
 | `sub_workflow` | — | run another workflow | `workflow_id` or `workflow` |
 | `file_upload` | — | write a file to a disk | `path`, content |
 | `loop` | — | iterate with a stop condition | — |
 | `agent` | — | hand a task to an agent that has tools (opt-in) | `prompt` |
+
+---
+
+## Replays and side effects
+
+Some steps leave the machine when they run: `email`, `slack_message`,
+`discord_message`, `telegram_message`, `whatsapp_message`. A **replay**
+(`POST /executions/{id}/replay`) runs the graph again, and the engine does not
+send those twice.
+
+- The claim is written **after a success**. A retry following a provider's
+  refusal still sends; a replay of a run that succeeded does not.
+- The key is `root execution : step : pass` — a loop body is one effect per pass,
+  and a replay of a replay lands on the same root.
+- A skipped step keeps `success: true` and adds `skipped: true` plus a `reason`
+  naming the execution, the pass and the key. The run log says the same thing.
+- `http_request` is **not** in that list: a GET is not a write and the engine
+  cannot tell them apart. A replay re-issues it — point it at an idempotent
+  endpoint, or keep the write in a step that declares its effect.
 
 ---
 
@@ -175,6 +196,7 @@ rule does not follow the opt-in above, on purpose.
 | `since` | no | ISO date or a phrase (`7 days ago`) |
 | `excerpt` | no | `true` — `false` fetches headers only, no body on the wire |
 | `mark_seen` | no | `false` — reading changes nothing in the mailbox |
+| `timeout` | no | `15` | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-call |
 
 **Returns:** `messages` (each with `uid`, `subject`, `from {name, address}`, `date`,
 `seen`, `excerpt`), `count`, `page`, `limit`. Newest first.
@@ -191,6 +213,7 @@ One message, by `uid` — the one `mail_list` just gave you
 | `uid` | **yes** | — |
 | `folder` | no | `INBOX` |
 | `mark_seen` | no | `false` |
+| `timeout` | no | `15` | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-call |
 
 **Returns:** `uid`, `subject`, `from`, `to`, `date`, `message_id`, `text` (capped at
 200 000 characters, with `truncated: true` when it hit the ceiling) and `attachments` as

@@ -8,6 +8,7 @@ use App\Models\ExecutionLog;
 use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
+use App\Services\Effects\EffectLedger;
 use App\Services\StepRunner\StepRunnerService;
 use App\Support\StepBudget;
 use Carbon\Carbon;
@@ -645,6 +646,44 @@ class DispatcherJob implements ShouldQueue
             'pass' => $pass,
         ])->save();
 
+        // An effect that already left the machine is not sent twice. The key is
+        // `root execution : step : pass`, so a replay — which runs a copy of the
+        // graph, with new step ids — finds the claim its source wrote. Checked
+        // before the retry loop on purpose: a claim only exists after a success,
+        // so a retry after a provider refused still sends.
+        $effectKey = null;
+        $effectKind = null;
+        $ledger = app(EffectLedger::class);
+
+        if ($runnerService->hasOutboundEffect($step->step_type)) {
+            $effectKey = $ledger->keyFor($this->execution, $step, $pass);
+            $effectKind = $runnerService->effectKind($step->step_type);
+
+            if ($already = $ledger->performedBy($effectKey)) {
+                $stepResult->update([
+                    'status' => 'skipped',
+                    'output_data' => [
+                        'success' => true,
+                        'skipped' => true,
+                        'reason' => $already,
+                        'effect_key' => $effectKey,
+                    ],
+                    'completed_at' => now(),
+                ]);
+
+                $this->log('info', "Step {$step->label} skipped: {$already}", [
+                    'step_id' => $step->id,
+                    'effect_key' => $effectKey,
+                ]);
+
+                return [
+                    'success' => true,
+                    'skipped' => true,
+                    'reason' => $already,
+                ];
+            }
+        }
+
         [$retryEnabled, $maxTries, $waitMs, $exponential] = $this->retryPolicy($step);
         // Resume the attempt counter after a delayed retry was requeued.
         $attempt = (int) ($stepResult->attempt_number ?? 0);
@@ -704,6 +743,10 @@ class DispatcherJob implements ShouldQueue
 
         $status = ($output['success'] ?? false) ? 'completed' : 'failed';
         $output['attempts'] = $attempt;
+
+        if ($status === 'completed' && $effectKey !== null && $effectKind !== null) {
+            $ledger->record($effectKey, $effectKind, $this->execution, $step, $pass);
+        }
 
         $stepResult->update([
             'status' => $status,

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Works with the classic hooks.slack.com URLs. No app, no OAuth scope.
  */
-class SlackRunner implements DescribesConfig, StepRunnerInterface
+class SlackRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -131,5 +131,14 @@ class SlackRunner implements DescribesConfig, StepRunnerInterface
             ['key' => 'text', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
             ['key' => 'channel', 'label' => 'Channel override', 'type' => 'text', 'placeholder' => '(optional) #alerts', 'help' => 'Seulement si le webhook autorise un autre canal.'],
         ];
+    }
+
+    /**
+     * This step leaves the machine: the effect ledger must not let a replay
+     * send it a second time.
+     */
+    public function effectKind(): string
+    {
+        return 'slack';
     }
 }

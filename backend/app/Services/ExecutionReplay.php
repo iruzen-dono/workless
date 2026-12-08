@@ -55,6 +55,11 @@ final class ExecutionReplay
             foreach ($steps as $position => $step) {
                 $created = Step::create([
                     'workflow_id' => $copy->id,
+                    // The step this copy was made from, in the root workflow: the
+                    // effect ledger keys on it, so a replay recognizes what its
+                    // source already sent. `source_step_id` is carried along the
+                    // chain, so a replay of a replay lands on the same origin.
+                    'source_step_id' => $step['source_step_id'] ?? $step['id'] ?? null,
                     'step_type' => $step['step_type'] ?? 'http_request',
                     'label' => $step['label'] ?? ($step['step_type'] ?? 'Step'),
                     'config' => $step['config'] ?? [],
@@ -86,7 +91,9 @@ final class ExecutionReplay
             }
 
             $input = is_array($source->input_data) ? $source->input_data : [];
-            $input['_replayed_from'] = $source->id;
+            // The root, not the immediate parent: the effect ledger reads this
+            // to keep a replay of a replay on the same keys as the first run.
+            $input['_replayed_from'] = (int) ($source->input_data['_replayed_from'] ?? $source->id);
             $input['_replayed_version'] = $version->version_number;
 
             // The copy gets its own snapshot of the replayed graph, so the new

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * and pastes the URL. `?wait=true` is appended so Discord returns the created
  * message (and a real error status) instead of an empty 204.
  */
-class DiscordRunner implements DescribesConfig, StepRunnerInterface
+class DiscordRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -138,5 +138,14 @@ class DiscordRunner implements DescribesConfig, StepRunnerInterface
             ['key' => 'content', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
             ['key' => 'username', 'label' => 'Bot name', 'type' => 'text', 'placeholder' => '(optional) Workless'],
         ];
+    }
+
+    /**
+     * This step leaves the machine: the effect ledger must not let a replay
+     * send it a second time.
+     */
+    public function effectKind(): string
+    {
+        return 'discord';
     }
 }
