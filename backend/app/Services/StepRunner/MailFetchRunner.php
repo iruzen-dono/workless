@@ -3,6 +3,7 @@
 namespace App\Services\StepRunner;
 
 use App\Services\Mail\ImapMailbox;
+use App\Support\StepBudget;
 use Throwable;
 
 /**
@@ -21,6 +22,15 @@ class MailFetchRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // Same rule as mail_list: the timeout can come from the integration,
+        // where no write surface validates it.
+        if ($over = StepBudget::violation('mail_fetch', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         if (! $this->mailbox->isConfigured($config)) {
             return [
                 'success' => false,

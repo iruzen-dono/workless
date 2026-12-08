@@ -3,6 +3,7 @@
 namespace App\Services\StepRunner;
 
 use App\Services\Mail\ImapMailbox;
+use App\Support\StepBudget;
 use Throwable;
 
 /**
@@ -22,6 +23,16 @@ class MailListRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // A stored workflow may predate the rule enforced where it was written,
+        // and the timeout may come from the workspace's imap integration rather
+        // than the step, so the controller never saw it.
+        if ($over = StepBudget::violation('mail_list', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         if (! $this->mailbox->isConfigured($config)) {
             return [
                 'success' => false,

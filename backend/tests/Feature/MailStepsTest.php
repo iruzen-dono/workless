@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\StepRunner\MailFetchRunner;
 use App\Services\StepRunner\MailListRunner;
+use App\Services\StepRunner\StepRunnerInterface;
 use App\Services\StepRunner\StepRunnerService;
 use Tests\Support\FakeImapServer;
 use Tests\TestCase;
@@ -239,5 +240,40 @@ class MailStepsTest extends TestCase
         $this->assertContains('mail_fetch', $service->validStepTypes());
         $this->assertNotEmpty($service->describe('mail_list'));
         $this->assertNotEmpty($service->describe('mail_fetch'));
+    }
+
+    /**
+     * The budget is judged before the socket: a step stored — or an integration
+     * filled — before the rule existed must never hold a worker past the point
+     * the queue kills it. The fake server logs every line it receives, so an
+     * empty dialogue is the proof that nothing connected.
+     */
+    public function test_the_list_runner_refuses_a_timeout_over_the_budget_before_connecting(): void
+    {
+        $this->assertRefusedWithoutDialogue(new MailListRunner);
+    }
+
+    public function test_the_fetch_runner_refuses_a_timeout_over_the_budget_before_connecting(): void
+    {
+        $this->assertRefusedWithoutDialogue(new MailFetchRunner);
+    }
+
+    private function assertRefusedWithoutDialogue(StepRunnerInterface $runner): void
+    {
+        $server = FakeImapServer::start($this->fixture);
+
+        try {
+            $result = $runner->run([], $this->config($server) + [
+                'uid' => '1',
+                'timeout' => 3600,
+            ]);
+            $commands = $server->commands();
+        } finally {
+            $server->stop();
+        }
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('.timeout', (string) $result['error']);
+        $this->assertSame('', trim($commands), 'nothing may reach the server');
     }
 }
