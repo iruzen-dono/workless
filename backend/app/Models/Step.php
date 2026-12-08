@@ -13,6 +13,9 @@ class Step extends Model
 
     protected $fillable = [
         'workflow_id',
+        // Set only on the copies `ExecutionReplay` materialises: the step this
+        // one was made from, in the root workflow.
+        'source_step_id',
         'step_type',
         'config',
         'position_x',

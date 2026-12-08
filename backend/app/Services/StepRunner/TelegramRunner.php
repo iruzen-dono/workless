@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * The bot token belongs to the user (BotFather) and may live in the step config
  * or in TELEGRAM_BOT_TOKEN. It is never written to logs or error messages.
  */
-class TelegramRunner implements DescribesConfig, StepRunnerInterface
+class TelegramRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -141,5 +141,14 @@ class TelegramRunner implements DescribesConfig, StepRunnerInterface
             ['key' => 'text', 'label' => 'Message', 'type' => 'textarea', 'placeholder' => 'Deploy {{status}} terminé.'],
             ['key' => 'parse_mode', 'label' => 'Parse mode', 'type' => 'select', 'options' => [['value' => '', 'label' => 'Texte brut'], ['value' => 'HTML', 'label' => 'HTML'], ['value' => 'Markdown', 'label' => 'Markdown'], ['value' => 'MarkdownV2', 'label' => 'MarkdownV2']]],
         ];
+    }
+
+    /**
+     * This step leaves the machine: the effect ledger must not let a replay
+     * send it a second time.
+     */
+    public function effectKind(): string
+    {
+        return 'telegram';
     }
 }

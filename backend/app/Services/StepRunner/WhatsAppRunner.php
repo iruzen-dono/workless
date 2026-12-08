@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Log;
  * Tokens are never echoed: failures report the status and the API's own message,
  * never the request URL or the Authorization header.
  */
-class WhatsAppRunner implements DescribesConfig, StepRunnerInterface
+class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -334,5 +334,14 @@ class WhatsAppRunner implements DescribesConfig, StepRunnerInterface
             ],
             ['key' => 'timeout', 'label' => 'Timeout (secondes)', 'type' => 'number', 'default' => 20],
         ];
+    }
+
+    /**
+     * This step leaves the machine: the effect ledger must not let a replay
+     * send it a second time.
+     */
+    public function effectKind(): string
+    {
+        return 'whatsapp';
     }
 }

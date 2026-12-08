@@ -16,6 +16,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   integration is refused with the words that fix it, and the connection is
   incomplete with the field named (#127).
 
+- **A replay no longer re-sends what already left the machine.** The steps that
+  send — `email`, `slack_message`, `discord_message`, `telegram_message`,
+  `whatsapp_message` — declare an outbound effect, and the dispatcher records a
+  claim when the run succeeds. A replay (`POST /executions/{id}/replay`) runs on
+  a copy with new step ids, so the key is the **root execution**, the step it was
+  copied from and the pass: the claim is the source's, and the step is skipped
+  with a reason naming the execution and the key. A retry after a failure still
+  sends — the claim exists only after a success. `http_request` is deliberately
+  out: a GET is not a write, and a workflow that writes over HTTP keeps that
+  responsibility (#150).
+
 ### Changed
 - **One address rule for every step that calls outside.** The judgement moved out
   of `HttpTargetGuard` into `TargetAddress`, shared by `http_request` (which still
@@ -31,6 +42,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   the message named neither the field nor the budget. They are bounded at every
   write surface (API, `PATCH`, import, `workless:validate`) and refuse again at run
   time, so a stored workflow that predates the rule is caught too (#144, #143).
+- **The two mail steps obey the same budget.** `mail_list` and `mail_fetch`
+  hand `config['timeout']` to the IMAP client, and the field is not in `describe()`
+  — reachable only through the raw JSON editor, an import, or the workspace's
+  integration, where no write surface validates it. Both are bounded now and both
+  runners refuse before opening the socket (#151).
 
 ## [0.5.0] - 2026-12-07
 

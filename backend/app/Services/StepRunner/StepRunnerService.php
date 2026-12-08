@@ -145,6 +145,29 @@ class StepRunnerService
     }
 
     /**
+     * Does this step type leave the machine when it runs?
+     *
+     * The dispatcher asks before running: a type that says yes is checked
+     * against the effect ledger, so a replay does not send a mail its source
+     * already sent. The runner declares it — the engine cannot guess whether a
+     * request is a read or a write.
+     */
+    public function hasOutboundEffect(string $type): bool
+    {
+        return ($this->runners[$type] ?? null) instanceof HasOutboundEffect;
+    }
+
+    /**
+     * The word the ledger stores for that type (`email`, `slack`, …).
+     */
+    public function effectKind(string $type): string
+    {
+        $runner = $this->runners[$type] ?? null;
+
+        return $runner instanceof HasOutboundEffect ? $runner->effectKind() : 'unknown';
+    }
+
+    /**
      * Run a step by its type.
      *
      * @param  string  $type  The step type (e.g., 'http_request', 'condition', etc.)

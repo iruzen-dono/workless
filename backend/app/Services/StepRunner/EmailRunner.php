@@ -5,7 +5,7 @@ namespace App\Services\StepRunner;
 use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 
-class EmailRunner implements DescribesConfig, StepRunnerInterface
+class EmailRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -170,5 +170,14 @@ class EmailRunner implements DescribesConfig, StepRunnerInterface
                 ],
             ],
         ];
+    }
+
+    /**
+     * This step leaves the machine: the effect ledger must not let a replay
+     * send it a second time.
+     */
+    public function effectKind(): string
+    {
+        return 'email';
     }
 }
