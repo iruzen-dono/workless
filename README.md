@@ -36,7 +36,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Area | State | Evidence |
 |---|---|---|
 | Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — the suite passes |
-| Steps | 20 registered types (19 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
+| Steps | 22 registered types (21 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
@@ -224,6 +224,7 @@ healthy with `/up` answering 200.
 | `http_request` | Any HTTP call; URL, headers and body accept `{{field}}`; `timeout` is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s) |
 | `ai` | OpenAI-compatible, Anthropic or local Ollama; a step names its own model and `base_url`, so a proxy or an OpenAI-compatible server works; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
 | `image` | Text to image: a local Stable Diffusion WebUI (`a1111`, no key), `openai`, or any `custom` base URL that speaks the same route; the bytes land on a configured disk and the output carries the relative and absolute path |
+| `mail_list`, `mail_fetch` | Read a mailbox over IMAP with the workspace's app password — the same credential that sends mail. `mail_list` returns headers and a bounded excerpt (50 per page, filters on mailbox/sender/subject/since/unread), `mail_fetch` one message by uid with attachments as **metadata only**; the host is judged by the same target rule as `http_request`, and `encryption: none` is only allowed to a private or loopback mailbox |
 | `agent` | A whole agent task: `cli` on the worker (`hermes -z`, the agent keeps its tools) or `http` through the bridge; off by default, the prompt travels as one argv entry, the child gets a stripped environment, 120 s default timeout |
 | `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
 | `transform` | `json_path`, `concat`, `format`, `upper`, `lower`, `trim`, `prefix_suffix` |

@@ -6,6 +6,32 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- **Reading a mailbox, with the password that already sends mail.** `mail_list`
+  returns headers, a bounded excerpt and paging over filters (mailbox, sender,
+  subject, since, unread); `mail_fetch` returns one message by uid — text body
+  capped at 200 000 characters, attachments as **metadata only**, because a run
+  is stored, replayed and read by an agent. No image change: the library speaks
+  IMAP over a socket, so only `ext-zip` was added for composer. A missing
+  integration is refused with the words that fix it, and the connection is
+  incomplete with the field named (#127).
+
+### Changed
+- **One address rule for every step that calls outside.** The judgement moved out
+  of `HttpTargetGuard` into `TargetAddress`, shared by `http_request` (which still
+  pins the addresses it checked), the IMAP host and the steps that open their own
+  socket. `encryption: none` on a mailbox is only accepted for a private or
+  loopback host, and that decision deliberately ignores the operator's opt-in
+  (#127).
+
+### Fixed
+- **`image` and `whatsapp_message` can no longer ask for more time than a worker
+  has.** Both read `timeout` from their config with no ceiling and were absent from
+  `StepBudget`: 3600 s passed validation, the worker killed the run mid-step, and
+  the message named neither the field nor the budget. They are bounded at every
+  write surface (API, `PATCH`, import, `workless:validate`) and refuse again at run
+  time, so a stored workflow that predates the rule is caught too (#144, #143).
+
 ## [0.5.0] - 2026-12-07
 
 ### Added
