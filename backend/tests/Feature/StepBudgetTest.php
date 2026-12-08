@@ -330,4 +330,32 @@ class StepBudgetTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertStringContainsString($type.'.timeout', $result['error']);
     }
+
+    /**
+     * The two mail steps arrived after StepBudget was written, so their
+     * `timeout` reached the socket unbounded — and it can come from the
+     * workspace's imap integration, where no write surface validates it.
+     */
+    public function test_a_mail_timeout_over_the_budget_is_refused_at_the_api(): void
+    {
+        $configs = [
+            'mail_list' => [],
+            'mail_fetch' => ['uid' => '1'],
+        ];
+
+        foreach ($configs as $type => $extra) {
+            $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
+                'step_type' => $type,
+                'config' => $extra + [
+                    'host' => 'imap.example.com',
+                    'username' => 'someone',
+                    'password' => 'secret',
+                    'timeout' => 900,
+                ],
+            ]);
+
+            $response->assertStatus(422);
+            $this->assertStringContainsString($type.'.timeout', (string) $response->json('errors.config.0'));
+        }
+    }
 }

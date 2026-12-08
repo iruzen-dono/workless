@@ -41,6 +41,11 @@ final class StepBudget
             // and the worker kills the process mid-step just the same.
             'image' => ['timeout'],
             'whatsapp_message' => ['timeout'],
+            // The mail steps arrived after the rule was written and inherited the
+            // same shape: `timeout` reaches the socket without a ceiling, so a
+            // stored step could hold a worker past the point the queue kills it.
+            'mail_list' => ['timeout'],
+            'mail_fetch' => ['timeout'],
             // Each of these reads `config['timeout']` and hands it to
             // `Http::timeout()`, so the worker can be killed inside the call
             // just as it can inside an `http_request`.
