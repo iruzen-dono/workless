@@ -36,6 +36,27 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   (#127).
 
 ### Fixed
+- **A replayed run no longer re-sends through a sub-workflow, and the payload no
+  longer chooses the claim.** The effect namespace moved to
+  `executions.effect_scope`: null for a run somebody started, the source's value
+  for a replay, the calling step's key for a `sub_workflow` child (handed over
+  through `InheritsEffectScope`, the `WorkspaceAware` contract for effects). The
+  ledger stopped reading `_replayed_from` from `input_data`, which a webhook body
+  writes — a client could name the namespace of its own claims (#155, #156).
+- **`workless:purge-executions` deletes the effect claims it created.**
+  `effect_claims` has no foreign key, so every successful send left a row that
+  outlived its execution; the purge removes the ones older than the window and
+  announces them in `--dry-run` (#160).
+- **`GET /queue/failed` reads a bounded window.** It loaded the whole
+  `failed_jobs` table — payloads and stack traces — filtered it in memory and
+  paginated the collection, so the worker's memory followed the backlog the page
+  exists to diagnose. The 1000 most recent rows are read, `meta.truncated` (and
+  `failed_truncated` on `/queue/stats`) says when the view is partial, and the UI
+  prints `N+` (#157).
+- **Intégrations and Schedules tell the error instead of an empty state.** Both
+  destructured `{ data, isLoading }`: a 500 drew every integration as
+  disconnected with a `0 / 0` counter, and read as "Aucun schedule". The shared
+  `QueryError` renders before the empty branch (#158).
 - **`image` and `whatsapp_message` can no longer ask for more time than a worker
   has.** Both read `timeout` from their config with no ceiling and were absent from
   `StepBudget`: 3600 s passed validation, the worker killed the run mid-step, and
