@@ -11,6 +11,7 @@ use App\Models\Workflow;
 use App\Models\Workspace;
 use App\Services\Effects\EffectLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Fixtures\SendingRunner;
 use Tests\TestCase;
@@ -136,10 +137,89 @@ class EffectClaimTest extends TestCase
             'each pass of a loop is its own effect'
         );
 
-        // A replay carries the root, and a copied step carries its origin.
-        $execution->input_data = ['_replayed_from' => 3];
+        // A replay carries the root in a column, a copied step carries its
+        // origin, and the payload is never consulted (#156).
+        $execution->effect_scope = '3';
+        $execution->input_data = ['_replayed_from' => 666];
         $step->source_step_id = 42;
 
         $this->assertSame('3:42:1', $ledger->keyFor($execution, $step, 1));
+    }
+
+    /**
+     * The payload is written from the request: a webhook body or the `input` of
+     * `/execute` can carry any key it likes. Before #156 the ledger read
+     * `_replayed_from` from it, so the caller chose which claim its send wrote —
+     * a replay of execution 3 would then skip a step that never ran for it.
+     */
+    public function test_a_spoofed_replayed_from_in_the_input_does_not_choose_the_claim(): void
+    {
+        $executionId = $this->postJson("/api/workflows/{$this->workflow->id}/execute", [
+            'input' => ['_replayed_from' => 3, 'text' => 'hello'],
+        ])->assertStatus(201)->json('data.id');
+
+        $this->assertSame(1, SendingRunner::$calls);
+
+        $key = (string) DB::table('effect_claims')->value('effect_key');
+
+        $this->assertStringStartsWith($executionId.':', $key, 'the run owns its claim, whatever the payload says');
+
+        // Compare the segment, not a substring: on Postgres the id is 203, and
+        // "203:" contains "3:" — the naive assertion failed on CI only.
+        $this->assertSame((string) $executionId, explode(':', $key)[0], 'a client value must not name the namespace');
+    }
+
+    /**
+     * A `sub_workflow` step starts another execution. Before #155 that child
+     * had its own namespace, so replaying the parent re-ran the whole child and
+     * sent its mails again.
+     */
+    public function test_a_replayed_parent_does_not_re_send_the_effects_of_its_child(): void
+    {
+        $child = Workflow::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'Child',
+            'status' => 'active',
+        ]);
+
+        Step::factory()->create([
+            'workflow_id' => $child->id,
+            'step_type' => 'fixture_send',
+            'label' => 'Send from the child',
+            'config' => [],
+        ]);
+
+        $parent = Workflow::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'Parent',
+            'status' => 'active',
+        ]);
+
+        Step::factory()->create([
+            'workflow_id' => $parent->id,
+            'step_type' => 'sub_workflow',
+            'label' => 'Call the child',
+            'config' => ['workflow_id' => $child->id],
+        ]);
+
+        $parentId = $this->postJson("/api/workflows/{$parent->id}/execute")
+            ->assertStatus(201)
+            ->json('data.id');
+
+        $this->assertSame(1, SendingRunner::$calls, 'the child sent once');
+
+        $childExecution = Execution::query()->where('workflow_id', $child->id)->latest('id')->first();
+        $this->assertNotNull($childExecution);
+        $this->assertNotNull($childExecution->effect_scope, 'the child inherited the namespace of the calling step');
+        $this->assertStringStartsWith((string) $parentId.':', (string) $childExecution->effect_scope);
+
+        $this->postJson("/api/executions/{$parentId}/replay")->assertStatus(201);
+
+        $this->assertSame(1, SendingRunner::$calls, 'replaying the parent must not re-send the child');
+
+        // And the child stays replayable on its own: same namespace, same claim.
+        $this->postJson("/api/executions/{$childExecution->id}/replay")->assertStatus(201);
+
+        $this->assertSame(1, SendingRunner::$calls, 'replaying the child finds the same claim');
     }
 }

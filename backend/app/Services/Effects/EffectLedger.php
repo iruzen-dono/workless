@@ -28,13 +28,14 @@ final class EffectLedger
      */
     public function keyFor(Execution $execution, Step $step, int $pass): string
     {
-        // One level is enough: `ExecutionReplay` records the root itself, not the
-        // execution it was asked to replay, so a replay of a replay lands on the
-        // same root.
-        $root = (int) ($execution->input_data['_replayed_from'] ?? $execution->id);
+        // The namespace lives in a column, never in `input_data`: a webhook body
+        // can carry any key it likes, and a client value must not decide which
+        // claim a send writes (#156). A replay and a sub-workflow child inherit
+        // the namespace of the step that produced them (#155).
+        $namespace = $execution->effect_scope ?: (string) $execution->id;
         $stepKey = (int) ($step->source_step_id ?? $step->id);
 
-        return $root.':'.$stepKey.':'.$pass;
+        return $namespace.':'.$stepKey.':'.$pass;
     }
 
     /**

@@ -175,12 +175,19 @@ class StepRunnerService
      * @param  array  $config  The step configuration
      * @return array The result of the step execution
      */
-    public function run(string $type, array $input, array $config, ?int $workspaceId = null): array
+    public function run(string $type, array $input, array $config, ?int $workspaceId = null, ?string $effectScope = null): array
     {
         $runner = $this->runners[$type] ?? null;
 
         if (! $runner) {
             throw new InvalidArgumentException("No runner registered for step type: {$type}");
+        }
+
+        if ($runner instanceof InheritsEffectScope) {
+            // A runner that starts another execution hands it the identity of the
+            // step that called it: the child's sends then join the same ledger,
+            // so replaying the parent does not re-send them (#155).
+            $runner->forEffectScope($effectScope);
         }
 
         if ($runner instanceof WorkspaceAware) {
