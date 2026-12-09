@@ -4,7 +4,7 @@ Newest first. Work in progress goes under `## [Unreleased]`; when a release is
 tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 `[Unreleased]` is opened above it. Release notes are written from this file.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-09
 
 ### Added
 - **Reading a mailbox, with the password that already sends mail.** `mail_list`
@@ -47,6 +47,23 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   — reachable only through the raw JSON editor, an import, or the workspace's
   integration, where no write surface validates it. Both are bounded now and both
   runners refuse before opening the socket (#151).
+- **`ai`, `telegram_message`, `discord_message` and `slack_message` are bounded
+  too.** Four steps read `timeout` from their config with no ceiling: 3600 s passed
+  validation and the worker killed the run mid-step with a message that named
+  neither the field nor the budget. They are checked at every write surface and
+  they refuse again at run time, so a workflow stored before the rule is caught
+  as well (#147).
+- **`image` and `whatsapp_message` go through the address guard.** Both take a
+  URL from the workflow author and called it without asking anyone — the `a1111`
+  preset even points at loopback — which made them the request-forgery primitive
+  `http_request` already refuses to be. They now consult `TargetAddress` at every
+  hop: the image base URL, the result download, and the WhatsApp bridge (#145,
+  #142).
+
+## [Unreleased]
+
+### Added
+- _Nothing yet._
 
 ## [0.5.0] - 2026-12-07
 

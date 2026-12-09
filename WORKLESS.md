@@ -439,13 +439,13 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Interface Ledger — une identité, rien qui flotte, tampons de statut, `.ledger` ; builder au clavier, ruban de run, états d'erreur « ce n'est pas une liste vide »
 - [x] `duration_ms` élargi en `bigint` : un run mis en pause puis repris des semaines plus tard redevient fermable
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
-- [~] IMAP (réception) — PR en revue ; le garde de cible doit couvrir l'hôte IMAP avant merge
+- [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-08 (mesuré, pas estimé) :** 441 tests / 1 844 assertions
-(441 passés sur PostgreSQL en CI), **70 routes `/api`**, 22 types de steps, 8 templates,
-**45 tests vitest** côté frontend (13 fichiers, dans la CI), 24 tests Playwright sur
-11 specs, CI à 6 jobs
-(backend Postgres, frontend, e2e, images Docker, CodeQL JS/TS, PHPStan/Larastan). Les chiffres de
+**État au 2026-12-09 (mesuré, pas estimé) :** 459 tests / 1 899 assertions
+(tous passés sur PostgreSQL en CI), **70 routes `/api`**, 20 types de steps servis par
+`/api/steps/types`, 8 templates, **45 tests vitest** côté frontend (13 fichiers, dans la CI),
+24 tests Playwright sur 11 specs, CI à 7 checks
+(backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.
 
