@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\QueueMonitorController;
 use App\Models\Execution;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -125,6 +126,84 @@ class QueueMonitorScopeTest extends TestCase
             ->assertJson(['message' => 'No failed job to requeue.']);
 
         $this->assertTrue(DB::table('failed_jobs')->where('uuid', 'bbbbbbbb-0000-0000-0000-000000000002')->exists());
+    }
+
+    /**
+     * The table is instance-wide and each row carries a payload; reading all of
+     * it makes the page's memory follow the backlog it is meant to diagnose
+     * (#157). The window is bounded, and the response says when it was hit.
+     */
+    public function test_the_failed_list_reads_a_bounded_window_and_says_when_it_is_partial(): void
+    {
+        [, $execution, $user] = $this->tenant();
+
+        $this->bulkFailedJobs($execution, QueueMonitorController::SCAN_LIMIT + 5);
+
+        Sanctum::actingAs($user);
+
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $response = $this->getJson('/api/queue/failed?per_page=10')->assertOk();
+
+        $this->assertTrue($response->json('meta.truncated'), 'the window was hit, the response must say so');
+        $this->assertLessThanOrEqual(10, count($response->json('data')), 'a page is a page');
+
+        $reads = array_values(array_filter(
+            $queries,
+            static fn (string $sql): bool => str_contains($sql, 'failed_jobs') && str_starts_with(strtolower(ltrim($sql)), 'select')
+        ));
+
+        $this->assertNotEmpty($reads, 'the list must read failed_jobs');
+        $this->assertMatchesRegularExpression('/limit\s+'.QueueMonitorController::SCAN_LIMIT.'/i', $reads[0], 'the SQL itself is bounded');
+    }
+
+    public function test_a_small_backlog_is_not_truncated(): void
+    {
+        [, $execution, $user] = $this->tenant();
+        $this->failedJob($execution, 'aaaaaaaa-0000-0000-0000-000000000001');
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/queue/failed')
+            ->assertOk()
+            ->assertJsonPath('meta.truncated', false);
+    }
+
+    /**
+     * Builds rows directly: 1005 calls to the factory helper would be 1005
+     * inserts for the same assertion.
+     */
+    private function bulkFailedJobs(Execution $execution, int $count): void
+    {
+        $rows = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $uuid = sprintf('bulk-%04d-0000-0000-0000-000000000000', $i);
+
+            $rows[] = [
+                'uuid' => $uuid,
+                'connection' => 'sync',
+                'queue' => 'default',
+                'payload' => json_encode([
+                    'uuid' => $uuid,
+                    'displayName' => 'App\\Jobs\\DispatcherJob',
+                    'job' => 'Illuminate\\Queue\\CallQueuedHandler@call',
+                    'data' => [
+                        'commandName' => 'App\\Jobs\\DispatcherJob',
+                        'command' => 'O:24:"App\\Jobs\\DispatcherJob":1:{s:11:"executionId";i:'.$execution->id.';}',
+                    ],
+                ]),
+                'exception' => 'RuntimeException: boom',
+                'failed_at' => now()->subMinutes($count - $i),
+            ];
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('failed_jobs')->insert($chunk);
+        }
     }
 
     public function test_a_foreign_job_answers_like_an_unknown_one(): void

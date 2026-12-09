@@ -120,6 +120,9 @@ function FailedJobsTable() {
 
   const jobs = failedData?.data || [];
   const meta = failedData?.meta;
+  // The API reads a bounded window: when it was hit, the list is partial and
+  // says so instead of passing for the whole backlog (#157).
+  const truncated = meta?.truncated === true;
 
   const retryMutation = useMutation({
     mutationFn: (id: number) => queueApi.retry(id),
@@ -225,6 +228,12 @@ function FailedJobsTable() {
         />
       ) : (
         <>
+          {truncated && (
+            <p className="mb-3 text-xs text-ochre">
+              Vue partielle : seuls les échecs les plus récents sont chargés. Un backlog
+              plus grand est un incident — la page ne le charge pas en entier.
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -420,7 +429,7 @@ export default function QueueMonitorPage() {
               <AlertCircle className="h-5 w-5 text-brick" />
             </div>
             <p className="text-3xl font-bold mt-2 text-paper">
-              {statsLoading ? "..." : stats?.failed_jobs ?? 0}
+              {statsLoading ? "..." : `${stats?.failed_jobs ?? 0}${stats?.failed_truncated ? "+" : ""}`}
             </p>
             <p className="text-xs text-faint mt-1">Requires attention</p>
           </CardContent>

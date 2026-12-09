@@ -24,6 +24,16 @@ use Illuminate\Support\Facades\Redis;
  */
 class QueueMonitorController extends Controller
 {
+    /**
+     * Rows of `failed_jobs` read at most, newest first.
+     *
+     * The page is a diagnostic, not an export: loading the whole table (payloads
+     * and stack traces included) means the memory of the worker follows the size
+     * of the backlog — the very thing someone opens this page to inspect. Beyond
+     * this window the view is partial and says so (#157).
+     */
+    public const SCAN_LIMIT = 1000;
+
     public function stats(Request $request): JsonResponse
     {
         $queues = ['high', 'default', 'low'];
@@ -60,6 +70,7 @@ class QueueMonitorController extends Controller
             'data' => [
                 'queues' => $stats,
                 'failed_jobs' => $failedCount,
+                'failed_truncated' => $this->backlogExceedsWindow(),
                 'active_workers' => max(0, $workerCount),
                 'total_queued' => collect($stats)->sum('total'),
             ],
@@ -83,7 +94,20 @@ class QueueMonitorController extends Controller
             ['path' => Paginator::resolveCurrentPath()]
         );
 
-        return response()->json($paginator);
+        // The window is bounded: say when it was hit, rather than letting a
+        // partial list read as the whole backlog.
+        $payload = $paginator->toArray();
+        $payload['meta'] = ['truncated' => $this->backlogExceedsWindow()];
+
+        return response()->json($payload);
+    }
+
+    /**
+     * True when `failed_jobs` holds more rows than one request reads.
+     */
+    private function backlogExceedsWindow(): bool
+    {
+        return DB::table('failed_jobs')->count() > self::SCAN_LIMIT;
     }
 
     public function retry(string $id, Request $request): JsonResponse
@@ -155,7 +179,10 @@ class QueueMonitorController extends Controller
      */
     private function failedJobsFor(int $workspaceId): Collection
     {
-        $rows = DB::table('failed_jobs')->get();
+        $rows = DB::table('failed_jobs')
+            ->orderByDesc('failed_at')
+            ->limit(self::SCAN_LIMIT)
+            ->get();
 
         if ($rows->isEmpty()) {
             return $rows;

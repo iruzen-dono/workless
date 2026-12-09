@@ -426,6 +426,8 @@ export interface QueueStats {
     low: { pending: number; delayed: number; reserved: number; total: number };
   };
   failed_jobs: number;
+  /** True when the backlog has more rows than one request reads (#157). */
+  failed_truncated?: boolean;
   active_workers: number;
   total_queued: number;
 }
@@ -445,6 +447,8 @@ export interface PaginatedFailedJobs {
     last_page: number;
     per_page: number;
     total: number;
+    /** True when `failed_jobs` holds more rows than the window one request reads. */
+    truncated?: boolean;
   };
 }
 
