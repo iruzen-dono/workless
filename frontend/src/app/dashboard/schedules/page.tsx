@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { QueryError } from "@/components/ui/query-error";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -110,7 +111,7 @@ export default function SchedulesPage() {
   const [cronError, setCronError] = useState("");
 
   // Fetch schedules
-  const { data: schedulesData, isLoading } = useQuery({
+  const { data: schedulesData, isLoading, isError, refetch } = useQuery({
     queryKey: ["schedules"],
     queryFn: fetchSchedules,
   });
@@ -293,6 +294,9 @@ export default function SchedulesPage() {
       {/* List */}
       {isLoading ? (
         <div className="text-center py-12 text-faint">Chargement...</div>
+      ) : isError ? (
+        // "Aucun schedule" would invite creating one over a list nobody read.
+        <QueryError what="Les schedules" onRetry={() => refetch()} />
       ) : (
         <div className="space-y-3">
           {filtered.length === 0 ? (

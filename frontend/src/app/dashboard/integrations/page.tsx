@@ -8,6 +8,7 @@ import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { QueryError } from "@/components/ui/query-error";
 import { toast } from "sonner";
 import { integrationsApi } from "@/lib/api";
 import { useIsAdmin } from "@/lib/use-current-user";
@@ -97,7 +98,7 @@ export default function IntegrationsPage() {
   const [connectModal, setConnectModal] = useState<{ type: string; label: string; fields: IntegrationField[] } | null>(null);
   const [config, setConfig] = useState<Record<string, string>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["integrations"],
     queryFn: () => integrationsApi.list(),
   });
@@ -133,12 +134,16 @@ export default function IntegrationsPage() {
         index="07 — système"
         title="Intégrations"
         description="Les services que les étapes peuvent appeler, et l'état de chaque connexion."
-        meta={<MetaItem label="connectées" value={`${connectedTypes.length} / ${integrations.length}`} />}
+        meta={<MetaItem label="connectées" value={isError ? "—" : `${connectedTypes.length} / ${integrations.length}`} />}
       />
 
       {/* Loading */}
       {isLoading ? (
         <div className="text-center py-12 text-faint">Chargement...</div>
+      ) : isError ? (
+        // A failed read is not "nothing is connected": the grid below would mark
+        // every existing integration as absent (#158).
+        <QueryError what="Les intégrations" onRetry={() => refetch()} />
       ) : (
         /* Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
