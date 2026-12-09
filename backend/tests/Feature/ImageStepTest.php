@@ -21,6 +21,52 @@ class ImageStepTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+
+        // The `a1111` preset points at loopback, which is the case the
+        // operator's opt-in exists for; the refusals below turn it off.
+        config(['workless.http.allow_private' => true]);
+    }
+
+    public function test_a_loopback_base_url_is_refused_when_the_operator_did_not_opt_in(): void
+    {
+        config(['workless.http.allow_private' => false]);
+        Http::preventStrayRequests();
+
+        $result = (new ImageRunner)->run([], [
+            'provider' => 'a1111',
+            'base_url' => 'http://127.0.0.1:7860',
+            'prompt' => 'a lighthouse at dusk',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+        $this->assertStringContainsString('WORKLESS_HTTP_ALLOW_PRIVATE', $result['error']);
+    }
+
+    public function test_an_image_url_returned_by_the_server_is_judged_before_being_fetched(): void
+    {
+        config(['workless.http.allow_private' => false]);
+
+        Http::fake([
+            '*/images/generations' => Http::response([
+                'data' => [['url' => 'http://169.254.169.254/latest/meta-data/']],
+            ], 200),
+        ]);
+
+        $result = (new ImageRunner)->run([], [
+            'provider' => 'openai',
+            'api_key' => 'sk-test',
+            // An IP literal: the test's resolver has no say, and this address
+            // is public as far as the rule is concerned.
+            'base_url' => 'https://203.0.113.10/v1',
+            'prompt' => 'a lighthouse at dusk',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('refuses to fetch', $result['error']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '169.254'));
     }
 
     public function test_a1111_writes_the_returned_image_and_reports_its_path(): void

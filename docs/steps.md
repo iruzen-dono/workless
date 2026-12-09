@@ -286,6 +286,10 @@ Sends a WhatsApp message. Two transports, two different trades:
 | Key | Required | Default |
 |---|---|---|
 | `to` | **yes** | — E.164 without the plus (`22890000000`); may be interpolated (`{{phone}}`) |
+**The bridge URL is checked** like any other target: a private or loopback `base_url`
+is refused unless the instance sets `WORKLESS_HTTP_ALLOW_PRIVATE=true` — a bridge next
+to the app is exactly that case.
+
 | `provider` | no | `cloud` — `bridge` |
 | `phone_number_id`, `token` | `cloud` | — (or `WHATSAPP_TOKEN`) |
 | `base_url`, `secret` | `bridge` | — (`secret` optional, sent as `Bearer`) |
@@ -410,6 +414,13 @@ adapter the step invents) under `workless/images/`, and returns both the path re
 the disk and the absolute one — so the next step can attach it or link to it.
 
 Local first: `a1111` talks to Stable Diffusion WebUI, needs no key, and is the default.
+
+**The target is checked.** `base_url` — including the loopback default of `a1111` — goes
+through the same address rule as `http_request`, and so does the URL a provider returns
+for the image: a compatible endpoint can answer anything, the instance's metadata
+service included. A local Stable Diffusion is a private target by definition, so an
+instance that talks to its own machine sets `WORKLESS_HTTP_ALLOW_PRIVATE=true`; that is
+what the flag is for.
 
 | Key | Required | Default |
 |---|---|---|

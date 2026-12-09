@@ -195,6 +195,16 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
             ];
         }
 
+        // Same rule as `http_request`: a member writes this URL, so a private
+        // address is refused unless the operator opted in.
+        if ($reason = HttpTargetGuard::rejection($baseUrl)) {
+            return [
+                'success' => false,
+                'error' => $reason.' Point base_url at a reachable bridge, or set '
+                    .'WORKLESS_HTTP_ALLOW_PRIVATE=true on an instance meant to reach its own network.',
+            ];
+        }
+
         $text = trim($this->interpolate((string) ($config['text'] ?? ''), $input));
 
         if ($mode === 'template') {

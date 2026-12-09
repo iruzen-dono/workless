@@ -80,6 +80,16 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
             ];
         }
 
+        // `base_url` is the author's, and the `a1111` preset points at loopback:
+        // the same address rule as `http_request` applies before one byte is sent.
+        if ($reason = HttpTargetGuard::rejection($baseUrl)) {
+            return [
+                'success' => false,
+                'error' => $reason.' Point base_url at a public endpoint, or set '
+                    .'WORKLESS_HTTP_ALLOW_PRIVATE=true on an instance meant to reach its own network.',
+            ];
+        }
+
         $model = trim((string) ($config['model'] ?? '')) ?: $settings['model'];
 
         $apiKey = trim((string) ($config['api_key'] ?? ''));
@@ -246,6 +256,14 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
             $url = $response->json('data.0.url');
 
             if (is_string($url) && $url !== '') {
+                // The URL is the server's, not the author's: a compatible
+                // endpoint can answer anything, including the instance's
+                // metadata service. Judge it before fetching, and let the
+                // failure name the server rather than the address alone.
+                if ($reason = HttpTargetGuard::rejection($url)) {
+                    return ['error' => "{$provider} returned an image URL this instance refuses to fetch. {$reason}"];
+                }
+
                 $file = Http::timeout($timeout)->get($url);
 
                 if ($file->failed()) {

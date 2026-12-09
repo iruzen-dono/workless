@@ -16,6 +16,32 @@ use Tests\TestCase;
  */
 class WhatsAppStepTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The bridge examples point at host.docker.internal, a private target:
+        // the operator's opt-in is what lets a self-hosted instance reach it.
+        config(['workless.http.allow_private' => true]);
+    }
+
+    public function test_a_private_bridge_is_refused_when_the_operator_did_not_opt_in(): void
+    {
+        config(['workless.http.allow_private' => false]);
+        Http::preventStrayRequests();
+
+        $result = (new WhatsAppRunner)->run([], [
+            'provider' => 'bridge',
+            'base_url' => 'http://127.0.0.1:3010',
+            'to' => '33600000000',
+            'mode' => 'text',
+            'text' => 'hello',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+    }
+
     public function test_the_cloud_api_sends_free_text_to_an_e164_number(): void
     {
         Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.ABC']]], 200)]);
