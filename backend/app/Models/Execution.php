@@ -23,6 +23,7 @@ class Execution extends Model
         'duration_ms',
         'error_message',
         'input_data',
+        'effect_scope',
         'share_secret',
     ];
 

@@ -15,11 +15,25 @@ use Illuminate\Support\Facades\Log;
  * the parent step returns immediately. `_workflow_depth` carries the call depth
  * through the input to stop runaway recursion.
  */
-class SubWorkflowRunner implements DescribesConfig, StepRunnerInterface, WorkspaceAware
+class SubWorkflowRunner implements DescribesConfig, InheritsEffectScope, StepRunnerInterface, WorkspaceAware
 {
     use InterpolatesInput;
 
     private const DEFAULT_MAX_DEPTH = 3;
+
+    /**
+     * The effect namespace of the step that called this run (set by the
+     * dispatcher). The child inherits it, so a replay of the parent finds the
+     * claims its child already wrote (#155).
+     */
+    private ?string $effectScope = null;
+
+    public function forEffectScope(?string $scope): static
+    {
+        $this->effectScope = $scope;
+
+        return $this;
+    }
 
     /**
      * The caller's workspace. A sub-workflow is resolved inside it and nowhere
@@ -113,6 +127,9 @@ class SubWorkflowRunner implements DescribesConfig, StepRunnerInterface, Workspa
             'triggered_by' => 'sub_workflow',
             'status' => 'pending',
             'input_data' => $payload,
+            // One namespace for the whole call tree: the child's sends are the
+            // parent step's effects, and a replay of the parent skips them (#155).
+            'effect_scope' => $this->effectScope,
         ]);
 
         try {

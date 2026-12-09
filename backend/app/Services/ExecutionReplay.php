@@ -107,6 +107,10 @@ final class ExecutionReplay
                 'triggered_by' => 'manual',
                 'status' => 'pending',
                 'input_data' => $input,
+                // The copy sends nothing new: its effects belong to the namespace
+                // of the run it reproduces. A column, not `_replayed_from` — the
+                // payload is written from the request (#156).
+                'effect_scope' => $source->effect_scope ?: (string) $source->id,
             ]);
 
             DispatcherJob::dispatch($execution)->onQueue('default');

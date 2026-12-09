@@ -697,7 +697,11 @@ class DispatcherJob implements ShouldQueue
                     $step->step_type,
                     $inputData,
                     $step->config ?? [],
-                    $this->execution->workflow?->workspace_id
+                    $this->execution->workflow?->workspace_id,
+                    // A step that starts another run (sub_workflow) writes this
+                    // namespace on the child, so the child's effects join the
+                    // parent's ledger instead of starting their own (#155).
+                    $ledger->keyFor($this->execution, $step, $pass),
                 );
             } catch (\Throwable $e) {
                 $output = ['success' => false, 'error' => $e->getMessage()];
