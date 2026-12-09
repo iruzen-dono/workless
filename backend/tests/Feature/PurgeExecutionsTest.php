@@ -65,6 +65,30 @@ class PurgeExecutionsTest extends TestCase
         $this->assertNotNull(Execution::find($recent->id));
     }
 
+    public function test_effect_claims_follow_the_run_they_belong_to(): void
+    {
+        $old = $this->execution('completed', 40);
+        $recent = $this->execution('completed', 1);
+
+        foreach ([[$old, 40], [$recent, 1]] as [$execution, $days]) {
+            DB::table('effect_claims')->insert([
+                'effect_key' => $execution->id.':99:1',
+                'kind' => 'email',
+                'execution_id' => $execution->id,
+                'step_id' => null,
+                'pass' => 1,
+                'created_at' => now()->subDays($days),
+            ]);
+        }
+
+        $this->artisan('workless:purge-executions', ['--days' => 30])->assertSuccessful();
+
+        // No foreign key links the ledger to the execution: if the purge does
+        // not delete it, the table grows on rows that no longer exist (#160).
+        $this->assertSame(0, DB::table('effect_claims')->where('execution_id', $old->id)->count());
+        $this->assertSame(1, DB::table('effect_claims')->where('execution_id', $recent->id)->count(), 'a recent claim is the evidence of a recent send');
+    }
+
     public function test_dry_run_deletes_nothing(): void
     {
         $old = $this->execution('completed', 40);

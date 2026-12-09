@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AssistantMessage;
 use App\Models\Execution;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class PurgeExecutions extends Command
 {
@@ -45,19 +46,27 @@ class PurgeExecutions extends Command
         // for runs and "forever" for what was said about them.
         $messages = AssistantMessage::query()->where('created_at', '<', $cutoff);
 
+        // The effect ledger is the fourth table retention created: one row per
+        // send, written by the dispatcher. It carries no foreign key, so nothing
+        // removes it with the execution — and left alone it grows forever, on
+        // executions that no longer exist (#160).
+        $claims = DB::table('effect_claims')->where('created_at', '<', $cutoff);
+
         $count = (clone $query)->count();
         $messageCount = (clone $messages)->count();
+        $claimCount = (clone $claims)->count();
 
         if ($this->option('dry-run')) {
-            $this->info("Would delete {$count} execution(s) and {$messageCount} assistant message(s) older than {$cutoff->toIso8601String()}.");
+            $this->info("Would delete {$count} execution(s), {$messageCount} assistant message(s) and {$claimCount} effect claim(s) older than {$cutoff->toIso8601String()}.");
 
             return self::SUCCESS;
         }
 
+        $claims->delete();
         $query->delete();
         $messages->delete();
 
-        $this->info("Deleted {$count} execution(s) and {$messageCount} assistant message(s) older than {$cutoff->toIso8601String()}.");
+        $this->info("Deleted {$count} execution(s), {$messageCount} assistant message(s) and {$claimCount} effect claim(s) older than {$cutoff->toIso8601String()}.");
 
         return self::SUCCESS;
     }
