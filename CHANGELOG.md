@@ -9,6 +9,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.9.0] - 2026-12-10
+
+### Added
+- **The API keys page: create, read the ceiling, revoke.** `GET/POST/DELETE /api/keys`
+  existed and the per-key `rate_limit` arrived in 0.7.0, but nothing in the product
+  reached them — a key could only be minted with `curl`, and no screen showed the
+  number actually enforced. The system section now lists keys with the requested
+  limit and the effective one (`rate_limit ?? the instance default`), creates a key
+  with an optional expiry and ceiling, shows the plaintext exactly once in a box that
+  says it will not come back, and revokes with confirmation. Admin-only, like the
+  routes it calls.
+
 ## [0.8.1] - 2026-12-10
 
 ### Added
