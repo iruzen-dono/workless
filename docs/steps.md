@@ -155,9 +155,13 @@ through the application mailer. Both exist so old workflows keep working.
 | `to` | **yes** | — |
 | `subject` | no | `No Subject` |
 | `body` | **yes** | — |
-| `attach` | no | — | absolute path produced by an earlier step (the `image` step returns `absolute_path`); a filled-in path that does not exist fails the step instead of sending without it |
+| `attach` | no | — | **inside `storage/app`**: a file the engine produced (the `image` step returns `absolute_path`). A path outside that root — `/proc/self/environ`, a log, another workspace's output — is refused, and a filled-in path that does not exist fails the step instead of sending without it |
 | `from_address`, `from_name` | no | — |
 | `host`, `port`, `username`, `password`, `encryption` | no | `587`, `tls` | only used when no `smtp` integration is connected |
+
+An SMTP `host` that resolves to a private or reserved address is refused unless the instance
+sets `WORKLESS_HTTP_ALLOW_PRIVATE=true`: a member's field does not become a probe of the
+worker's own network.
 
 **Returns:** `to`, `subject`, `body`, `attached` (path or `null`).
 
@@ -386,6 +390,9 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 `timeout` defaults to `60` s and is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s):
 above that the worker is killed mid-call.
 
+`base_url` goes through the same target guard as `http_request`: a private or reserved
+endpoint is refused unless the instance sets `WORKLESS_HTTP_ALLOW_PRIVATE=true`.
+
 **Returns:** `response`, `provider`, `model`, `usage` (`prompt_tokens` / `completion_tokens`
 / `total_tokens`).
 
@@ -543,7 +550,7 @@ the reasoning and for adding a second agent.
 | `model` | no | provider default | |
 | `toolsets` | no | — | CLI transport, e.g. `web,terminal` |
 | `cwd` | no | app root | working directory of the agent |
-| `base_url` | **http only** | — | e.g. `http://127.0.0.1:8765/v1` |
+| `base_url` | **http only** | — | e.g. `http://127.0.0.1:8765/v1`; a private address needs `WORKLESS_HTTP_ALLOW_PRIVATE=true` |
 | `api_key` | no | `WORKLESS_AGENT_API_KEY` | http transport |
 | `timeout` | no | `120` | seconds, then the process is killed; at most `WORKLESS_STEP_BUDGET` (540) |
 

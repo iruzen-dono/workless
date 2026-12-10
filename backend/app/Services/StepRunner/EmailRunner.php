@@ -16,9 +16,19 @@ class EmailRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
         $body = $this->interpolate((string) ($config['body'] ?? ''), $input);
         $attach = trim($this->interpolate((string) ($config['attach'] ?? ''), $input));
 
-        // An attachment is a path produced by an earlier step (an image, an
-        // export). A path that was filled in but does not exist is an error, not
-        // a silently missing attachment.
+        // An attachment is a file the engine produced (an image, an export), not
+        // a path a member may type: `/etc/hostname` is readable by the worker and
+        // attaching it would send it out.
+        if ($attach !== '') {
+            [$resolved, $refusal] = $this->confineAttachment($attach);
+
+            if ($refusal !== null) {
+                return ['success' => false, 'error' => $refusal];
+            }
+
+            $attach = (string) $resolved;
+        }
+
         if ($attach !== '' && ! is_file($attach)) {
             return [
                 'success' => false,
@@ -38,6 +48,14 @@ class EmailRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
                 'success' => false,
                 'error' => "Invalid recipient email address: '{$to}'.",
             ];
+        }
+
+        // The SMTP host is a member's field too: an internal address turns the
+        // step into a probe of the worker's own network.
+        $smtpHost = trim((string) ($config['host'] ?? ''));
+
+        if ($smtpHost !== '' && ($refusal = HttpTargetGuard::hostRefusal($smtpHost, 'host'))) {
+            return ['success' => false, 'error' => $refusal];
         }
 
         try {
@@ -81,6 +99,34 @@ class EmailRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * An attachment has to be a file the engine produced. Everything the worker
+     * can read — `/proc/self/environ`, the logs, another workspace's images — is
+     * one `is_file()` away otherwise, and the recipient is a member's field.
+     *
+     * @return array{0: ?string, 1: ?string} the resolved path, or the refusal
+     */
+    private function confineAttachment(string $attach): array
+    {
+        $root = realpath(storage_path('app'));
+
+        if ($root === false) {
+            return [null, 'The storage directory is missing; an attachment cannot be resolved.'];
+        }
+
+        $real = realpath($attach);
+
+        if ($real === false) {
+            return [null, "Attachment not found: '{$attach}'."];
+        }
+
+        if ($real !== $root && ! str_starts_with($real, $root.DIRECTORY_SEPARATOR)) {
+            return [null, "Attachment '{$attach}' is outside the engine's storage ({$root}). A step only attaches files it produced."];
+        }
+
+        return [$real, null];
     }
 
     /**

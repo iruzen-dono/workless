@@ -126,6 +126,10 @@ class AiStepExecutionTest extends TestCase
 
     public function test_webhook_trigger_is_skipped_and_the_ai_step_runs_downstream(): void
     {
+        // The ollama default points at loopback: an instance that means to reach
+        // its own machine says so, and the guard lets it through.
+        config(['workless.http.allow_private' => true]);
+
         Http::fake([
             'localhost:11434/v1/chat/completions' => Http::response([
                 'model' => 'llama3.2',

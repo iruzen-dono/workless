@@ -88,6 +88,17 @@ class AgentRunner implements DescribesConfig, StepRunnerInterface
             return ['success' => false, 'error' => 'The agent step needs a prompt.'];
         }
 
+        // The bridge dials whatever `base_url` names, on a member's word.
+        $baseUrl = trim((string) ($config['base_url'] ?? ''));
+
+        if ($baseUrl !== '') {
+            $host = (string) parse_url($baseUrl, PHP_URL_HOST);
+
+            if ($refusal = HttpTargetGuard::hostRefusal($host, 'base_url')) {
+                return ['success' => false, 'error' => $refusal];
+            }
+        }
+
         return $this->client->run($prompt, [
             'provider' => $config['provider'] ?? config('workless.agent.provider', 'hermes'),
             'model' => $config['model'] ?? null,

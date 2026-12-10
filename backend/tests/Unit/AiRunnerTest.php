@@ -144,6 +144,10 @@ class AiRunnerTest extends TestCase
 
     public function test_ollama_needs_no_key_and_normalises_base_url(): void
     {
+        // Loopback is the ollama default; the instance opts in to reach its own
+        // machine, and the guard lets it through.
+        config(['workless.http.allow_private' => true]);
+
         Http::fake([
             'localhost:11434/v1/chat/completions' => Http::response([
                 'model' => 'llama3.2',
@@ -162,6 +166,23 @@ class AiRunnerTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://localhost:11434/v1/chat/completions'
             && ! $request->hasHeader('Authorization'));
+    }
+
+    public function test_a_private_endpoint_is_refused_without_the_opt_in(): void
+    {
+        Http::fake();
+
+        $result = (new AiRunner)->run([], [
+            'provider' => 'custom',
+            'base_url' => 'http://127.0.0.1:1234/v1',
+            'model' => 'local',
+            'prompt' => 'Hello',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+        $this->assertStringContainsString('WORKLESS_HTTP_ALLOW_PRIVATE', $result['error']);
+        Http::assertNothingSent();
     }
 
     public function test_provider_error_is_returned_as_failure(): void
@@ -202,6 +223,10 @@ class AiRunnerTest extends TestCase
 
     public function test_connection_failure_is_handled(): void
     {
+        // The ollama default is loopback: opt in so the connection is attempted
+        // and the failure path is what this test measures.
+        config(['workless.http.allow_private' => true]);
+
         Http::fake(function () {
             throw new ConnectionException('Connection timed out');
         });

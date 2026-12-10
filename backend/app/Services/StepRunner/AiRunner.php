@@ -119,6 +119,12 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             $baseUrl .= '/v1';
         }
 
+        // The endpoint is a member's field: without this, `ai` is the request
+        // forgery primitive every other outbound step already refuses to be.
+        if ($refusal = HttpTargetGuard::hostRefusal((string) parse_url($baseUrl, PHP_URL_HOST), 'base_url')) {
+            return ['success' => false, 'error' => $refusal];
+        }
+
         $temperature = isset($config['temperature']) && is_numeric($config['temperature'])
             ? (float) $config['temperature']
             : null;

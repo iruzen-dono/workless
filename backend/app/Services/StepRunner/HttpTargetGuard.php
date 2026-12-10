@@ -48,6 +48,23 @@ final class HttpTargetGuard
     }
 
     /**
+     * The same judgement with the sentence that names the way out: the steps
+     * that dial a member-supplied host append it instead of leaving the operator
+     * with a refusal they cannot act on.
+     */
+    public static function hostRefusal(string $host, string $field = 'host'): ?string
+    {
+        $reason = self::hostRejection($host);
+
+        if ($reason === null) {
+            return null;
+        }
+
+        return rtrim($reason, '. ').'. Change the '.$field
+            .', or set WORKLESS_HTTP_ALLOW_PRIVATE=true on an instance meant to reach its own network.';
+    }
+
+    /**
      * @return array{rejection: ?string, resolve: list<string>}
      *                                                          `resolve` carries the `CURLOPT_RESOLVE` entries for that URL: the
      *                                                          addresses that were checked, so the client dials them instead of asking

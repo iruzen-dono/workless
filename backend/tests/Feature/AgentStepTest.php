@@ -101,6 +101,7 @@ class AgentStepTest extends TestCase
     {
         config([
             'workless.agent.enabled' => true,
+            'workless.http.allow_private' => true, // the fake endpoint is not public
             'workless.agent.provider' => 'openai-compatible',
             'workless.agent.base_url' => 'http://agent.test/v1',
         ]);
@@ -165,5 +166,20 @@ class AgentStepTest extends TestCase
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('base_url', $result['error']);
+    }
+
+    public function test_the_http_transport_refuses_a_private_endpoint_without_the_opt_in(): void
+    {
+        config(['workless.agent.enabled' => true]);
+
+        $result = app(StepRunnerService::class)->run('agent', [], [
+            'prompt' => 'noop',
+            'provider' => 'openai-compatible',
+            'base_url' => 'http://127.0.0.1:8765/v1',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+        $this->assertStringContainsString('WORKLESS_HTTP_ALLOW_PRIVATE', $result['error']);
     }
 }

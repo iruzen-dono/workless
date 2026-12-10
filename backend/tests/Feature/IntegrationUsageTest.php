@@ -168,6 +168,9 @@ class IntegrationUsageTest extends TestCase
 
     public function test_an_email_step_sends_through_the_smtp_integration(): void
     {
+        // An SMTP server on 127.0.0.1 is exactly what the opt-in is for.
+        config(['workless.http.allow_private' => true]);
+
         // Port 1 is closed: the attempt has to reach the host from the
         // integration, which is exactly what a passing test cannot hide.
         $this->connect($this->workspace, 'smtp', [
@@ -244,6 +247,8 @@ class IntegrationUsageTest extends TestCase
 
     public function test_connecting_smtp_through_the_endpoint_feeds_the_email_step(): void
     {
+        config(['workless.http.allow_private' => true]);
+
         // The payload the integrations page actually sends (type `smtp`).
         $this->postJson('/api/integrations/smtp/connect', [
             'config' => ['host' => '127.0.0.1', 'port' => 1, 'username' => 'mailer', 'password' => 'secret'],
@@ -257,6 +262,27 @@ class IntegrationUsageTest extends TestCase
 
         $this->assertSame('127.0.0.1', config('mail.mailers.integration.host'));
         $this->assertSame('mailer', config('mail.mailers.integration.username'));
+    }
+
+    public function test_an_smtp_host_on_a_private_network_is_refused_without_the_opt_in(): void
+    {
+        $this->connect($this->workspace, 'smtp', [
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'username' => 'mailer',
+            'password' => 'secret',
+        ]);
+
+        $result = $this->runner->run('email', [], [
+            'to' => 'ops@workless.test',
+            'subject' => 'Deploy finished',
+            'body' => 'All good.',
+        ], $this->workspace->id);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('private or reserved', $result['error']);
+        $this->assertStringContainsString('WORKLESS_HTTP_ALLOW_PRIVATE', $result['error']);
+        $this->assertNull(config('mail.mailers.integration'));
     }
 
     public function test_the_integrations_list_exposes_used_by_step_types(): void
