@@ -125,6 +125,64 @@ class ExecutionCompareTest extends TestCase
         $notify = collect($data['steps'])->firstWhere('step_id', $this->second->id);
         $this->assertSame(3, $notify['left']['attempts']);
         $this->assertSame(1, $notify['right']['attempts']);
+
+        // Both runs carry the same payload here, so nothing is sent: "same" is
+        // already said by same_input / same_output.
+        $fetch = collect($data['steps'])->firstWhere('step_id', $this->first->id);
+        $this->assertNull($fetch['input']);
+        $this->assertNull($fetch['output']);
+    }
+
+    public function test_it_shows_both_payloads_when_they_changed(): void
+    {
+        $a = $this->execution('completed', [
+            $this->first->id => [
+                'input_data' => ['quote' => 'EURUSD'],
+                'output_data' => ['price' => 1.08],
+            ],
+        ]);
+
+        $b = $this->execution('completed', [
+            $this->first->id => [
+                'input_data' => ['quote' => 'GBPUSD'],
+                'output_data' => ['price' => 1.27],
+            ],
+        ]);
+
+        $data = $this->getJson("/api/executions/{$a->id}/compare?with={$b->id}")
+            ->assertOk()
+            ->json('data');
+
+        $row = $data['steps'][0];
+
+        $this->assertFalse($row['same_input']);
+        $this->assertSame('{"quote":"EURUSD"}', $row['input']['left']['json']);
+        $this->assertSame('{"quote":"GBPUSD"}', $row['input']['right']['json']);
+        $this->assertFalse($row['input']['left']['truncated']);
+
+        $this->assertSame('{"price":1.08}', $row['output']['left']['json']);
+        $this->assertSame('{"price":1.27}', $row['output']['right']['json']);
+    }
+
+    public function test_a_runaway_payload_is_truncated_instead_of_downloaded(): void
+    {
+        $big = str_repeat('x', 5000);
+
+        $a = $this->execution('completed', [
+            $this->first->id => ['output_data' => ['text' => $big]],
+        ]);
+
+        $b = $this->execution('completed', [
+            $this->first->id => ['output_data' => ['text' => 'short']],
+        ]);
+
+        $row = $this->getJson("/api/executions/{$a->id}/compare?with={$b->id}")
+            ->assertOk()
+            ->json('data.steps.0');
+
+        $this->assertTrue($row['output']['left']['truncated']);
+        $this->assertFalse($row['output']['right']['truncated']);
+        $this->assertLessThanOrEqual(4005, mb_strlen($row['output']['left']['json']));
     }
 
     public function test_it_defaults_to_the_last_successful_run(): void

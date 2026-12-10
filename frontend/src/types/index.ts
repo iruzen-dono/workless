@@ -170,6 +170,16 @@ export interface ComparisonSide {
   error_message: string | null;
 }
 
+export interface ComparisonPayload {
+  json: string | null;
+  truncated: boolean;
+}
+
+export interface ComparisonPayloadPair {
+  left: ComparisonPayload;
+  right: ComparisonPayload;
+}
+
 export interface ComparisonStep {
   step_id: number;
   label: string | null;
@@ -178,6 +188,9 @@ export interface ComparisonStep {
   right: ComparisonSide;
   same_input: boolean;
   same_output: boolean;
+  /** Present only when the two sides differ — `same_*` says it, this says how. */
+  input: ComparisonPayloadPair | null;
+  output: ComparisonPayloadPair | null;
 }
 
 export interface ComparisonSummary {

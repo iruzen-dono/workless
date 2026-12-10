@@ -455,14 +455,22 @@ class ExecutionController extends Controller
             $b = $rightResults->get($stepId);
             $step = $a?->step ?? $b?->step;
 
+            $sameInput = $this->canonical($a?->input_data) === $this->canonical($b?->input_data);
+            $sameOutput = $this->canonical($a?->output_data) === $this->canonical($b?->output_data);
+
             $row = [
                 'step_id' => (int) $stepId,
                 'label' => $step?->label,
                 'step_type' => $step?->step_type,
                 'left' => $this->sideOf($a),
                 'right' => $this->sideOf($b),
-                'same_input' => $this->canonical($a?->input_data) === $this->canonical($b?->input_data),
-                'same_output' => $this->canonical($a?->output_data) === $this->canonical($b?->output_data),
+                'same_input' => $sameInput,
+                'same_output' => $sameOutput,
+                // The values only when they differ: "changed" without the two
+                // payloads is a shrug. Sending them when they are identical would
+                // double a comparison that already says "same".
+                'input' => $sameInput ? null : $this->payloadPair($a?->input_data, $b?->input_data),
+                'output' => $sameOutput ? null : $this->payloadPair($a?->output_data, $b?->output_data),
             ];
 
             $steps[] = $row;
@@ -528,6 +536,41 @@ class ExecutionController extends Controller
             'duration_ms' => $duration,
             'error_message' => $result->error_message,
         ];
+    }
+
+    /**
+     * Both sides of a payload that changed, as compact JSON.
+     *
+     * Capped: one runaway step output must not turn an incident page into a
+     * download, and a truncated preview still answers "what kind of value was
+     * it" — the full text lives in the step result anyway.
+     *
+     * @return array{left: array{json: string|null, truncated: bool}, right: array{json: string|null, truncated: bool}}
+     */
+    private function payloadPair(mixed $left, mixed $right, int $cap = 4000): array
+    {
+        return [
+            'left' => $this->renderPayload($left, $cap),
+            'right' => $this->renderPayload($right, $cap),
+        ];
+    }
+
+    /**
+     * @return array{json: string|null, truncated: bool}
+     */
+    private function renderPayload(mixed $value, int $cap): array
+    {
+        if ($value === null) {
+            return ['json' => null, 'truncated' => false];
+        }
+
+        $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+
+        if (strlen($json) <= $cap) {
+            return ['json' => $json, 'truncated' => false];
+        }
+
+        return ['json' => substr($json, 0, $cap).'…', 'truncated' => true];
     }
 
     /**

@@ -205,8 +205,14 @@ curl -s "localhost:8000/api/executions/1/compare?with=2" \
 # 200 {"data":{"left":{...},"right":{...},"same_definition":true,
 #           "first_divergence":{"step_id":12,"label":"Notify",
 #                               "left_status":"failed","right_status":"completed"},
-#           "steps":[{"step_id":11,...,"same_output":true}, ...]}}
+#           "steps":[{"step_id":11,...,"same_input":false,"same_output":false,
+#                     "input":{"left":{"json":"{\"amount\":12}","truncated":false},
+#                              "right":{"json":"{\"amount\":13}","truncated":false}},
+#                     "output":{...}}, ...]}}
 # 422 {"message":"Both executions must belong to the same workflow."}
+
+# the payloads are sent only when they differ (same_* already says when they do
+# not) and capped at 4 KB per side, with "truncated": true past the cap
 
 # the audit pack: definition + inputs + step results + logs, as a file
 curl -sJ localhost:8000/api/executions/1/audit -H "Authorization: Bearer $TOKEN"

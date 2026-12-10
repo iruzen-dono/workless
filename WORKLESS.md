@@ -429,7 +429,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Docker Compose production (mêmes services, images buildées en CI)
 - [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; pas encore d'alertes
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
-- [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape), reliée au diff des deux définitions épinglées
+- [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape), reliée au diff des deux définitions épinglées, **avec les payloads d'entrée/sortie quand ils diffèrent**
 - [x] Diff de deux définitions épinglées (`GET /workflows/{id}/versions/{from}/diff/{to}`) — étapes ajoutées/retirées/modifiées champ par champ, connexions, résumé ; **affiché dans la page Historique** (deux versions sélectionnées)
 
 ### PHASE 4 — Version 0.4 « Ledger & audit » — **livrée**

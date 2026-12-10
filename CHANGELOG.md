@@ -9,6 +9,23 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.10.0] - 2026-12-10
+
+### Added
+- **The comparison shows the data, not just that it moved.** `same_input` / `same_output` said
+  a step's payload changed; it never said how. Both payloads now travel with the comparison and
+  the row expands into two panels — `#156` on the left, `#157` on the right — so an at-2am
+  reader sees `{"amount":12}` against `{"amount":13}` and stops guessing.
+  - Sent only when they differ: repeating an identical payload would double a response that
+    already says `same`.
+  - Capped at 4 KB per side with `truncated: true`, because one runaway step output must not
+    turn an incident page into a download.
+  - The values are the canonical-JSON render, the same bytes the `same_*` flags compare.
+
+### Changed
+- The comparison table's last column is **Données** (`entrée ≠` / `sortie ≠`); the old "Sortie
+  same/changed" column only spoke about half the question.
+
 ## [0.9.1] - 2026-12-10
 
 ### Added

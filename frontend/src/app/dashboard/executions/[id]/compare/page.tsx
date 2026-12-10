@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { executionsApi } from "@/lib/api";
-import type { ComparisonStep, ComparisonSummary } from "@/types";
+import type { ComparisonPayload, ComparisonStep, ComparisonSummary } from "@/types";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "text-muted",
@@ -58,13 +59,42 @@ function Side({ label, side }: { label: string; side: ComparisonSummary }) {
   );
 }
 
-function StepRow({ step, divergent }: { step: ComparisonStep; divergent: boolean }) {
+function Payload({ side, payload }: { side: ComparisonSummary; payload: ComparisonPayload }) {
   return (
-    <tr
-      className={`border-b border-rule last:border-0 ${
-        divergent ? "bg-ochre/15/20" : ""
-      }`}
-    >
+    <div className="min-w-0">
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-faint">
+        <span>#{side.id}</span>
+        {payload.truncated && <span className="text-ochre">tronqué</span>}
+      </div>
+      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all border border-rule bg-ink/60 p-2 font-mono text-[11px] leading-relaxed text-paper">
+        {payload.json ?? "—"}
+      </pre>
+    </div>
+  );
+}
+
+function StepRow({
+  step,
+  divergent,
+  left,
+  right,
+}: {
+  step: ComparisonStep;
+  divergent: boolean;
+  left: ComparisonSummary;
+  right: ComparisonSummary;
+}) {
+  const [open, setOpen] = useState(false);
+  const hasPayload = step.input !== null || step.output !== null;
+
+  return (
+    <>
+      <tr
+        onClick={() => hasPayload && setOpen((value) => !value)}
+        className={`border-b border-rule last:border-0 ${divergent ? "bg-ochre/15/20" : ""} ${
+          hasPayload ? "cursor-pointer hover:bg-raised/40" : ""
+        }`}
+      >
       <td className="px-4 py-2.5">
         <div className="text-sm text-paper">{step.label ?? `step #${step.step_id}`}</div>
         <div className="text-xs text-faint">{step.step_type ?? "—"}</div>
@@ -83,14 +113,45 @@ function StepRow({ step, divergent }: { step: ComparisonStep; divergent: boolean
       </td>
       <td className="px-4 py-2.5 text-xs text-muted">{duration(step.left.duration_ms)}</td>
       <td className="px-4 py-2.5 text-xs text-muted">{duration(step.right.duration_ms)}</td>
-      <td className="px-4 py-2.5 text-xs">
-        {step.same_output ? (
-          <span className="text-faint">same</span>
+      <td className="px-4 py-2.5 font-mono text-xs">
+        {hasPayload ? (
+          <span className="text-ochre">
+            {step.input !== null && "entrée ≠"}
+            {step.input !== null && step.output !== null && " · "}
+            {step.output !== null && "sortie ≠"}
+          </span>
         ) : (
-          <span className="text-ochre">changed</span>
+          <span className="text-faint">same</span>
         )}
       </td>
     </tr>
+    {open && hasPayload && (
+      <tr className="border-b border-rule bg-surface/30 last:border-0">
+        <td colSpan={6} className="px-4 py-3">
+          <div className="space-y-3">
+            {step.input !== null && (
+              <div>
+                <h4 className="mb-1 text-xs uppercase tracking-wide text-faint">Entrée</h4>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Payload side={left} payload={step.input.left} />
+                  <Payload side={right} payload={step.input.right} />
+                </div>
+              </div>
+            )}
+            {step.output !== null && (
+              <div>
+                <h4 className="mb-1 text-xs uppercase tracking-wide text-faint">Sortie</h4>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Payload side={left} payload={step.output.left} />
+                  <Payload side={right} payload={step.output.right} />
+                </div>
+              </div>
+            )}
+          </div>
+        </td>
+      </tr>
+    )}
+    </>
   );
 }
 
@@ -178,7 +239,7 @@ export default function CompareExecutionsPage() {
                   <th className="px-4 py-2 font-medium">L&apos;autre</th>
                   <th className="px-4 py-2 font-medium">Durée</th>
                   <th className="px-4 py-2 font-medium">Durée</th>
-                  <th className="px-4 py-2 font-medium">Sortie</th>
+                  <th className="px-4 py-2 font-medium">Données</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,6 +247,8 @@ export default function CompareExecutionsPage() {
                   <StepRow
                     key={step.step_id}
                     step={step}
+                    left={comparison.left}
+                    right={comparison.right}
                     divergent={comparison.first_divergence?.step_id === step.step_id}
                   />
                 ))}
