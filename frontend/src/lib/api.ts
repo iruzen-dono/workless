@@ -525,3 +525,28 @@ export const approvalsApi = {
       body: JSON.stringify({ decision, note }),
     }),
 };
+
+// --- API keys ---
+export interface ApiKeyRow {
+  id: number;
+  name: string;
+  /** Per-key ceiling, or null for the instance default. */
+  rate_limit: number | null;
+  /** The number actually enforced: the column, or `WORKLESS_RATE_API`. */
+  quota: number;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export const apiKeysApi = {
+  list: () => request<{ data: ApiKeyRow[] }>('/keys'),
+
+  create: (payload: { name: string; expires_at?: string | null; rate_limit?: number | null }) =>
+    request<{ message: string; data: ApiKeyRow & { key: string } }>('/keys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  revoke: (id: number) =>
+    request<{ message: string }>(`/keys/${id}`, { method: 'DELETE' }),
+};

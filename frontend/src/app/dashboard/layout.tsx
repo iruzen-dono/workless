@@ -16,6 +16,7 @@ import {
   LogOut,
   Loader2,
   Bot,
+  KeyRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck, section: "moteur" },
   { href: "/dashboard/schedules", label: "Schedules", icon: Clock, section: "moteur" },
   { href: "/dashboard/integrations", label: "Intégrations", icon: Cable, section: "système" },
+  { href: "/dashboard/keys", label: "Clés d'API", icon: KeyRound, section: "système" },
   { href: "/dashboard/queue", label: "Queue", icon: Activity, section: "système" },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système" },
 ];
