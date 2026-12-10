@@ -9,6 +9,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.8.0] - 2026-12-10
+
+### Added
+- **Two pinned definitions can be compared field by field.**
+  `GET /workflows/{id}/versions/{from}/diff/{to}` answers the second question of an
+  incident — the run used version 3, the graph is now version 8: what changed? Steps added
+  and removed, a step's `label` / `step_type` / `config` keys that moved (with both values),
+  connections that appeared or disappeared, and a summary to print in one line. Positions
+  are ignored on purpose: moving a node does not change what the run does, and a diff that
+  shouts about it teaches people to close the diff. A version from another workflow is a
+  404, not a diff against nothing.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

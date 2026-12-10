@@ -70,6 +70,7 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
 
     // Version history: what the workflow was, and going back to it.
     Route::get('/workflows/{workflow}/versions', [WorkflowVersionController::class, 'index']);
+    Route::get('/workflows/{workflow}/versions/{from}/diff/{to}', [WorkflowVersionController::class, 'diff']);
     Route::get('/workflows/{workflow}/versions/{version}', [WorkflowVersionController::class, 'show']);
     Route::post('/workflows/{workflow}/versions/{version}/restore', [WorkflowVersionController::class, 'restore'])->middleware('throttle:api-write');
     Route::post('/workflows/import', [WorkflowController::class, 'import'])->middleware('throttle:api-write');

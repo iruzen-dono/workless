@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 70 routes
+cd backend && php artisan route:list --path=api      # 71 routes
 ```
 
 ## A real session
@@ -186,6 +186,19 @@ curl -s -X POST localhost:8000/api/workflows/1/versions/42/restore \
 # 200 {"message":"Restored version 3 as version 8.","data":{"restored_from":3,"version":8,...}}
 # 409 while an execution is running · 422 if that version has no steps
 
+# what changed between two pinned definitions (the run used 3, the graph is now 8)
+curl -s localhost:8000/api/workflows/1/versions/42/diff/57 -H "Authorization: Bearer $TOKEN"
+# 200 {"data":{"from":{"version_number":3},"to":{"version_number":8},
+#      "steps":{"added":[{"id":31,"label":"Archive","step_type":"file_upload"}],
+#               "removed":[],
+#               "changed":[{"id":10,"label":"Fetch","fields":{
+#                   "label":{"from":"Fetch","to":"Fetch the invoice"},
+#                   "config":{"url":{"from":"https://a.test","to":"https://b.test"}}}}]},
+#      "connections":{"added":[],"removed":[{"from_step_id":10,"to_step_id":11}]},
+#      "summary":{"steps_added":1,"steps_removed":0,"steps_changed":1,
+#                 "connections_added":0,"connections_removed":1}}}
+# positions are ignored on purpose: moving a node does not change what the run does
+
 # compare this run with another one of the same workflow (default: last success)
 curl -s "localhost:8000/api/executions/1/compare?with=2" \
   -H "Authorization: Bearer $TOKEN"
@@ -328,6 +341,7 @@ method and path.
 | GET | `/api/workflows/{workflow}/steps/{step}` |
 | PUT | `/api/workflows/{workflow}/steps/{step}` |
 | GET | `/api/workflows/{workflow}/versions` |
+| GET | `/api/workflows/{workflow}/versions/{from}/diff/{to}` |
 | GET | `/api/workflows/{workflow}/versions/{version}` |
 | POST | `/api/workflows/{workflow}/versions/{version}/restore` |
 | GET | `/api/workflows/{workflow}/webhooks` |

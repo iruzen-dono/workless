@@ -7,6 +7,7 @@ use App\Models\Step;
 use App\Models\StepConnection;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Services\WorkflowDiff;
 use App\Services\WorkflowSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,10 @@ use Illuminate\Support\Facades\DB;
  */
 class WorkflowVersionController extends Controller
 {
-    public function __construct(private readonly WorkflowSnapshot $snapshots) {}
+    public function __construct(
+        private readonly WorkflowSnapshot $snapshots,
+        private readonly WorkflowDiff $diff,
+    ) {}
 
     public function index(Request $request, Workflow $workflow): JsonResponse
     {
@@ -56,6 +60,32 @@ class WorkflowVersionController extends Controller
             ]);
 
         return response()->json(['data' => $versions]);
+    }
+
+    /**
+     * What changed between two pinned definitions.
+     *
+     * The play after an incident: the run used version 4, the failure is gone now
+     * that the graph is version 6 — this says which fields moved, which steps
+     * appeared and which connections disappeared, without asking anyone to diff
+     * two JSON documents by eye.
+     */
+    public function diff(Request $request, Workflow $workflow, WorkflowVersion $from, WorkflowVersion $to): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        $belongs = fn (WorkflowVersion $version): bool => $version->workflow_id === $workflow->id;
+
+        if ($workflow->workspace_id !== $workspace->id || ! $belongs($from) || ! $belongs($to)) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        return response()->json([
+            'data' => [
+                'from' => ['id' => $from->id, 'version_number' => $from->version_number, 'created_at' => $from->created_at],
+                'to' => ['id' => $to->id, 'version_number' => $to->version_number, 'created_at' => $to->created_at],
+            ] + $this->diff->between($from->definition ?? [], $to->definition ?? []),
+        ]);
     }
 
     public function show(Request $request, Workflow $workflow, WorkflowVersion $version): JsonResponse
