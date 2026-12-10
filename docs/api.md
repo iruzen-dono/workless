@@ -226,14 +226,21 @@ sends it in the same `Authorization: Bearer` header Sanctum uses.
 
 ```bash
 curl -s -X POST localhost:8123/api/keys -H "Authorization: Bearer ***" \
-  -H 'Content-Type: application/json' --data-raw '{"name":"CI"}'
-# 201 {"data":{"id":1,"name":"CI","key":"wk_…","expires_at":null,...}}
+  -H 'Content-Type: application/json' \
+  --data-raw '{"name":"CI","rate_limit":30}'
+# 201 {"data":{"id":1,"name":"CI","key":"wk_…","expires_at":null,"rate_limit":30,"quota":30}}
 
 curl -s localhost:8123/api/workflows -H "Authorization: Bearer ***"
 ```
 
 - the plaintext is returned **once**; only its SHA-256 is stored
-- `GET /api/keys` lists `name`, `last_used_at` and `created_at`, never the secret
+- **each key carries its own ceiling**: `rate_limit` (requests per minute, 1–10000) at
+  creation, null meaning the instance default (`WORKLESS_RATE_API`, 120). Past it the
+  request answers `429` with `Retry-After`, `X-RateLimit-Limit` and
+  `X-RateLimit-Remaining: 0`, and the message names the limit. Two keys never share a
+  bucket, so one noisy client cannot spend another's budget
+- `GET /api/keys` lists `name`, `last_used_at`, `created_at`, `rate_limit` and the
+  effective `quota`, never the secret
 - `DELETE /api/keys/{id}` revokes it
 - a key is scoped to its workspace: another workspace's workflow answers 404
 - a key cannot mint or revoke keys — that stays an admin session action

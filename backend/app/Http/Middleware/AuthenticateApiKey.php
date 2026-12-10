@@ -6,6 +6,7 @@ use App\Models\ApiKey;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -33,6 +34,26 @@ class AuthenticateApiKey
 
             if (! $key || ! $key->isUsable()) {
                 return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            // The key's own ceiling. The generic `api` bucket is switched off for
+            // keys (see AppServiceProvider): a quota per key only means something
+            // if one key cannot borrow another's room.
+            $limit = $key->quota();
+            $bucket = 'api-key:'.$key->id;
+
+            if ($limit > 0 && RateLimiter::tooManyAttempts($bucket, $limit)) {
+                return response()->json([
+                    'message' => "This API key is limited to {$limit} requests per minute.",
+                ], 429, [
+                    'Retry-After' => RateLimiter::availableIn($bucket),
+                    'X-RateLimit-Limit' => $limit,
+                    'X-RateLimit-Remaining' => 0,
+                ]);
+            }
+
+            if ($limit > 0) {
+                RateLimiter::hit($bucket, 60);
             }
 
             // Touch without firing model events: this runs on every request.

@@ -22,6 +22,7 @@ class ApiKey extends Model
         'last_used_at',
         'expires_at',
         'permissions',
+        'rate_limit',
     ];
 
     /** The hash is a credential in its own right: never serialise it. */
@@ -33,6 +34,7 @@ class ApiKey extends Model
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
             'permissions' => 'array',
+            'rate_limit' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -63,5 +65,20 @@ class ApiKey extends Model
     public function isUsable(): bool
     {
         return $this->expires_at === null || $this->expires_at->isFuture();
+    }
+
+    /**
+     * Requests per minute this key may make. Null on the column means the
+     * instance default, so a key minted before the quota existed keeps working
+     * with the same ceiling every other caller had.
+     */
+    public function quota(): int
+    {
+        return (int) ($this->rate_limit ?? config('workless.rate_limits.api', 120));
+    }
+
+    public function getQuotaAttribute(): int
+    {
+        return $this->quota();
     }
 }

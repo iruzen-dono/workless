@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\ApiKey;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -45,6 +46,14 @@ class AppServiceProvider extends ServiceProvider
         // middleware, where that attribute is still null.
         RateLimiter::for('api', function (Request $request) {
             $token = (string) $request->bearerToken();
+
+            // An API key carries its own ceiling: `AuthenticateApiKey` charges
+            // `api-key:{id}` with the key's `rate_limit`, so it must not also be
+            // charged here — two buckets would mean two different answers to
+            // "how many requests may this key make".
+            if ($token !== '' && str_starts_with($token, ApiKey::TOKEN_PREFIX)) {
+                return Limit::none();
+            }
 
             $caller = match (true) {
                 // A Sanctum token resolves a user here; an API key does not, so

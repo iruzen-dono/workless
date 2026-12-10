@@ -9,6 +9,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.7.0] - 2026-12-10
+
+### Added
+- **An API key carries its own ceiling.** The rate limits were per user, so a key —
+  which has no user — fell into a bucket keyed on its token, at one instance-wide number:
+  a leaked key could hammer the API until the process gave up, and two keys on one machine
+  shared a quota that belonged to neither. `rate_limit` (requests per minute, 1–10000) is
+  now set at creation, null meaning `WORKLESS_RATE_API` (120). Past it the request answers
+  `429` with `Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining: 0`, the message
+  names the limit, and each key has its own bucket. Keys minted before the column keep the
+  instance default, so nothing breaks.
+
 ## [0.6.1] - 2026-12-10
 
 ### Fixed

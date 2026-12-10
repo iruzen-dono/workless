@@ -418,12 +418,12 @@ en production — sans ça, aucune planification ne se déclenche.
 
 ### PHASE 3 — Écosystème — **en cours**
 - [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
-- [~] Rate limiting (login 5/min, register 10/h, webhook 60/min) — les clés d'API sont exposées depuis `GET/POST/DELETE /api/keys` (admin seulement, `ApiKeyController`) ; il manque un quota **par clé**
+- [x] Rate limiting (login 5/min, register 10/h, webhook 60/min) — et **quota par clé d'API** : `rate_limit` à la création (1–10000), `429` + `Retry-After` + `X-RateLimit-*` au-delà, bucket propre à chaque clé
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
 - [~] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; sandbox conteneur encore à faire
 - [ ] Librairie communautaire de workflows
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
-- [ ] Site vitrine / landing page
+- [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
 - [x] Docker Compose production (mêmes services, images buildées en CI)
 - [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; pas encore d'alertes
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
@@ -441,9 +441,9 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-10 (mesuré, pas estimé) :** 471 tests / 1 942 assertions
+**État au 2026-12-10 (mesuré, pas estimé) :** 477 tests / 1 969 assertions
 (tous passés sur PostgreSQL en CI), **70 routes `/api`**, 20 types de steps servis par
-`/api/steps/types`, 8 templates, **45 tests vitest** côté frontend (13 fichiers, dans la CI),
+`/api/steps/types`, 8 templates, **47 tests vitest** côté frontend (15 fichiers, dans la CI),
 24 tests Playwright sur 11 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la

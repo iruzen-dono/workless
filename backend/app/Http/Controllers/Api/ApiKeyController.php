@@ -25,7 +25,9 @@ class ApiKeyController extends Controller
             ->orderByDesc('created_at')
             ->paginate($this->perPage($request));
 
-        return response()->json($keys);
+        // `quota` is the effective number (column or instance default); it is not
+        // a column, so it is attached to each item instead of the model.
+        return response()->json($keys->through(fn (ApiKey $key) => $key->append('quota')));
     }
 
     public function store(Request $request): JsonResponse
@@ -35,6 +37,8 @@ class ApiKeyController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'expires_at' => ['nullable', 'date', 'after:now'],
+            // Requests per minute for this key. Null: the instance default.
+            'rate_limit' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
 
         $plaintext = ApiKey::generateToken();
@@ -44,6 +48,7 @@ class ApiKeyController extends Controller
             'name' => $validated['name'],
             'key_hash' => ApiKey::hashToken($plaintext),
             'expires_at' => $validated['expires_at'] ?? null,
+            'rate_limit' => $validated['rate_limit'] ?? null,
         ]);
 
         return response()->json([
@@ -54,6 +59,8 @@ class ApiKeyController extends Controller
                 // Only chance to read it: nothing stored can produce it again.
                 'key' => $plaintext,
                 'expires_at' => $key->expires_at,
+                'rate_limit' => $key->rate_limit,
+                'quota' => $key->quota(),
                 'created_at' => $key->created_at,
             ],
         ], 201);
