@@ -93,7 +93,8 @@ test("comparing two runs names the step that diverged", async ({ page }) => {
   await expect(row).toHaveCount(1);
   await expect(row.first()).toContainText("failed");
   await expect(row.first()).toContainText("completed");
-  await expect(row.first()).toContainText("changed");
+  // The step's output payloads differ; the Données column names which side moved.
+  await expect(row.first()).toContainText("sortie ≠");
 
   // And the default target (no ?with=) resolves to the successful run.
   await page.goto(`/dashboard/executions/${broken}/compare`);
