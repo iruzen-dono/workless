@@ -11,6 +11,7 @@ import type {
   ExecutionComparison,
   WorkflowVersionRow,
   WorkflowVersionDetail,
+  WorkflowVersionDiff,
   StepTypeInfo,
   AssistantMessage,
 } from '@/types';
@@ -98,6 +99,10 @@ export const workflowsApi = {
 
   version: (id: number, versionId: number) =>
     request<{ data: WorkflowVersionDetail }>(`/workflows/${id}/versions/${versionId}`),
+
+  // What changed between two pinned definitions, field by field.
+  versionDiff: (id: number, fromId: number, toId: number) =>
+    request<{ data: WorkflowVersionDiff }>(`/workflows/${id}/versions/${fromId}/diff/${toId}`),
 
   restoreVersion: (id: number, versionId: number) =>
     request<{

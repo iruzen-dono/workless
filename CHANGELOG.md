@@ -9,6 +9,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.8.1] - 2026-12-10
+
+### Added
+- **The version history page compares two versions.** The diff endpoint shipped in 0.8.0 was
+  API-only; the page now lets you click two rows (the oldest becomes A, the newest B, a third
+  click drops the oldest) and renders what changed: steps added and removed, a step's `label`,
+  `step_type` and `config` keys with the value before and after, and the links that appeared
+  or disappeared. The summary and the "positions do not count" note sit in the panel header so
+  nobody re-reads a graph move as a behaviour change. Measured: from/to values at 4.97:1 and
+  6.17:1 on the panel background, no horizontal overflow at 1440 px.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

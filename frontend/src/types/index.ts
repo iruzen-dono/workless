@@ -89,6 +89,50 @@ export interface WorkflowVersionRow {
   is_current: boolean;
 }
 
+/** One field of a step that moved between two pinned definitions. */
+export interface WorkflowDiffFieldChange {
+  from: unknown;
+  to: unknown;
+}
+
+export interface WorkflowDiffStepHead {
+  id: number;
+  label: string | null;
+  step_type: string | null;
+}
+
+export interface WorkflowDiffStepChange {
+  id: number;
+  label: string | null;
+  fields: Record<string, WorkflowDiffFieldChange | Record<string, WorkflowDiffFieldChange>>;
+}
+
+export interface WorkflowDiffConnection {
+  from_step_id: number;
+  to_step_id: number;
+}
+
+export interface WorkflowVersionDiff {
+  from: { id: number; version_number: number; created_at: string | null };
+  to: { id: number; version_number: number; created_at: string | null };
+  steps: {
+    added: WorkflowDiffStepHead[];
+    removed: WorkflowDiffStepHead[];
+    changed: WorkflowDiffStepChange[];
+  };
+  connections: {
+    added: WorkflowDiffConnection[];
+    removed: WorkflowDiffConnection[];
+  };
+  summary: {
+    steps_added: number;
+    steps_removed: number;
+    steps_changed: number;
+    connections_added: number;
+    connections_removed: number;
+  };
+}
+
 export interface WorkflowVersionDetail {
   id: number;
   version_number: number;

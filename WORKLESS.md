@@ -428,7 +428,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; pas encore d'alertes
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape)
-- [x] Diff de deux définitions épinglées (`GET /workflows/{id}/versions/{from}/diff/{to}`) — étapes ajoutées/retirées/modifiées champ par champ, connexions, résumé
+- [x] Diff de deux définitions épinglées (`GET /workflows/{id}/versions/{from}/diff/{to}`) — étapes ajoutées/retirées/modifiées champ par champ, connexions, résumé ; **affiché dans la page Historique** (deux versions sélectionnées)
 
 ### PHASE 4 — Version 0.4 « Ledger & audit » — **livrée**
 - [x] Versions de workflow épinglées (`/workflows/{id}/versions`) et restauration qui crée une **nouvelle** version — restaurer reste réversible
