@@ -194,10 +194,12 @@ test("a key created on the page carries its ceiling, and revoking removes it", a
   expect(created?.rate_limit).toBe(450);
   expect(created?.quota).toBe(450);
 
-  // The row shows the requested ceiling and the effective number.
-  await expect(page.getByRole("cell", { name: "450" }).first()).toBeVisible();
-  // Never presented a request yet.
-  await expect(page.getByText("jamais")).toBeVisible();
+  // The row shows the requested ceiling and the effective number. Scoped to the
+  // row and exact: `getByText` is a substring match, and the copy box also says
+  // "jamais" ("elle ne sera plus jamais affichée").
+  const row = page.getByRole("row", { name: /E2E bridge/ });
+  await expect(row.getByRole("cell", { name: "450" }).first()).toBeVisible();
+  await expect(row.getByText("jamais", { exact: true })).toBeVisible();
 
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: /révoquer/i }).first().click();
