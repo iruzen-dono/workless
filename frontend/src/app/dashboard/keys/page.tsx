@@ -199,6 +199,7 @@ export default function ApiKeysPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Nom</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Plafond</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Requêtes / min</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Utilisée le</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Expire le</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-faint">Créée le</th>
                   <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-faint">Actions</th>
@@ -217,6 +218,11 @@ export default function ApiKeysPage() {
                       {key.rate_limit === null ? `défaut (${INSTANCE_DEFAULT})` : key.rate_limit}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-paper">{key.quota}</td>
+                    <td className="px-4 py-3 text-xs text-muted">
+                      {/* A key nobody uses is the one safe to revoke; a key used a
+                          minute ago will break something. */}
+                      {key.last_used_at ? fmtDate(key.last_used_at) : "jamais"}
+                    </td>
                     <td className="px-4 py-3 text-xs text-muted">{fmtDate(key.expires_at)}</td>
                     <td className="px-4 py-3 text-xs text-muted">{fmtDate(key.created_at)}</td>
                     <td className="px-4 py-3 text-right">
