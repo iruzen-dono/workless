@@ -179,9 +179,11 @@ exécute, mais reçoit **403** sur le reste ; un utilisateur sans appartenance �
 l'espace reçoit 404.
 
 **Limites de débit.** Connexion 5/min par email + IP, inscription 10/h par IP,
-API authentifiée 120/min, écritures qui créent du travail 60/min, messages
-assistant 6/min (un message = un run d'agent), métriques 60/min, webhook public
-60/min par token + IP (au-delà : **429** avec `Retry-After`).
+API authentifiée 120/min, **et chaque clé d'API a son propre plafond** (`rate_limit`
+à la création, 1–10 000/min, bucket `api-key:{id}`, défaut `WORKLESS_RATE_API`),
+écritures qui créent du travail 60/min, messages assistant 6/min (un message = un
+run d'agent), métriques 60/min, webhook public 60/min par token + IP (au-delà :
+**429** avec `Retry-After`, `X-RateLimit-*`).
 
 ---
 
@@ -444,7 +446,7 @@ en production — sans ça, aucune planification ne se déclenche.
 
 **État au 2026-12-10 (mesuré, pas estimé) :** 481 tests / 1 996 assertions
 (tous passés sur PostgreSQL en CI), **71 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **47 tests vitest** côté frontend (15 fichiers, dans la CI),
+`/api/steps/types`, 8 templates, **49 tests vitest** côté frontend (16 fichiers, dans la CI),
 24 tests Playwright sur 11 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
