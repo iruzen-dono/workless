@@ -182,6 +182,7 @@ export interface ComparisonStep {
 
 export interface ComparisonSummary {
   id: number;
+  workflow_id: number;
   status: string;
   triggered_by: string | null;
   started_at: string | null;

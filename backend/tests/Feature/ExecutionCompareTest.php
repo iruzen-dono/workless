@@ -110,6 +110,12 @@ class ExecutionCompareTest extends TestCase
         $this->assertSame($broken->id, $data['left']['id']);
         $this->assertSame($good->id, $data['right']['id']);
 
+        // The client links from here to the definition diff, which lives under
+        // the workflow: the comparison has to name it.
+        $this->assertSame($this->workflow->id, $data['left']['workflow_id']);
+        $this->assertSame($this->workflow->id, $data['right']['workflow_id']);
+        $this->assertArrayHasKey('workflow_version_id', $data['left']);
+
         $this->assertNotNull($data['first_divergence']);
         $this->assertSame($this->second->id, $data['first_divergence']['step_id']);
         $this->assertSame('Notify', $data['first_divergence']['label']);

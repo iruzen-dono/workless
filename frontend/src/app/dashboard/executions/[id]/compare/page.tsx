@@ -139,9 +139,20 @@ export default function CompareExecutionsPage() {
           </div>
 
           {!comparison.same_definition && (
-            <div className="rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
-              Le workflow a changé entre les deux exécutions : les définitions diffèrent, la
-              comparaison porte sur les étapes encore présentes.
+            <div className="space-y-2 rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
+              <p>
+                Le workflow a changé entre les deux exécutions : les définitions diffèrent, la
+                comparaison porte sur les étapes encore présentes.
+              </p>
+              {comparison.left.workflow_version_id && comparison.right.workflow_version_id && (
+                <Link
+                  href={`/dashboard/workflows/${comparison.left.workflow_id}/history?from=${comparison.left.workflow_version_id}&to=${comparison.right.workflow_version_id}`}
+                  className="inline-flex items-center gap-1.5 border border-ochre/40 px-2.5 py-1 text-xs text-ochre hover:bg-ochre/10"
+                >
+                  <GitCompare className="h-3.5 w-3.5" />
+                  Qu&apos;est-ce qui a changé dans la définition ?
+                </Link>
+              )}
             </div>
           )}
 

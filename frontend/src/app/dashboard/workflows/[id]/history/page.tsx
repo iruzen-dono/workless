@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, History, RotateCcw } from "lucide-react";
@@ -243,7 +243,16 @@ export default function WorkflowHistoryPage() {
   const params = useParams<{ id: string }>();
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<number[]>([]);
+  const search = useSearchParams();
+
+  // The comparison page links here with the two pinned versions of the runs it
+  // is showing: arriving with them already selected is the whole point of the
+  // link, so a URL that names them is honoured instead of ignored.
+  const [selected, setSelected] = useState<number[]>(() => {
+    const ids = [Number(search.get("from")), Number(search.get("to"))];
+
+    return [...new Set(ids.filter((id) => Number.isFinite(id) && id > 0))];
+  });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["workflow-versions", workflowId],

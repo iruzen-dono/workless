@@ -9,6 +9,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.9.1] - 2026-12-10
+
+### Added
+- **The comparison names the definition it is comparing.** When two runs used different
+  versions, the warning banner now carries a link straight to the diff of those two pinned
+  definitions, with both already selected on the history page. The two halves of the audit
+  story finally meet: "these runs diverged at step 4" and "here is what the graph changed
+  between them" are one click apart instead of two pages and a mental jump. The comparison
+  payload carries `workflow_id` for it; without a pinned version on either side, no link is
+  offered.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

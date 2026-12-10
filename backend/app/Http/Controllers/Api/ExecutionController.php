@@ -481,6 +481,9 @@ class ExecutionController extends Controller
 
         $summarise = fn (Execution $e): array => [
             'id' => $e->id,
+            // The client links to the definition diff, which lives under the
+            // workflow: without this it would have to fetch the run again.
+            'workflow_id' => $e->workflow_id,
             'status' => $e->status,
             'triggered_by' => $e->triggered_by,
             'started_at' => $e->started_at,
