@@ -534,6 +534,8 @@ export interface ApiKeyRow {
   rate_limit: number | null;
   /** The number actually enforced: the column, or `WORKLESS_RATE_API`. */
   quota: number;
+  /** Last request that presented this key; null for a key never used. */
+  last_used_at: string | null;
   expires_at: string | null;
   created_at: string;
 }

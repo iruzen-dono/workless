@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { apiKeysApi } from "@/lib/api";
 import ApiKeysPage from "./page";
@@ -17,6 +17,7 @@ vi.mock("@/lib/api", () => ({
             name: "CI import",
             rate_limit: 600,
             quota: 600,
+            last_used_at: "2026-12-10T18:00:00Z",
             expires_at: null,
             created_at: "2026-12-10T10:00:00Z",
           },
@@ -25,6 +26,7 @@ vi.mock("@/lib/api", () => ({
             name: "Bridge du labo",
             rate_limit: null,
             quota: 120,
+            last_used_at: null,
             expires_at: null,
             created_at: "2026-12-10T10:00:00Z",
           },
@@ -59,6 +61,15 @@ describe("ApiKeysPage", () => {
     expect(screen.getAllByText("600")).toHaveLength(2);
     expect(screen.getByText("défaut (120)")).toBeInTheDocument();
     expect(screen.getByText("120")).toBeInTheDocument();
+
+    // A key nobody ever used is the one safe to revoke; the page must say so.
+    const unused = screen.getByText("Bridge du labo").closest("tr");
+    expect(unused).not.toBeNull();
+    expect(within(unused as HTMLElement).getByText("jamais")).toBeInTheDocument();
+
+    const used = screen.getByText("CI import").closest("tr");
+    expect(used).not.toBeNull();
+    expect(within(used as HTMLElement).queryByText("jamais")).not.toBeInTheDocument();
   });
 
   it("envoie le plafond saisi, et le laisse nul quand le champ est vide", async () => {
