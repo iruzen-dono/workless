@@ -16,6 +16,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
 import { Button } from "@/components/ui/button";
+import { FailureAlertButton } from "@/components/workflow/FailureAlertButton";
 import { QueryError } from "@/components/ui/query-error";
 import { toast } from "sonner";
 import { announceExecution, executionHref } from "@/lib/execution-toast";
@@ -289,6 +290,8 @@ export default function WorkflowBuilderPage() {
         status: wf.status,
         rev: wf.rev,
         max_concurrent: wf.max_concurrent ?? null,
+        failure_webhook_url: wf.failure_webhook_url ?? null,
+        failure_webhook_format: wf.failure_webhook_format ?? "generic",
       });
     }
   }, [workflowData]);
@@ -1027,6 +1030,20 @@ export default function WorkflowBuilderPage() {
             >
               <History className="h-3.5 w-3.5" /> Historique
             </Link>
+            <FailureAlertButton
+              workflowId={workflowId}
+              url={workflowMeta?.failure_webhook_url}
+              format={workflowMeta?.failure_webhook_format}
+              onSaved={(saved) => {
+                // The alert save bumps the workflow's revision too: hand it
+                // back or the next graph save answers 409.
+                if (saved.rev) revRef.current = saved.rev;
+                useWorkflowStore.getState().setWorkflowMeta({
+                  failure_webhook_url: saved.failure_webhook_url ?? null,
+                  failure_webhook_format: saved.failure_webhook_format ?? "generic",
+                });
+              }}
+            />
           </div>
         </div>
         <div className="flex items-center gap-1.5">

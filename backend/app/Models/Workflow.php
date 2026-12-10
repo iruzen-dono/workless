@@ -18,6 +18,8 @@ class Workflow extends Model
         'status',
         'tags',
         'max_concurrent',
+        'failure_webhook_url',
+        'failure_webhook_format',
     ];
 
     protected function casts(): array

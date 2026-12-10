@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 69 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 71 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -40,6 +40,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
+| Failure alerts | one webhook call per failed run — run, version, step, error; `generic` / Slack / Discord bodies, refused on private targets like any step | `FailureNotificationTest` |
 | Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), and each page asserts a number it computed against the API's own; logout and the 401 redirect are still hand checks |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 

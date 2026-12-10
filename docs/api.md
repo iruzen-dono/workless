@@ -136,6 +136,27 @@ the `schema` string without publishing a new file fails it too.
 current graph — edit the workflow and the replay still executes what the source
 run executed.
 
+### Failure alerts
+
+A workflow can name one webhook that is called when a run *fails*
+(`completed_with_errors` does not count — the graph continued). The body carries the audit
+coordinates, not just "it broke":
+
+```bash
+# arm the alert (only these two fields move; `rev` is optional)
+curl -s -X PUT localhost:8000/api/workflows/12 \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"failure_webhook_url":"https://hooks.slack.com/services/…","failure_webhook_format":"slack"}'
+# 200 {"message":"Workflow updated.","data":{…},"rev":"…"}
+#
+# failure_webhook_format: generic (default) | slack ({text}) | discord ({content})
+# empty url = silence; the URL goes through the same target guard as a step:
+# a private endpoint needs WORKLESS_HTTP_ALLOW_PRIVATE=true
+```
+
+The call is fire-and-forget: an unreachable endpoint writes a `warn` line in the run's own
+log and cannot change the run's outcome.
+
 ### Numbers
 
 ```bash

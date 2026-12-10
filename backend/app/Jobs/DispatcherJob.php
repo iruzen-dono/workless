@@ -9,6 +9,7 @@ use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
 use App\Services\Effects\EffectLedger;
+use App\Services\Notifications\FailureNotifier;
 use App\Services\StepRunner\StepRunnerService;
 use App\Support\StepBudget;
 use Carbon\Carbon;
@@ -611,6 +612,10 @@ class DispatcherJob implements ShouldQueue
             'message' => 'Execution failed: '.$message,
             'data' => [],
         ]);
+
+        // The queue gave up: nobody else will move this run, so this is the
+        // last chance to tell a human.
+        app(FailureNotifier::class)->send($execution, $message);
     }
 
     private function executeStep(Step $step, StepRunnerService $runnerService, array $inputData): array
@@ -1021,6 +1026,10 @@ class DispatcherJob implements ShouldQueue
 
     private function completeExecution(string $status, ?string $errorMessage = null): void
     {
+        // A run that is already failed was announced once: a retried job must
+        // not ring the same bell twice.
+        $alreadyFailed = $this->execution->status === 'failed';
+
         $this->execution->update([
             'status' => $status,
             'completed_at' => now(),
@@ -1034,5 +1043,9 @@ class DispatcherJob implements ShouldQueue
         ]);
 
         $this->log('info', "Execution {$status}.");
+
+        if ($status === 'failed' && ! $alreadyFailed) {
+            app(FailureNotifier::class)->send($this->execution->refresh(), $errorMessage);
+        }
     }
 }

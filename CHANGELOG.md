@@ -9,6 +9,28 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.11.0] - 2026-12-10
+
+### Added
+- **A failed run stops being silent.** Each workflow can name one webhook — `failure_webhook_url`
+  plus `failure_webhook_format` (`generic`, `slack`, `discord`) — and the engine calls it once
+  when a run fails, with the audit coordinates: run id, workflow, pinned version, the step that
+  failed with its label and type, and the error message, plus a link to the run. The builder's
+  top bar carries an **Alertes** popover (armed = ochre bell), so it is configured where the
+  workflow is read, not in a settings page nobody opens.
+  - Fire-and-forget by design: an unreachable endpoint writes a `warn` line into the run's own
+    log and never changes the run's outcome.
+  - The URL is a member-supplied address, so it goes through the same target guard as every
+    step — a notification endpoint on the private network needs `WORKLESS_HTTP_ALLOW_PRIVATE`.
+  - Only `failed` is announced, not `completed_with_errors`: an error port did its job, and
+    alerting on a handled failure teaches people to mute the channel.
+  - One call per run: a retried job cannot ring the same bell twice.
+
+### Fixed
+- `docs/api.md` claimed the workflow update took a PATCH; the route is a `PUT` (the example
+  now says so, and `rev` is documented as optional).
+- README announced 69 API routes; the measured count is 71.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

@@ -427,9 +427,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
 - [x] Docker Compose production (mêmes services, images buildées en CI)
-- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; pas encore d'alertes
+- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; alerte d'échec par run (webhook, v0.11.0), pas encore d'alerte sur seuil (taux d'échec, latence)
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape), reliée au diff des deux définitions épinglées, **avec les payloads d'entrée/sortie quand ils diffèrent**
+- [x] Alerte d'échec par workflow : un webhook appelé une fois par run `failed` (run, version, étape, erreur), corps `generic` / Slack / Discord, même garde de cible qu'une étape
 - [x] Diff de deux définitions épinglées (`GET /workflows/{id}/versions/{from}/diff/{to}`) — étapes ajoutées/retirées/modifiées champ par champ, connexions, résumé ; **affiché dans la page Historique** (deux versions sélectionnées)
 
 ### PHASE 4 — Version 0.4 « Ledger & audit » — **livrée**

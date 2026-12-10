@@ -49,6 +49,8 @@ class WorkflowController extends Controller
             'status' => ['sometimes', 'string', 'in:draft,active,paused,archived'],
             'tags' => ['nullable', 'array'],
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
+            'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
         ]);
 
         if ($validator->fails()) {
@@ -62,6 +64,8 @@ class WorkflowController extends Controller
             'status' => $request->status ?? 'draft',
             'tags' => $request->tags,
             'max_concurrent' => $request->max_concurrent,
+            'failure_webhook_url' => $request->failure_webhook_url,
+            'failure_webhook_format' => $request->failure_webhook_format ?? 'generic',
         ]);
 
         return response()->json([
@@ -104,6 +108,8 @@ class WorkflowController extends Controller
             'status' => ['sometimes', 'string', 'in:draft,active,paused,archived'],
             'tags' => ['nullable', 'array'],
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
+            'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
             'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
@@ -122,6 +128,7 @@ class WorkflowController extends Controller
 
         $workflow->update($request->only([
             'name', 'description', 'status', 'tags', 'max_concurrent',
+            'failure_webhook_url', 'failure_webhook_format',
         ]));
 
         $fresh = $workflow->fresh();

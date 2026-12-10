@@ -737,3 +737,18 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/WorkflowSnapshot.php
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Notifications/FailureNotifier.php
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Notifications/FailureNotifier.php
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$error_message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Notifications/FailureNotifier.php
