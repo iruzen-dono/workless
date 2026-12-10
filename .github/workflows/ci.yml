@@ -145,7 +145,11 @@ jobs:
 
   e2e:
     name: e2e (Playwright)
-    runs-on: ubuntu-latest
+    # Pinned: `ubuntu-latest` moved to 26.04, where `playwright install
+    # --with-deps` cannot find the font packages it asks apt for
+    # (fonts-unifont, xfonts-cyrillic, …) and the job dies before a single test.
+    # The app is not the variable here; the runner image is.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
