@@ -172,3 +172,38 @@ test("integrations renders its catalogue instead of an error", async ({ page }) 
   await expect(page.getByText("Email (SMTP)").first()).toBeVisible();
   await expect(page.getByText(/Impossible de charger/i)).toHaveCount(0);
 });
+
+test("a key created on the page carries its ceiling, and revoking removes it", async ({ page }) => {
+  const session = await signup();
+  await open(page, session, "/dashboard/keys");
+
+  await expect(page.getByRole("heading", { name: "Clés d'API" })).toBeVisible();
+  // A fresh workspace has none: the empty state, not an error.
+  await expect(page.getByText("Aucune clé")).toBeVisible();
+
+  await page.getByLabel("Nom").fill("E2E bridge");
+  await page.getByLabel("Requêtes / minute").fill("450");
+  await page.getByRole("button", { name: /créer la clé/i }).click();
+
+  // The plaintext exists once, in the box that says it will not come back.
+  await expect(page.getByText(/elle ne sera plus jamais affichée/i)).toBeVisible();
+
+  // The API agrees on the ceiling the form sent, and on the one it applies.
+  const keys = await apiGet(session, "/api/keys");
+  const created = (keys.data ?? []).find((key: { name: string }) => key.name === "E2E bridge");
+  expect(created?.rate_limit).toBe(450);
+  expect(created?.quota).toBe(450);
+
+  // The row shows the requested ceiling and the effective number. Scoped to the
+  // row and exact: `getByText` is a substring match, and the copy box also says
+  // "jamais" ("elle ne sera plus jamais affichée").
+  const row = page.getByRole("row", { name: /E2E bridge/ });
+  await expect(row.getByRole("cell", { name: "450" }).first()).toBeVisible();
+  await expect(row.getByText("jamais", { exact: true })).toBeVisible();
+
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: /révoquer/i }).first().click();
+
+  await expect(page.getByText("Aucune clé")).toBeVisible();
+  await expect(page.getByText("E2E bridge")).toHaveCount(0);
+});
