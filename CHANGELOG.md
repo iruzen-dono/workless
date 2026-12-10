@@ -4,6 +4,48 @@ Newest first. Work in progress goes under `## [Unreleased]`; when a release is
 tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 `[Unreleased]` is opened above it. Release notes are written from this file.
 
+## [Unreleased]
+
+### Added
+- _Nothing yet._
+
+## [0.6.1] - 2026-12-10
+
+### Fixed
+- **A replayed run no longer re-sends through a sub-workflow, and the payload no
+  longer chooses the claim.** The effect namespace moved to
+  `executions.effect_scope`: null for a run somebody started, the source's value
+  for a replay, the calling step's key for a `sub_workflow` child (handed over
+  through `InheritsEffectScope`, the `WorkspaceAware` contract for effects). The
+  ledger stopped reading `_replayed_from` from `input_data`, which a webhook body
+  writes — a client could name the namespace of its own claims (#155, #156).
+- **`workless:purge-executions` deletes the effect claims it created.**
+  `effect_claims` has no foreign key, so every successful send left a row that
+  outlived its execution; the purge removes the ones older than the window and
+  announces them in `--dry-run` (#160).
+- **`GET /queue/failed` reads a bounded window.** It loaded the whole
+  `failed_jobs` table — payloads and stack traces — filtered it in memory and
+  paginated the collection, so the worker's memory followed the backlog the page
+  exists to diagnose. The 1000 most recent rows are read, `meta.truncated` (and
+  `failed_truncated` on `/queue/stats`) says when the view is partial, and the UI
+  prints `N+` (#157).
+- **Intégrations and Schedules tell the error instead of an empty state.** Both
+  destructured `{ data, isLoading }`: a 500 drew every integration as
+  disconnected with a `0 / 0` counter, and read as "Aucun schedule". The shared
+  `QueryError` renders before the empty branch (#158).
+- **`ai`, `email` and `agent` no longer dial a member's private address without a word.**
+  The target guard covered `http_request`, `image`, `whatsapp_message` and the IMAP host;
+  three runners still opened their own connection on a config field — `ai.base_url`,
+  `email.host`, `agent.base_url` (http) — so a member could point them at the worker's own
+  network. All three now ask `HttpTargetGuard::hostRefusal()` before dialling, and the
+  refusal names `WORKLESS_HTTP_ALLOW_PRIVATE` for the instance that means to reach its LAN
+  (#154).
+- **An email attachment must be a file the engine produced.** `attach` accepted any path
+  `is_file()` accepted — `/proc/self/environ`, the logs, another workspace's images on the
+  same disk — and the recipient is a member's field too, which made the step a
+  file-exfiltration primitive. The path is resolved and anything outside `storage/app` is
+  refused, with the accepted root named in the error (#159).
+
 ## [0.6.0] - 2026-12-09
 
 ### Added
@@ -36,27 +78,6 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   (#127).
 
 ### Fixed
-- **A replayed run no longer re-sends through a sub-workflow, and the payload no
-  longer chooses the claim.** The effect namespace moved to
-  `executions.effect_scope`: null for a run somebody started, the source's value
-  for a replay, the calling step's key for a `sub_workflow` child (handed over
-  through `InheritsEffectScope`, the `WorkspaceAware` contract for effects). The
-  ledger stopped reading `_replayed_from` from `input_data`, which a webhook body
-  writes — a client could name the namespace of its own claims (#155, #156).
-- **`workless:purge-executions` deletes the effect claims it created.**
-  `effect_claims` has no foreign key, so every successful send left a row that
-  outlived its execution; the purge removes the ones older than the window and
-  announces them in `--dry-run` (#160).
-- **`GET /queue/failed` reads a bounded window.** It loaded the whole
-  `failed_jobs` table — payloads and stack traces — filtered it in memory and
-  paginated the collection, so the worker's memory followed the backlog the page
-  exists to diagnose. The 1000 most recent rows are read, `meta.truncated` (and
-  `failed_truncated` on `/queue/stats`) says when the view is partial, and the UI
-  prints `N+` (#157).
-- **Intégrations and Schedules tell the error instead of an empty state.** Both
-  destructured `{ data, isLoading }`: a 500 drew every integration as
-  disconnected with a `0 / 0` counter, and read as "Aucun schedule". The shared
-  `QueryError` renders before the empty branch (#158).
 - **`image` and `whatsapp_message` can no longer ask for more time than a worker
   has.** Both read `timeout` from their config with no ceiling and were absent from
   `StepBudget`: 3600 s passed validation, the worker killed the run mid-step, and
@@ -80,11 +101,6 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `http_request` already refuses to be. They now consult `TargetAddress` at every
   hop: the image base URL, the result download, and the WhatsApp bridge (#145,
   #142).
-
-## [Unreleased]
-
-### Added
-- _Nothing yet._
 
 ## [0.5.0] - 2026-12-07
 
