@@ -7,7 +7,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **A run whose worker died stops pretending to be alive.** Nothing moved a `running` row back to a
+  terminal status, so a worker killed mid-step (deploy, OOM, restart) left a ghost: it held one of
+  the workflow's `max_concurrent` slots until every later run failed with *"check for an execution
+  left running"*, it froze the version history (`POST …/versions/{v}/restore` refuses while any
+  `pending`/`running` exists), it counted as active in the analytics forever, and it never alerted,
+  because the failure webhook only fires on a transition to `failed`.
+  `workless:reap` (scheduled every 5 min) makes that transition: `running` without a heartbeat for
+  `WORKLESS_REAP_MINUTES` (30 — above the 540 s step budget, so a slow step is never killed) or
+  `pending` past `WORKLESS_REAP_PENDING_MINUTES` (60) becomes `failed`, with an explicit message, a
+  `warn` line in the run's own log, and the workflow's failure webhook. `--dry-run` lists without
+  writing.
 
 ## [0.11.0] - 2026-12-10
 

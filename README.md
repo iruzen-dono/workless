@@ -207,6 +207,7 @@ healthy with `/up` answering 200.
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
 | **Concurrency cap** | `max_concurrent` per workflow: an excess run re-dispatches itself 15 s later — a **new** job with its own counter, not a `release()` that spends the retry budget — and after 1 h without a slot it is marked `failed` with a message that names the limit |
+| **Ghost runs** | `workless:reap`, scheduled every 5 min, fails an execution whose worker disappeared: `running` without a heartbeat for `WORKLESS_REAP_MINUTES` (30, above the 540 s step budget so a slow step is never killed) or `pending` for `WORKLESS_REAP_PENDING_MINUTES` (60). It rings the workflow's failure webhook and frees the slot, the version history and the analytics — none of which the ghost released on its own |
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS`, scheduled daily at 03:15 |
@@ -306,6 +307,7 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
 | `workless:demo [--fresh] [--email=] [--password=…]` | create (or rebuild) the demo workspace: three workflows, a week of runs, one failure and a pending approval |
 | `workless:purge-executions` | retention: finished runs older than `WORKLESS_RETENTION_DAYS`, and Assistant messages past theirs; scheduled daily at 03:15 |
+| `workless:reap [--minutes=] [--pending-minutes=] [--dry-run]` | fail an execution whose worker disappeared: `running` past `WORKLESS_REAP_MINUTES` (30) or `pending` past `WORKLESS_REAP_PENDING_MINUTES` (60); rings the failure webhook; scheduled every 5 min |
 
 ```bash
 php artisan workless:validate ./workflow.json

@@ -256,6 +256,15 @@ Rétention : `workless:purge-executions` supprime les exécutions terminées plu
 `WORKLESS_RETENTION_DAYS` (défaut 30, `0` désactive), avec leurs logs et résultats de steps
 (cascade). Planifié chaque nuit à 03:15 ; `--dry-run` pour compter sans supprimer.
 
+Exécutions fantômes : rien d'autre ne repasse une exécution `running` en statut terminal, donc un
+worker tué en pleine étape laissait une ligne qui se prétendait vivante — elle occupait un slot
+`max_concurrent`, **empêchait de restaurer une version** (la route refuse tant qu'un
+`pending`/`running` existe), faussait l'analytique et n'alertait jamais. `workless:reap` fait la
+transition : `running` sans heartbeat depuis `WORKLESS_REAP_MINUTES` (défaut 30, au-dessus du budget
+d'étape de 540 s) ou `pending` depuis `WORKLESS_REAP_PENDING_MINUTES` (défaut 60) → `failed`, avec
+un message explicite, une ligne `warn` dans le log du run, et l'appel du webhook d'échec. Planifié
+toutes les 5 minutes ; `--dry-run` liste sans écrire.
+
 Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
 connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie
