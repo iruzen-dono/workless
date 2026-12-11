@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\Heartbeat;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class MetricsController extends Controller
         // lives outside the process (`time() - ts > 300`). Needs a cache store
         // shared with the scheduler; 0 means "never ticked since the cache was
         // cleared", not "ticked at the epoch".
-        $beat = cache()->get(\App\Console\Commands\Heartbeat::KEY);
+        $beat = cache()->get(Heartbeat::KEY);
         $lines[] = '# HELP workless_heartbeat_timestamp Unix time of the last scheduler tick';
         $lines[] = '# TYPE workless_heartbeat_timestamp gauge';
         $lines[] = 'workless_heartbeat_timestamp '.($beat === null ? 0 : (int) $beat);

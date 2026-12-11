@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Schedule;
+use App\Models\Workflow;
 use App\Services\Notifications\FailureNotifier;
 use Carbon\Carbon;
 use Cron\CronExpression;
@@ -50,7 +51,9 @@ class ScheduleHealth extends Command
         $missed = 0;
 
         foreach ($schedules as $schedule) {
-            if ($schedule->workflow === null) {
+            $workflow = $schedule->workflow;
+
+            if (! $workflow instanceof Workflow) {
                 continue;
             }
 
@@ -99,12 +102,15 @@ class ScheduleHealth extends Command
                 continue;
             }
 
+            /** @var Carbon|null $lastRun */
+            $lastRun = $schedule->last_run_at;
+
             $missed++;
             $rows[] = [
                 $schedule->id,
                 $schedule->name,
                 $schedule->cron_expression,
-                $schedule->last_run_at?->toDateTimeString() ?? 'never',
+                $lastRun?->toDateTimeString() ?? 'never',
                 $occurrences,
                 $first?->toDateTimeString(),
             ];
@@ -113,8 +119,11 @@ class ScheduleHealth extends Command
                 continue;
             }
 
+            /** @var Carbon|null $since */
+            $since = $schedule->missed_since ?? $first;
+
             $schedule->update([
-                'missed_since' => $schedule->missed_since ?? $first,
+                'missed_since' => $since,
                 'missed_count' => $occurrences,
             ]);
 
@@ -128,14 +137,17 @@ class ScheduleHealth extends Command
             // week must not send 168 messages about it.
             $cooldown = now()->subHours(6);
 
-            if ($schedule->missed_alerted_at !== null && $schedule->missed_alerted_at->gte($cooldown)) {
+            /** @var Carbon|null $alertedAt */
+            $alertedAt = $schedule->missed_alerted_at;
+
+            if ($alertedAt !== null && $alertedAt->gte($cooldown)) {
                 continue;
             }
 
             app(FailureNotifier::class)->sendMissedSchedule(
-                $schedule->workflow,
+                $workflow,
                 $schedule,
-                $schedule->missed_since ?? $first,
+                $since,
                 $occurrences,
             );
 

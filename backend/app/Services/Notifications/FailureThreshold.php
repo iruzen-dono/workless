@@ -4,6 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Models\Execution;
 use App\Models\Workflow;
+use Carbon\Carbon;
 
 /**
  * "This workflow fails N times in X minutes" — the question the per-run alert
@@ -49,6 +50,7 @@ final class FailureThreshold
             return;
         }
 
+        /** @var Carbon|null $lastAlert */
         $lastAlert = $workflow->failure_threshold_alerted_at;
 
         if ($lastAlert !== null && $lastAlert->gte($windowStart)) {
