@@ -28,6 +28,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   forty messages. `null` leaves the per-run alert exactly as it was, and a reaped ghost counts like
   any other failure.
 
+- **A schedule that stopped firing stops hiding.** `schedule:check` dispatches what is due; nothing
+  said what was due and never happened, and a dead schedule looks exactly like a working one.
+  `workless:schedule-health` (hourly at :05) counts, per active schedule, the occurrences the cron
+  owed since `last_run_at` — schedule timezone, 2-minute grace for the current tick — stores
+  `missed_since` / `missed_count`, logs a `warn`, and with `--notify` sends `schedule.missed` on the
+  workflow's webhook, at most once per six hours. Firing again clears the measurement. Limit stated
+  in the docs: if the scheduler itself is dead, the command does not run either; that gap is the
+  heartbeat's job.
+
+- **A dead scheduler is visible from outside.** No process can report its own death, so
+  `workless:heartbeat` (every minute) writes the time of the last tick into the cache and
+  `GET /api/metrics` exposes it as `workless_heartbeat_timestamp`; the alert
+  `time() - workless_heartbeat_timestamp > 300` lives in the scraper. Needs a cache store shared
+  with the scheduler (Redis in the shipped stack). `docs/operations.md` documents that gauge and
+  the four alerts worth arming — scheduler dead, queue backing up, jobs failing, nothing running.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

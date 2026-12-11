@@ -273,6 +273,15 @@ alors un événement `workflow.failure_threshold` avec la fenêtre, le compte et
 dernier run, puis se taît jusqu'à ce que la fenêtre glisse (`failure_threshold_alerted_at`, un
 alerte par fenêtre). Champs `null` = règle désactivée ; l'alerte par run reste inchangée.
 
+Schedule muet : `schedule:check` déclenche ce qui est dû, mais ne dit rien de ce qui aurait dû
+l'être. `workless:schedule-health` (toutes les heures à :05) compte, pour chaque schedule actif,
+les occurrences que le cron devait livrer depuis `last_run_at` (timezone du schedule, grâce de
+2 minutes pour le tick en cours), les stocke dans `missed_since` / `missed_count`, écrit un
+`warn`, et avec `--notify` envoie `schedule.missed` sur le webhook du workflow — au plus une fois
+par 6 h. Quand le schedule refire, `CheckSchedules` remet ces champs à zéro. Limite assumée : si
+le planificateur lui-même est mort, cette commande ne tourne pas — la détection se fait alors au
+premier tick après redémarrage, et le heartbeat de `/api/metrics` couvre le cas « scheduler mort ».
+
 Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
 connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie

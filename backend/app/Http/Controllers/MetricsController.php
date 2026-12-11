@@ -33,6 +33,16 @@ class MetricsController extends Controller
             '0' => 'inactive',
         ]));
 
+        // The scheduler cannot report its own death: it is what would report.
+        // `workless:heartbeat` writes this timestamp every minute, and the alert
+        // lives outside the process (`time() - ts > 300`). Needs a cache store
+        // shared with the scheduler; 0 means "never ticked since the cache was
+        // cleared", not "ticked at the epoch".
+        $beat = cache()->get(\App\Console\Commands\Heartbeat::KEY);
+        $lines[] = '# HELP workless_heartbeat_timestamp Unix time of the last scheduler tick';
+        $lines[] = '# TYPE workless_heartbeat_timestamp gauge';
+        $lines[] = 'workless_heartbeat_timestamp '.($beat === null ? 0 : (int) $beat);
+
         $pending = DB::table('jobs')->count();
         $lines[] = '# HELP workless_queue_pending Jobs waiting for a worker';
         $lines[] = '# TYPE workless_queue_pending gauge';

@@ -4,8 +4,10 @@ namespace App\Services\Notifications;
 
 use App\Models\Execution;
 use App\Models\ExecutionLog;
+use App\Models\Schedule;
 use App\Models\Workflow;
 use App\Services\StepRunner\HttpTargetGuard;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -55,6 +57,51 @@ final class FailureNotifier
     public function sendThreshold(Workflow $workflow, int $failures, int $minutes, ?Execution $last): void
     {
         $this->deliver($workflow, $this->thresholdPayload($workflow, $failures, $minutes, $last), $last);
+    }
+
+    /**
+     * A schedule that stopped firing.
+     *
+     * No run happens, so no run-level alert can see it: the only evidence is
+     * the gap between what the cron owed and what it delivered. Same channel,
+     * third event — the one that catches a dead schedule before the data it
+     * produces is missed.
+     */
+    public function sendMissedSchedule(Workflow $workflow, Schedule $schedule, ?Carbon $since, int $occurrences): void
+    {
+        $line = sprintf(
+            'Schedule "%s" of "%s" missed %d occurrence(s)%s.',
+            $schedule->name,
+            $workflow->name,
+            $occurrences,
+            $since === null ? '' : ' since '.$since->toDateTimeString(),
+        );
+
+        $url = $this->workflowUrl($workflow);
+
+        $this->deliver($workflow, match ($workflow->failure_webhook_format) {
+            'slack' => ['text' => $url === null ? $line : $line."\n".$url],
+            'discord' => ['content' => $url === null ? $line : $line."\n".$url],
+            default => [
+                'event' => 'schedule.missed',
+                'workflow' => [
+                    'id' => $workflow->id,
+                    'name' => $workflow->name,
+                ],
+                'schedule' => [
+                    'id' => $schedule->id,
+                    'name' => $schedule->name,
+                    'cron_expression' => $schedule->cron_expression,
+                    'timezone' => $schedule->timezone ?: 'UTC',
+                    'last_run_at' => $schedule->last_run_at,
+                ],
+                'missed' => [
+                    'occurrences' => $occurrences,
+                    'since' => $since,
+                ],
+                'url' => $url,
+            ],
+        }, null);
     }
 
     /**
@@ -213,6 +260,13 @@ final class FailureNotifier
         $base = rtrim((string) config('app.url', ''), '/');
 
         return $base === '' ? null : $base.'/dashboard/executions/'.$execution->id;
+    }
+
+    private function workflowUrl(Workflow $workflow): ?string
+    {
+        $base = rtrim((string) config('app.url', ''), '/');
+
+        return $base === '' ? null : $base.'/dashboard/workflows/'.$workflow->id;
     }
 
     private function note(?Execution $execution, string $level, string $message): void

@@ -17,6 +17,9 @@ class Schedule extends Model
         'is_active',
         'last_run_at',
         'last_error',
+        'missed_since',
+        'missed_count',
+        'missed_alerted_at',
     ];
 
     protected function casts(): array
@@ -24,6 +27,9 @@ class Schedule extends Model
         return [
             'is_active' => 'boolean',
             'last_run_at' => 'datetime',
+            'missed_since' => 'datetime',
+            'missed_count' => 'integer',
+            'missed_alerted_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -84,8 +84,14 @@ class CheckSchedules extends Command
                     'input_data' => [],
                 ]);
 
-                // Update last_run_at
-                $schedule->update(['last_run_at' => $now]);
+                // Update last_run_at, and clear any miss the health check had
+                // recorded: the schedule is firing again.
+                $schedule->update([
+                    'last_run_at' => $now,
+                    'missed_since' => null,
+                    'missed_count' => 0,
+                    'missed_alerted_at' => null,
+                ]);
 
                 // Dispatch the execution job
                 DispatcherJob::dispatch($execution);
