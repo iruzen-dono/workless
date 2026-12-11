@@ -140,7 +140,7 @@ api_keys
 
 ## 3. Architecture API
 
-**69 routes** sous `/api`, générées depuis l'application :
+**72 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
