@@ -16,6 +16,8 @@ backend/                Laravel 13 API, owns the graph and runs it
                               + HttpTargetGuard (URL parsing and pinning) and the
                               InheritsEffectScope contract for runners that start a run
   app/Services/Effects/       EffectLedger: one claim per outbound effect that succeeded
+  app/Services/Notifications/ FailureNotifier (per run, threshold, missed schedule),
+                              FailureThreshold (the rate rule, evaluated on the failing run)
   app/Support/                StepBudget (per-step ceilings), TargetAddress (judges an address)
   app/Services/Mail/          ImapMailbox: the IMAP client behind mail_list / mail_fetch
   app/Services/Integrations/  IntegrationResolver (workspace credentials → step config)
@@ -23,21 +25,22 @@ backend/                Laravel 13 API, owns the graph and runs it
   app/Services/ExecutionReplay.php   replays a pinned definition on a throwaway copy
   app/Services/WorkflowDiff.php      field-by-field diff of two pinned definitions
   app/Console/Commands/       CheckSchedules, PurgeExecutions, SeedDemo, RunCommand,
-                              TypesCommand, LogsCommand, AuditConditionsCommand, ValidateCommand
+                              TypesCommand, LogsCommand, AuditConditionsCommand, ValidateCommand,
+                              ReapExecutions, ScheduleHealth, Heartbeat
   config/templates.php        the 8 starter workflows
-  database/migrations/        46 migrations
+  database/migrations/        49 migrations
   routes/api.php              71 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
   src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
   src/store/workflowStore.ts  Zustand canvas store
   src/app/dashboard/          pages: workflows (canvas builder, version history), executions
-                              (list, detail, compare), analytics, queue, schedules, approvals,
-                              integrations, keys, assistant
+                              (list, detail, compare with a field-level diff), analytics, queue,
+                              schedules, approvals, integrations, keys, assistant
   src/components/ui/query-error.tsx  what a page shows when its query failed
   e2e/                        Playwright suite: 11 specs, 25 tests
-docs/                   architecture.md, api.md, design.md, steps.md, recipes.md, RELEASING.md,
-                        demo.gif, cover.png, engine.svg
+docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
+                        RELEASING.md, demo.gif, cover.png, engine.svg
 WORKLESS.md             the full specification
 ```
 
@@ -50,6 +53,11 @@ php artisan test                                  # the suite
 ./vendor/bin/pint                                 # format; CI runs pint --test
 php artisan route:list --path=api                 # 71 routes
 php artisan workless:demo                         # demo workspace + run history
+
+# the engine's own health (see docs/operations.md)
+php artisan workless:reap --dry-run               # runs whose worker died
+php artisan workless:schedule-health              # schedules that stopped firing
+php artisan workless:heartbeat --show             # last scheduler tick
 
 # tests against SQLite instead of PostgreSQL
 DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
@@ -156,6 +164,32 @@ Two sessions can share one checkout: check `git status` and
   `config.platform.php = 8.3.31`; resolving in a newer container produces a
   lockfile the Docker image cannot boot.
 
+## The engine must say when it stops
+
+An engine that only answers when you look at it is a toy. Four mechanisms exist
+so that a stopped thing is *visible* — do not add one without the others in mind:
+
+- **A ghost run is reaped.** Nothing else moves an execution back to a terminal
+  status when its worker disappears, so `workless:reap` (every 5 min) fails a
+  `running` row whose `updated_at` is older than `WORKLESS_REAP_MINUTES` (30 —
+  above the step budget, so a slow step is never killed) or a `pending` row older
+  than `WORKLESS_REAP_PENDING_MINUTES` (60). Without it the ghost holds a
+  `max_concurrent` slot, freezes the version history (restore answers 409 while
+  any pending/running exists), pollutes the analytics and never alerts.
+- **A storm says so once.** `failure_threshold_count` (≥ 2) +
+  `failure_threshold_minutes` arm `workflow.failure_threshold` on the same
+  webhook as `execution.failed`, evaluated **on the run that crosses it** (no
+  sweep), with the window as its own cooldown (`failure_threshold_alerted_at`).
+- **A silent schedule is counted.** `workless:schedule-health` (hourly at :05)
+  counts the occurrences a cron owed since `last_run_at`, stores
+  `missed_since`/`missed_count`, and with `--notify` sends `schedule.missed`
+  (max one per 6 h). `CheckSchedules` clears the measurement when it fires again.
+- **A dead scheduler is visible from outside.** `workless:heartbeat` (every
+  minute) writes the tick into the cache, `/api/metrics` exposes
+  `workless_heartbeat_timestamp`, and the alert (`time() - ts > 300`) lives in
+  the scraper — the only place an engine can report its own death from.
+  `docs/operations.md` documents the four alerts worth arming.
+
 ## Frontend reality
 
 `src/lib/api.ts` attaches the Sanctum bearer token, clears it and redirects on
@@ -169,6 +203,11 @@ persist.
 API refused to answer" are two different facts, and a page that shows the first
 when the second is true makes people create duplicates.
 
+**The comparison shows both readings.** The two payload panes are context; the
+`changes` table under them is the answer (`path`, `kind`, `left`, `right`, one
+line per leaf, `truncated` past 50). Never render the panes alone: a 40-key
+object with one field changed must not require eyeballing two blobs.
+
 ## Known gaps
 
 - The browser suite (11 specs, 25 tests) reaches every page, but no spec fires a
@@ -176,6 +215,8 @@ when the second is true makes people create duplicates.
 - The `code` step runs in a `node:vm` sandbox, not a container.
 - API keys can be revoked and re-created, but not rotated: there is no "replace
   this key, keep its ceiling" action, and the page does not pretend otherwise.
+- `workless:schedule-health` cannot see a dead *scheduler* — only the heartbeat
+  gauge can, and only if the instance scrapes `/api/metrics`.
 - No responsive layout is specified or tested: the client is built for a desktop
   window, and the suite runs at one viewport.
 - No i18n: the client is French, the API messages are English.
