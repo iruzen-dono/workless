@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use App\Models\Execution;
 use App\Models\ExecutionLog;
+use App\Models\Workflow;
 use App\Services\Notifications\FailureNotifier;
+use App\Services\Notifications\FailureThreshold;
 use Illuminate\Console\Command;
 
 /**
@@ -159,5 +161,13 @@ class ReapExecutions extends Command
         // never made that transition, so it never rang. Ring it now, with the
         // same audit coordinates the engine sends for an ordinary failure.
         app(FailureNotifier::class)->send($execution->refresh(), $message);
+
+        // A workflow whose runs keep dying leaves ghosts too: the reaped run
+        // counts towards its threshold like any other failure.
+        $workflow = $execution->workflow;
+
+        if ($workflow instanceof Workflow) {
+            app(FailureThreshold::class)->evaluate($workflow->refresh(), $execution->refresh());
+        }
     }
 }

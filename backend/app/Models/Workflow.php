@@ -20,6 +20,9 @@ class Workflow extends Model
         'max_concurrent',
         'failure_webhook_url',
         'failure_webhook_format',
+        'failure_threshold_count',
+        'failure_threshold_minutes',
+        'failure_threshold_alerted_at',
     ];
 
     protected function casts(): array
@@ -28,6 +31,9 @@ class Workflow extends Model
             'status' => 'string',
             'tags' => 'array',
             'max_concurrent' => 'integer',
+            'failure_threshold_count' => 'integer',
+            'failure_threshold_minutes' => 'integer',
+            'failure_threshold_alerted_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

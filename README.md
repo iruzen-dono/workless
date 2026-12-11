@@ -41,6 +41,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
 | Failure alerts | one webhook call per failed run — run, version, step, error; `generic` / Slack / Discord bodies, refused on private targets like any step | `FailureNotificationTest` |
+| Failure threshold | `failure_threshold_count` + `failure_threshold_minutes` per workflow: when the run that crosses N failures in the window is recorded, one `workflow.failure_threshold` goes out on the same webhook, then silence until the window slides (one alert per window) | `FailureThresholdTest` |
 | Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), and each page asserts a number it computed against the API's own; logout and the 401 redirect are still hand checks |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 

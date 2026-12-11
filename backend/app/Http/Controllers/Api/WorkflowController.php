@@ -51,6 +51,8 @@ class WorkflowController extends Controller
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
             'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
+            'failure_threshold_count' => ['nullable', 'integer', 'min:2', 'max:100'],
+            'failure_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
         ]);
 
         if ($validator->fails()) {
@@ -110,6 +112,8 @@ class WorkflowController extends Controller
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
             'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
+            'failure_threshold_count' => ['nullable', 'integer', 'min:2', 'max:100'],
+            'failure_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
@@ -129,6 +133,7 @@ class WorkflowController extends Controller
         $workflow->update($request->only([
             'name', 'description', 'status', 'tags', 'max_concurrent',
             'failure_webhook_url', 'failure_webhook_format',
+            'failure_threshold_count', 'failure_threshold_minutes',
         ]));
 
         $fresh = $workflow->fresh();

@@ -265,6 +265,14 @@ d'étape de 540 s) ou `pending` depuis `WORKLESS_REAP_PENDING_MINUTES` (défaut 
 un message explicite, une ligne `warn` dans le log du run, et l'appel du webhook d'échec. Planifié
 toutes les 5 minutes ; `--dry-run` liste sans écrire.
 
+Alerte sur seuil : une exécution qui échoue seule est un bug ; la même toutes les vingt minutes est
+un workflow que personne n'a réparé. Un workflow peut porter une règle de débit —
+`failure_threshold_count` (≥ 2) et `failure_threshold_minutes` (1–1440, défaut 60) — évaluée **sur
+le run qui franchit le seuil** (pas de balayage à ordonnancer) : le webhook déjà configuré reçoit
+alors un événement `workflow.failure_threshold` avec la fenêtre, le compte et les coordonnées du
+dernier run, puis se taît jusqu'à ce que la fenêtre glisse (`failure_threshold_alerted_at`, un
+alerte par fenêtre). Champs `null` = règle désactivée ; l'alerte par run reste inchangée.
+
 Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
 connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie

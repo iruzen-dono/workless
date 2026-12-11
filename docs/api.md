@@ -157,6 +157,24 @@ curl -s -X PUT localhost:8000/api/workflows/12 \
 The call is fire-and-forget: an unreachable endpoint writes a `warn` line in the run's own
 log and cannot change the run's outcome.
 
+**When the workflow keeps failing, say so.** One `execution.failed` per run is a bug; the
+same one every twenty minutes is a workflow nobody has fixed. A workflow can carry a rate
+rule — and the alert then fires once per window, on the run that crosses it:
+
+```bash
+# "tell me when this workflow fails 4 times within 60 minutes"
+curl -s -X PUT localhost:8000/api/workflows/12 \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"failure_threshold_count":4,"failure_threshold_minutes":60}'
+# 422 if count < 2 (that is just the per-run alert) or minutes outside 1..1440
+# null on either field disables the rule; it reuses failure_webhook_url/_format
+```
+
+The generic body is `{"event":"workflow.failure_threshold","workflow":{…},"window":{"minutes":60,"failures":4,"threshold":4},"last_execution":{…},"url":"…"}`;
+Slack and Discord get one line: `Workflow "…" failed 4 times in 60 minutes (threshold: 4). Last: run #… — …`.
+The cooldown is the window itself: after an alert, no new one until `failure_threshold_alerted_at`
+falls out of it.
+
 ### Numbers
 
 ```bash

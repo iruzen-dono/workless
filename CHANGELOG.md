@@ -19,6 +19,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `warn` line in the run's own log, and the workflow's failure webhook. `--dry-run` lists without
   writing.
 
+- **A workflow that keeps failing says so once, not forty times.** One webhook per failed run is a
+  bug to debug; the same one every twenty minutes is a workflow nobody fixed, and the useful signal
+  is the rate. `failure_threshold_count` (≥ 2) + `failure_threshold_minutes` (default 60) on the
+  workflow arm a second event on the same channel, `workflow.failure_threshold`, with the window, the
+  count and the last run's coordinates — evaluated on the run that crosses it, so there is no sweep
+  to schedule. One alert per window (`failure_threshold_alerted_at`): forty failures do not send
+  forty messages. `null` leaves the per-run alert exactly as it was, and a reaped ghost counts like
+  any other failure.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added
