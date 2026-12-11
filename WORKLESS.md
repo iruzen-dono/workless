@@ -453,7 +453,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
 - [x] Docker Compose production (mêmes services, images buildées en CI)
-- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; alerte d'échec par run (webhook, v0.11.0), pas encore d'alerte sur seuil (taux d'échec, latence)
+- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; alerte d'échec par run (webhook, v0.11.0), **alerte sur seuil par workflow** (`failure_threshold_count/minutes` → `workflow.failure_threshold`, une par fenêtre), schedule muet compté (`workless:schedule-health` → `schedule.missed`), heartbeat scheduler dans les métriques (`workless_heartbeat_timestamp`) et run fantôme reapé (`workless:reap`) ; restent les alertes de latence
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape), reliée au diff des deux définitions épinglées, **avec les payloads d'entrée/sortie quand ils diffèrent**
 - [x] Alerte d'échec par workflow : un webhook appelé une fois par run `failed` (run, version, étape, erreur), corps `generic` / Slack / Discord, même garde de cible qu'une étape
@@ -471,10 +471,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-10 (mesuré, pas estimé) :** 481 tests / 1 996 assertions
+**État au 2026-12-11 (mesuré, pas estimé) :** 524 tests / 2 166 assertions
 (tous passés sur PostgreSQL en CI), **71 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **49 tests vitest** côté frontend (16 fichiers, dans la CI),
-24 tests Playwright sur 11 specs, CI à 7 checks
+`/api/steps/types`, 8 templates, **49 migrations**, 11 commandes `workless:*`, **49 tests vitest**
+côté frontend (16 fichiers, dans la CI), 25 tests Playwright sur 11 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.
