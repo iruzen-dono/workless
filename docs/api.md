@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 71 routes
+cd backend && php artisan route:list --path=api      # 72 routes
 ```
 
 ## A real session
@@ -329,6 +329,11 @@ curl -s localhost:8123/api/workflows -H "Authorization: Bearer ***"
   bucket, so one noisy client cannot spend another's budget
 - `GET /api/keys` lists `name`, `last_used_at`, `created_at`, `rate_limit` and the
   effective `quota`, never the secret
+- `POST /api/keys/{id}/rotate` replaces a key **in one transaction**: the new key carries the same
+  name, ceiling and expiry, the plaintext is returned once, and the old key stops working in the
+  same breath — no window where the caller has no key at all, and never two live secrets
+  (`201`, body `{data:{…,"key":"wk_…","rotated_from":<old id>}}`). Rotating an expired key answers
+  `422`: the caller decides, they do not inherit a dead contract
 - `DELETE /api/keys/{id}` revokes it
 - a key is scoped to its workspace: another workspace's workflow answers 404
 - a key cannot mint or revoke keys — that stays an admin session action
@@ -379,6 +384,7 @@ method and path.
 | GET | `/api/metrics` |
 | GET | `/api/keys` |
 | POST | `/api/keys` |
+| POST | `/api/keys/{key}/rotate` |
 | DELETE | `/api/keys/{key}` |
 | GET | `/api/queue/failed` |
 | DELETE | `/api/queue/failed/{id}` |

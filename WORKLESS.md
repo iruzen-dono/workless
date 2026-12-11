@@ -163,7 +163,7 @@ Analytics       GET /analytics/summary?days=N
 Approbations    GET /approvals · GET /approvals/pending · POST /approvals/{id}/respond (admin)
 Assistant       GET /assistant/messages · POST /assistant/messages (6/min) · DELETE
 Intégrations    GET /integrations · POST /integrations/{type}/connect
-Clés d'API      GET|POST /keys · DELETE /keys/{id}
+Clés d'API      GET|POST /keys · POST /keys/{id}/rotate · DELETE /keys/{id}
 Schedules       apiResource /schedules · POST …/pause · POST …/resume
 Queue           GET /queue/stats · GET /queue/failed · POST retry · DELETE
 Audit           GET /audit/{execution}?expires=…&signature=…&s=…   (public, signé, révocable)
@@ -472,7 +472,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
 **État au 2026-12-11 (mesuré, pas estimé) :** 524 tests / 2 166 assertions
-(tous passés sur PostgreSQL en CI), **71 routes `/api`**, 22 types de steps servis par
+(tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
 `/api/steps/types`, 8 templates, **49 migrations**, 11 commandes `workless:*`, **49 tests vitest**
 côté frontend (16 fichiers, dans la CI), 25 tests Playwright sur 11 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de

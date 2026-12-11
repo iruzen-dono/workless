@@ -551,4 +551,11 @@ export const apiKeysApi = {
 
   revoke: (id: number) =>
     request<{ message: string }>(`/keys/${id}`, { method: 'DELETE' }),
+
+  /** Same name, ceiling and expiry; the old key stops working in the same breath. */
+  rotate: (id: number) =>
+    request<{ message: string; data: ApiKeyRow & { key: string; rotated_from: number } }>(
+      `/keys/${id}/rotate`,
+      { method: 'POST' },
+    ),
 };
