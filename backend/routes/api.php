@@ -50,6 +50,7 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // API keys. Admin-only: a key must not mint or revoke keys.
     Route::get('/keys', [ApiKeyController::class, 'index'])->middleware('role:admin');
     Route::post('/keys', [ApiKeyController::class, 'store'])->middleware('role:admin');
+    Route::post('/keys/{key}/rotate', [ApiKeyController::class, 'rotate'])->middleware('role:admin');
     Route::delete('/keys/{key}', [ApiKeyController::class, 'destroy'])->middleware('role:admin');
 
     // Workflows. Deleting one is admin-only; everything else is member-visible.

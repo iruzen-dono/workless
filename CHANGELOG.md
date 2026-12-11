@@ -7,7 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **A key is rotated, not revoked-then-recreated.** `POST /api/keys/{id}/rotate` mints a new key
+  with the same name, ceiling and expiry and deletes the old one **in the same transaction**, so
+  there is no window where an external caller has no key at all — the reason people keep a
+  compromised key alive. The plaintext comes back once, `rotated_from` names the old id, and an
+  expired key answers `422`: the caller decides, they do not inherit a dead contract. The keys page
+  carries a « Faire tourner » action next to « Révoquer ».
 
 ## [0.12.0] - 2026-12-11
 

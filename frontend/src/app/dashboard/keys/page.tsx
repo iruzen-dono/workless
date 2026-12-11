@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
@@ -59,6 +59,17 @@ export default function ApiKeysPage() {
       setRateLimit("");
       queryClient.invalidateQueries({ queryKey: ["api-keys"] });
       toast.success("Clé créée — copiez-la maintenant, elle ne sera plus affichée.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const rotate = useMutation({
+    mutationFn: (id: number) => apiKeysApi.rotate(id),
+    onSuccess: (res) => {
+      // The new plaintext exists once: show it in the same box as a creation.
+      setPlaintext(res.data.key);
+      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+      toast.success("Clé remplacée — l'ancienne ne fonctionne plus. Copiez la nouvelle.");
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -227,19 +238,38 @@ export default function ApiKeysPage() {
                     <td className="px-4 py-3 text-xs text-muted">{fmtDate(key.created_at)}</td>
                     <td className="px-4 py-3 text-right">
                       {isAdmin && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-xs text-brick hover:text-brick"
-                          disabled={revoke.isPending}
-                          onClick={() => {
-                            if (confirm(`Révoquer la clé « ${key.name} » ? Elle cesse de fonctionner immédiatement.`)) {
-                              revoke.mutate(key.id);
-                            }
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Révoquer
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs"
+                            disabled={rotate.isPending}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `Faire tourner la clé « ${key.name} » ? Une nouvelle clé prend sa place (même plafond, même expiration) et l'ancienne cesse de fonctionner.`,
+                                )
+                              ) {
+                                rotate.mutate(key.id);
+                              }
+                            }}
+                          >
+                            <RefreshCw className="h-3.5 w-3.5 mr-1" /> Faire tourner
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs text-brick hover:text-brick"
+                            disabled={revoke.isPending}
+                            onClick={() => {
+                              if (confirm(`Révoquer la clé « ${key.name} » ? Elle cesse de fonctionner immédiatement.`)) {
+                                revoke.mutate(key.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1" /> Révoquer
+                          </Button>
+                        </div>
                       )}
                     </td>
                   </tr>

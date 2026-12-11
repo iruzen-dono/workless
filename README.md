@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 71 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 72 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -217,7 +217,7 @@ healthy with `/up` answering 200.
 | **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations, touch the queue **and answer an approval gate**; `member` reads, runs and proposes. Enforced by `role:admin` on those routes — a gate that any member could release would only guard against automation, not against a colleague |
 | **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP; authenticated API 120/min per user, **and each API key carries its own ceiling** (`rate_limit` at creation, 1–10 000/min, charged to `api-key:{id}`, default `WORKLESS_RATE_API`), work-creating writes (execute/retry/replay/import) 60/min per user, assistant messages 6/min per user (`WORKLESS_ASSISTANT_RATE_LIMIT`) — one message is a whole agent run, not an insert |
-| **API keys** | One key per external caller, admin-only to mint: the plaintext is returned **once**, the database keeps only its SHA-256, and revoking is a hard delete. Each key has its own requests-per-minute ceiling, shown next to the effective number in the system section |
+| **API keys** | One key per external caller, admin-only to mint: the plaintext is returned **once**, the database keeps only its SHA-256, and revoking is a hard delete. Each key has its own requests-per-minute ceiling, shown next to the effective number in the system section. `POST /keys/{id}/rotate` replaces it in place — same name, ceiling and expiry, old key dead in the same transaction |
 | **Multi-tenant** | Workspaces and teams; every path a workflow can reach is scoped — `sub_workflow` by workspace, `database_query` by dataset, a shared audit link by run |
 | **Integrations that are used** | A credential stored once per workspace (`POST /integrations/{type}/connect`, encrypted with `APP_KEY`) is read by the step: Slack and Discord webhooks, Telegram bot token, an `smtp` server for email, an `openai`/`anthropic` key for AI steps, or any named credential for HTTP (`"integration": "github"` → `Authorization: Bearer`). Whatever the step sets itself wins |
 
