@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\Sanctum;
@@ -80,7 +81,7 @@ class ApiKeyRotationTest extends TestCase
         $this->assertSame(300, $data['quota'], 'the ceiling is the effective one');
         $this->assertSame(
             $old->expires_at?->toDateTimeString(),
-            \Carbon\Carbon::parse($data['expires_at'])->toDateTimeString()
+            Carbon::parse($data['expires_at'])->toDateTimeString()
         );
         $this->assertStringStartsWith(ApiKey::TOKEN_PREFIX, $data['key']);
 
