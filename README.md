@@ -41,6 +41,8 @@ Everything below is covered by the test suite, not by a mock-up.
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
 | Failure alerts | one webhook call per failed run — run, version, step, error; `generic` / Slack / Discord bodies, refused on private targets like any step | `FailureNotificationTest` |
+| Failure threshold | `failure_threshold_count` + `failure_threshold_minutes` per workflow: when the run that crosses N failures in the window is recorded, one `workflow.failure_threshold` goes out on the same webhook, then silence until the window slides (one alert per window) | `FailureThresholdTest` |
+| Schedule health | `workless:schedule-health` counts the occurrences an active schedule owed since its last run (cron + timezone, 2 min grace), records `missed_since`/`missed_count` and can ring the workflow webhook — a schedule that stopped is otherwise indistinguishable from a schedule that works | `ScheduleHealthTest` |
 | Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), and each page asserts a number it computed against the API's own; logout and the 401 redirect are still hand checks |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 
@@ -207,6 +209,7 @@ healthy with `/up` answering 200.
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
 | **Concurrency cap** | `max_concurrent` per workflow: an excess run re-dispatches itself 15 s later — a **new** job with its own counter, not a `release()` that spends the retry budget — and after 1 h without a slot it is marked `failed` with a message that names the limit |
+| **Ghost runs** | `workless:reap`, scheduled every 5 min, fails an execution whose worker disappeared: `running` without a heartbeat for `WORKLESS_REAP_MINUTES` (30, above the 540 s step budget so a slow step is never killed) or `pending` for `WORKLESS_REAP_PENDING_MINUTES` (60). It rings the workflow's failure webhook and frees the slot, the version history and the analytics — none of which the ghost released on its own |
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS`, scheduled daily at 03:15 |
@@ -287,6 +290,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 |---|---|
 | [`docs/architecture.md`](./docs/architecture.md) | Engine internals: dispatch loop, states, revision, retry, error port |
 | [`docs/api.md`](./docs/api.md) | Verified API session, endpoint by endpoint |
+| [`docs/operations.md`](./docs/operations.md) | What to scrape, the four alerts and what each one means, the two commands that repair |
 | [`docs/steps.md`](./docs/steps.md) | Every step type: config keys, defaults, returns, failures, and how to add one |
 | [`docs/agent-integration.md`](./docs/agent-integration.md) | Calling an agent (Hermes first): transports, what the step guarantees, how to add a second agent |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
@@ -306,6 +310,8 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
 | `workless:demo [--fresh] [--email=] [--password=…]` | create (or rebuild) the demo workspace: three workflows, a week of runs, one failure and a pending approval |
 | `workless:purge-executions` | retention: finished runs older than `WORKLESS_RETENTION_DAYS`, and Assistant messages past theirs; scheduled daily at 03:15 |
+| `workless:reap [--minutes=] [--pending-minutes=] [--dry-run]` | fail an execution whose worker disappeared: `running` past `WORKLESS_REAP_MINUTES` (30) or `pending` past `WORKLESS_REAP_PENDING_MINUTES` (60); rings the failure webhook; scheduled every 5 min |
+| `workless:schedule-health [--notify] [--dry-run]` | report active schedules that stopped firing: count the occurrences the cron owed since the last run, store `missed_since` / `missed_count`, and with `--notify` ring the workflow webhook (one alert per 6 h); scheduled hourly at :05 |
 
 ```bash
 php artisan workless:validate ./workflow.json

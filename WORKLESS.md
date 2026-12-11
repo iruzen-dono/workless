@@ -256,6 +256,32 @@ Rétention : `workless:purge-executions` supprime les exécutions terminées plu
 `WORKLESS_RETENTION_DAYS` (défaut 30, `0` désactive), avec leurs logs et résultats de steps
 (cascade). Planifié chaque nuit à 03:15 ; `--dry-run` pour compter sans supprimer.
 
+Exécutions fantômes : rien d'autre ne repasse une exécution `running` en statut terminal, donc un
+worker tué en pleine étape laissait une ligne qui se prétendait vivante — elle occupait un slot
+`max_concurrent`, **empêchait de restaurer une version** (la route refuse tant qu'un
+`pending`/`running` existe), faussait l'analytique et n'alertait jamais. `workless:reap` fait la
+transition : `running` sans heartbeat depuis `WORKLESS_REAP_MINUTES` (défaut 30, au-dessus du budget
+d'étape de 540 s) ou `pending` depuis `WORKLESS_REAP_PENDING_MINUTES` (défaut 60) → `failed`, avec
+un message explicite, une ligne `warn` dans le log du run, et l'appel du webhook d'échec. Planifié
+toutes les 5 minutes ; `--dry-run` liste sans écrire.
+
+Alerte sur seuil : une exécution qui échoue seule est un bug ; la même toutes les vingt minutes est
+un workflow que personne n'a réparé. Un workflow peut porter une règle de débit —
+`failure_threshold_count` (≥ 2) et `failure_threshold_minutes` (1–1440, défaut 60) — évaluée **sur
+le run qui franchit le seuil** (pas de balayage à ordonnancer) : le webhook déjà configuré reçoit
+alors un événement `workflow.failure_threshold` avec la fenêtre, le compte et les coordonnées du
+dernier run, puis se taît jusqu'à ce que la fenêtre glisse (`failure_threshold_alerted_at`, un
+alerte par fenêtre). Champs `null` = règle désactivée ; l'alerte par run reste inchangée.
+
+Schedule muet : `schedule:check` déclenche ce qui est dû, mais ne dit rien de ce qui aurait dû
+l'être. `workless:schedule-health` (toutes les heures à :05) compte, pour chaque schedule actif,
+les occurrences que le cron devait livrer depuis `last_run_at` (timezone du schedule, grâce de
+2 minutes pour le tick en cours), les stocke dans `missed_since` / `missed_count`, écrit un
+`warn`, et avec `--notify` envoie `schedule.missed` sur le webhook du workflow — au plus une fois
+par 6 h. Quand le schedule refire, `CheckSchedules` remet ces champs à zéro. Limite assumée : si
+le planificateur lui-même est mort, cette commande ne tourne pas — la détection se fait alors au
+premier tick après redémarrage, et le heartbeat de `/api/metrics` couvre le cas « scheduler mort ».
+
 Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
 connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie

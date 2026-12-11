@@ -91,6 +91,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ghost executions
+    |--------------------------------------------------------------------------
+    |
+    | `workless:reap` turns an execution whose worker disappeared into a failed
+    | one. The running cutoff has to stay above the longest a step may hold the
+    | row (`WORKLESS_STEP_BUDGET`, 540 s); below it, a slow step would be killed
+    | while it is still working. The pending cutoff is how long a queued run may
+    | wait for a worker before its job is considered lost.
+    |
+    */
+    'reap_minutes' => (int) env('WORKLESS_REAP_MINUTES', 30),
+    'reap_pending_minutes' => (int) env('WORKLESS_REAP_PENDING_MINUTES', 60),
+
+    /*
+    |--------------------------------------------------------------------------
     | The `code` step
     |--------------------------------------------------------------------------
     |

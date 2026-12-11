@@ -7,7 +7,42 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **A run whose worker died stops pretending to be alive.** Nothing moved a `running` row back to a
+  terminal status, so a worker killed mid-step (deploy, OOM, restart) left a ghost: it held one of
+  the workflow's `max_concurrent` slots until every later run failed with *"check for an execution
+  left running"*, it froze the version history (`POST …/versions/{v}/restore` refuses while any
+  `pending`/`running` exists), it counted as active in the analytics forever, and it never alerted,
+  because the failure webhook only fires on a transition to `failed`.
+  `workless:reap` (scheduled every 5 min) makes that transition: `running` without a heartbeat for
+  `WORKLESS_REAP_MINUTES` (30 — above the 540 s step budget, so a slow step is never killed) or
+  `pending` past `WORKLESS_REAP_PENDING_MINUTES` (60) becomes `failed`, with an explicit message, a
+  `warn` line in the run's own log, and the workflow's failure webhook. `--dry-run` lists without
+  writing.
+
+- **A workflow that keeps failing says so once, not forty times.** One webhook per failed run is a
+  bug to debug; the same one every twenty minutes is a workflow nobody fixed, and the useful signal
+  is the rate. `failure_threshold_count` (≥ 2) + `failure_threshold_minutes` (default 60) on the
+  workflow arm a second event on the same channel, `workflow.failure_threshold`, with the window, the
+  count and the last run's coordinates — evaluated on the run that crosses it, so there is no sweep
+  to schedule. One alert per window (`failure_threshold_alerted_at`): forty failures do not send
+  forty messages. `null` leaves the per-run alert exactly as it was, and a reaped ghost counts like
+  any other failure.
+
+- **A schedule that stopped firing stops hiding.** `schedule:check` dispatches what is due; nothing
+  said what was due and never happened, and a dead schedule looks exactly like a working one.
+  `workless:schedule-health` (hourly at :05) counts, per active schedule, the occurrences the cron
+  owed since `last_run_at` — schedule timezone, 2-minute grace for the current tick — stores
+  `missed_since` / `missed_count`, logs a `warn`, and with `--notify` sends `schedule.missed` on the
+  workflow's webhook, at most once per six hours. Firing again clears the measurement. Limit stated
+  in the docs: if the scheduler itself is dead, the command does not run either; that gap is the
+  heartbeat's job.
+
+- **A dead scheduler is visible from outside.** No process can report its own death, so
+  `workless:heartbeat` (every minute) writes the time of the last tick into the cache and
+  `GET /api/metrics` exposes it as `workless_heartbeat_timestamp`; the alert
+  `time() - workless_heartbeat_timestamp > 300` lives in the scraper. Needs a cache store shared
+  with the scheduler (Redis in the shipped stack). `docs/operations.md` documents that gauge and
+  the four alerts worth arming — scheduler dead, queue backing up, jobs failing, nothing running.
 
 ## [0.11.0] - 2026-12-10
 

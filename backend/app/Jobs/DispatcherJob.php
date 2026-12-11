@@ -8,8 +8,10 @@ use App\Models\ExecutionLog;
 use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
+use App\Models\Workflow;
 use App\Services\Effects\EffectLedger;
 use App\Services\Notifications\FailureNotifier;
+use App\Services\Notifications\FailureThreshold;
 use App\Services\StepRunner\StepRunnerService;
 use App\Support\StepBudget;
 use Carbon\Carbon;
@@ -1046,6 +1048,15 @@ class DispatcherJob implements ShouldQueue
 
         if ($status === 'failed' && ! $alreadyFailed) {
             app(FailureNotifier::class)->send($this->execution->refresh(), $errorMessage);
+
+            // The per-run alert says "this run failed"; the threshold says "this
+            // workflow keeps failing". Both go out on the same channel, and the
+            // second is the one that gets somebody to act.
+            $workflow = $this->execution->workflow;
+
+            if ($workflow instanceof Workflow) {
+                app(FailureThreshold::class)->evaluate($workflow->refresh(), $this->execution->refresh());
+            }
         }
     }
 }

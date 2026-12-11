@@ -157,6 +157,45 @@ curl -s -X PUT localhost:8000/api/workflows/12 \
 The call is fire-and-forget: an unreachable endpoint writes a `warn` line in the run's own
 log and cannot change the run's outcome.
 
+**When the workflow keeps failing, say so.** One `execution.failed` per run is a bug; the
+same one every twenty minutes is a workflow nobody has fixed. A workflow can carry a rate
+rule — and the alert then fires once per window, on the run that crosses it:
+
+```bash
+# "tell me when this workflow fails 4 times within 60 minutes"
+curl -s -X PUT localhost:8000/api/workflows/12 \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"failure_threshold_count":4,"failure_threshold_minutes":60}'
+# 422 if count < 2 (that is just the per-run alert) or minutes outside 1..1440
+# null on either field disables the rule; it reuses failure_webhook_url/_format
+```
+
+The generic body is `{"event":"workflow.failure_threshold","workflow":{…},"window":{"minutes":60,"failures":4,"threshold":4},"last_execution":{…},"url":"…"}`;
+Slack and Discord get one line: `Workflow "…" failed 4 times in 60 minutes (threshold: 4). Last: run #… — …`.
+The cooldown is the window itself: after an alert, no new one until `failure_threshold_alerted_at`
+falls out of it.
+
+**A schedule that stopped is silent.** `schedule:check` fires what is due and says nothing about
+what was due and never happened — and a dead schedule looks exactly like a working one. Ask the
+engine:
+
+```bash
+php artisan workless:schedule-health            # count, store, warn
+php artisan workless:schedule-health --notify   # also ring the workflow webhook
+php artisan workless:schedule-health --dry-run  # report only
+```
+
+For every active schedule it counts the occurrences the cron owed since `last_run_at` (schedule
+timezone, 2-minute grace for the current tick), stores `missed_since` and `missed_count`, and logs
+a warning. With `--notify`, the workflow webhook receives
+`{"event":"schedule.missed","workflow":{…},"schedule":{"cron_expression":…,"last_run_at":…},"missed":{"occurrences":3,"since":…},"url":"…"}`
+at most once per six hours. `CheckSchedules` clears the measurement when the schedule fires again.
+Scheduled hourly at :05.
+
+Honest limit: if the scheduler process itself is dead, this command does not run either. It catches
+an individual schedule that stopped while the scheduler runs, and the whole gap on the first tick
+after a restart.
+
 ### Numbers
 
 ```bash
