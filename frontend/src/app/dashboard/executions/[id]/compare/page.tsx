@@ -7,7 +7,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { executionsApi } from "@/lib/api";
-import type { ComparisonPayload, ComparisonStep, ComparisonSummary } from "@/types";
+import type {
+  ComparisonFieldChange,
+  ComparisonPayload,
+  ComparisonPayloadPair,
+  ComparisonStep,
+  ComparisonSummary,
+} from "@/types";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "text-muted",
@@ -69,6 +75,51 @@ function Payload({ side, payload }: { side: ComparisonSummary; payload: Comparis
       <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all border border-rule bg-ink/60 p-2 font-mono text-[11px] leading-relaxed text-paper">
         {payload.json ?? "—"}
       </pre>
+    </div>
+  );
+}
+
+/**
+ * What moved, one line per leaf.
+ *
+ * Two 40-key objects side by side are two blobs to eyeball; the question at 2am
+ * is "which field changed". The engine flattens both payloads and sends the
+ * leaves that differ, each value already reduced to one readable scalar.
+ */
+function FieldChanges({ changes }: { changes: ComparisonPayloadPair["changes"] }) {
+  if (!changes || changes.items.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mt-2 border border-rule">
+      <div className="flex items-baseline justify-between border-b border-rule bg-surface px-2 py-1 text-xs uppercase tracking-wide text-faint">
+        <span>Champs qui diffèrent</span>
+        {changes.truncated && <span className="text-ochre">liste tronquée</span>}
+      </div>
+      <table className="w-full text-left">
+        <tbody>
+          {changes.items.map((change: ComparisonFieldChange) => (
+            <tr key={change.path} className="border-b border-rule align-top last:border-0">
+              <td className="w-4 px-2 py-1 text-center font-mono text-[11px] text-ochre">
+                {change.kind === "added" ? "+" : change.kind === "removed" ? "−" : "~"}
+              </td>
+              <td
+                className="max-w-[16rem] truncate px-2 py-1 font-mono text-[11px] text-muted"
+                title={change.path}
+              >
+                {change.path}
+              </td>
+              <td className="px-2 py-1 font-mono text-[11px] text-brick">
+                {change.left ?? <span className="text-faint">absent</span>}
+              </td>
+              <td className="px-2 py-1 font-mono text-[11px] text-paper">
+                {change.right ?? <span className="text-faint">absent</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -136,6 +187,7 @@ function StepRow({
                   <Payload side={left} payload={step.input.left} />
                   <Payload side={right} payload={step.input.right} />
                 </div>
+                <FieldChanges changes={step.input.changes} />
               </div>
             )}
             {step.output !== null && (
@@ -145,6 +197,7 @@ function StepRow({
                   <Payload side={left} payload={step.output.left} />
                   <Payload side={right} payload={step.output.right} />
                 </div>
+                <FieldChanges changes={step.output.changes} />
               </div>
             )}
           </div>

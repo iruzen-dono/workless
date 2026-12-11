@@ -7,6 +7,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **The comparison says which field moved, not just that one did.** Two 40-key objects side by side
+  are two blobs to eyeball at 2am; `input`/`output` now carry a `changes` block next to the two
+  payloads: the engine walks both documents together, descends maps into `key` and lists into
+  `[i]`, prunes equal subtrees, and reports each leaf that moved as
+  `{path, kind: changed|added|removed, left, right}` with both values reduced to one scalar capped
+  at 120 characters. 50 lines max, `truncated: true` past that. The compare page renders it as a
+  small table under the two panes.
 - **A run whose worker died stops pretending to be alive.** Nothing moved a `running` row back to a
   terminal status, so a worker killed mid-step (deploy, OOM, restart) left a ghost: it held one of
   the workflow's `max_concurrent` slots until every later run failed with *"check for an execution

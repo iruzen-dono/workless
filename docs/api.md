@@ -267,12 +267,21 @@ curl -s "localhost:8000/api/executions/1/compare?with=2" \
 #                               "left_status":"failed","right_status":"completed"},
 #           "steps":[{"step_id":11,...,"same_input":false,"same_output":false,
 #                     "input":{"left":{"json":"{\"amount\":12}","truncated":false},
-#                              "right":{"json":"{\"amount\":13}","truncated":false}},
+#                              "right":{"json":"{\"amount\":13}","truncated":false},
+#                              "changes":{"truncated":false,"items":[
+#                                 {"path":"amount","kind":"changed","left":"12","right":"13"}]}},
 #                     "output":{...}}, ...]}}
 # 422 {"message":"Both executions must belong to the same workflow."}
 
 # the payloads are sent only when they differ (same_* already says when they do
 # not) and capped at 4 KB per side, with "truncated": true past the cap
+
+# `changes` is the same difference, field by field: both payloads are walked
+# together, maps descend into `key`, lists into `[i]`, and every leaf that
+# moved is one line — `path`, `kind` (changed|added|removed), and both values
+# already reduced to one scalar capped at 120 characters. Equal subtrees are
+# pruned, so a 40-key object with one field changed yields one line. The list
+# stops at 50 entries and says "truncated": true.
 
 # the audit pack: definition + inputs + step results + logs, as a file
 curl -sJ localhost:8000/api/executions/1/audit -H "Authorization: Bearer $TOKEN"
