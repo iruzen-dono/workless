@@ -14,6 +14,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   expired key answers `422`: the caller decides, they do not inherit a dead contract. The keys page
   carries a « Faire tourner » action next to « Révoquer ».
 
+- **A signed webhook is driven end to end, by a spec that signs with its own crypto.** The only
+  entry point with no client in front of it was covered at the PHPUnit level only, where a fake
+  request cannot catch a signature computed over the wrong bytes. The new Playwright spec registers
+  a workspace, creates a workflow and a webhook, arms the secret, and POSTs the raw body with an
+  `X-Workless-Signature` built by Node's `createHmac` — asserting `401` unsigned, `200` signed, the
+  run's `input_data` carrying the payload, and the same `Idempotency-Key` replaying the same
+  execution instead of creating a second run. 12 specs / 26 tests.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added

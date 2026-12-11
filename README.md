@@ -68,7 +68,7 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **25 browser tests across 11 specs, not a suite.** Playwright drives the login and
+- **26 browser tests across 12 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).
