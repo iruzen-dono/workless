@@ -178,9 +178,23 @@ export interface ComparisonPayload {
   truncated: boolean;
 }
 
+export interface ComparisonFieldChange {
+  /** `user.name`, `items[0].id` — the leaf that moved, not its parent. */
+  path: string;
+  kind: "changed" | "added" | "removed";
+  /** Both already rendered as one capped scalar by the engine; null = absent. */
+  left: string | null;
+  right: string | null;
+}
+
 export interface ComparisonPayloadPair {
   left: ComparisonPayload;
   right: ComparisonPayload;
+  /** Present with the payload: what moved, field by field. */
+  changes?: {
+    items: ComparisonFieldChange[];
+    truncated: boolean;
+  };
 }
 
 export interface ComparisonStep {

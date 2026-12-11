@@ -552,7 +552,106 @@ class ExecutionController extends Controller
         return [
             'left' => $this->renderPayload($left, $cap),
             'right' => $this->renderPayload($right, $cap),
+            'changes' => $this->fieldDiff($left, $right),
         ];
+    }
+
+    /**
+     * The fields that moved, one line each.
+     *
+     * Two 40-key objects side by side are unreadable at 2am: the question is
+     * "what changed", and the answer is a list of paths, not two blobs to eyeball.
+     * Both payloads are flattened (dotted keys, `[i]` for list entries), matched
+     * by path, and every value is reduced to one capped scalar — a nested object
+     * that changed type shows as its JSON, not as a silent `changed`.
+     *
+     * @return array{items: list<array{path: string, kind: string, left: string|null, right: string|null}>, truncated: bool}
+     */
+    private function fieldDiff(mixed $left, mixed $right, int $limit = 50, int $valueCap = 120): array
+    {
+        $items = [];
+        $this->diffNodes($left, $right, '', $items, $valueCap);
+
+        return [
+            'items' => array_slice($items, 0, $limit),
+            'truncated' => count($items) > $limit,
+        ];
+    }
+
+    /**
+     * Walk both payloads together and report the leaves that moved.
+     *
+     * Two arrays of the same kind are descended (a map into `.key`, a list into
+     * `[i]`); anything else — a scalar, or a container that changed shape — is
+     * one change at its own path, with both values reduced to one capped scalar.
+     * Equal subtrees are pruned, so a 40-key object with one field changed
+     * reports one line.
+     *
+     * @param  list<array{path: string, kind: string, left: string|null, right: string|null}>  $items
+     */
+    private function diffNodes(mixed $left, mixed $right, string $path, array &$items, int $cap): void
+    {
+        if ($this->canonical($left) === $this->canonical($right)) {
+            return;
+        }
+
+        $bothArrays = is_array($left) && is_array($right);
+        $sameShape = $bothArrays && array_is_list($left) === array_is_list($right);
+
+        if ($sameShape) {
+            $isList = array_is_list($left);
+            $keys = array_unique(array_merge(array_keys($left), array_keys($right)));
+            sort($keys);
+
+            foreach ($keys as $key) {
+                $childPath = $isList
+                    ? $path.'['.$key.']'
+                    : ($path === '' ? (string) $key : $path.'.'.$key);
+
+                $hasLeft = array_key_exists($key, $left);
+                $hasRight = array_key_exists($key, $right);
+
+                if ($hasLeft && $hasRight) {
+                    $this->diffNodes($left[$key], $right[$key], $childPath, $items, $cap);
+                } elseif ($hasLeft) {
+                    $items[] = [
+                        'path' => $childPath,
+                        'kind' => 'removed',
+                        'left' => $this->scalar($left[$key], $cap),
+                        'right' => null,
+                    ];
+                } else {
+                    $items[] = [
+                        'path' => $childPath,
+                        'kind' => 'added',
+                        'left' => null,
+                        'right' => $this->scalar($right[$key], $cap),
+                    ];
+                }
+            }
+
+            return;
+        }
+
+        $items[] = [
+            'path' => $path === '' ? '(valeur)' : $path,
+            'kind' => 'changed',
+            'left' => $this->scalar($left, $cap),
+            'right' => $this->scalar($right, $cap),
+        ];
+    }
+
+    private function scalar(mixed $value, int $cap): string
+    {
+        $text = match (true) {
+            $value === null => 'null',
+            $value === true => 'true',
+            $value === false => 'false',
+            is_scalar($value) => (string) $value,
+            default => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '',
+        };
+
+        return strlen($text) <= $cap ? $text : substr($text, 0, $cap).'…';
     }
 
     /**
