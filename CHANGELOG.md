@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.12.0] - 2026-12-11
+
+### Added
 - **The comparison says which field moved, not just that one did.** Two 40-key objects side by side
   are two blobs to eyeball at 2am; `input`/`output` now carry a `changes` block next to the two
   payloads: the engine walks both documents together, descends maps into `key` and lists into
