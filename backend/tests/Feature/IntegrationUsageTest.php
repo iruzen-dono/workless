@@ -154,6 +154,12 @@ class IntegrationUsageTest extends TestCase
 
     public function test_an_http_step_can_name_an_integration_and_gets_its_bearer_token(): void
     {
+        // The target guard resolves the host before any request; on a runner
+        // whose DNS hiccups, this test would fail for a reason it is not
+        // about. The question here is the bearer token, so the address check
+        // is opted out the same way the SMTP test does.
+        config(['workless.http.allow_private' => true]);
+
         Http::fake(['api.github.com/*' => Http::response(['login' => 'iruzen-dono'], 200)]);
         $this->connect($this->workspace, 'github', ['token' => 'ghp_workspace_token']);
 
