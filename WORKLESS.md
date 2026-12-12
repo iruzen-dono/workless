@@ -271,7 +271,9 @@ un workflow que personne n'a réparé. Un workflow peut porter une règle de dé
 le run qui franchit le seuil** (pas de balayage à ordonnancer) : le webhook déjà configuré reçoit
 alors un événement `workflow.failure_threshold` avec la fenêtre, le compte et les coordonnées du
 dernier run, puis se taît jusqu'à ce que la fenêtre glisse (`failure_threshold_alerted_at`, un
-alerte par fenêtre). Champs `null` = règle désactivée ; l'alerte par run reste inchangée.
+alerte par fenêtre). Champs `null` = règle désactivée ; l'alerte par run reste inchangée. Dans
+l'interface, les deux nombres vivent dans le popover **Alertes** du builder — désactivés tant
+qu'aucune URL n'est armée, et le bouton affiche le seuil (`Alertes 4/45m`) quand il est posé.
 
 Schedule muet : `schedule:check` déclenche ce qui est dû, mais ne dit rien de ce qui aurait dû
 l'être. `workless:schedule-health` (toutes les heures à :05) compte, pour chaque schedule actif,

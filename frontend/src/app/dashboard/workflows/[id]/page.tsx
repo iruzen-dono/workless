@@ -292,6 +292,8 @@ export default function WorkflowBuilderPage() {
         max_concurrent: wf.max_concurrent ?? null,
         failure_webhook_url: wf.failure_webhook_url ?? null,
         failure_webhook_format: wf.failure_webhook_format ?? "generic",
+        failure_threshold_count: wf.failure_threshold_count ?? null,
+        failure_threshold_minutes: wf.failure_threshold_minutes ?? null,
       });
     }
   }, [workflowData]);
@@ -1034,6 +1036,8 @@ export default function WorkflowBuilderPage() {
               workflowId={workflowId}
               url={workflowMeta?.failure_webhook_url}
               format={workflowMeta?.failure_webhook_format}
+              thresholdCount={workflowMeta?.failure_threshold_count}
+              thresholdMinutes={workflowMeta?.failure_threshold_minutes}
               onSaved={(saved) => {
                 // The alert save bumps the workflow's revision too: hand it
                 // back or the next graph save answers 409.
@@ -1041,6 +1045,8 @@ export default function WorkflowBuilderPage() {
                 useWorkflowStore.getState().setWorkflowMeta({
                   failure_webhook_url: saved.failure_webhook_url ?? null,
                   failure_webhook_format: saved.failure_webhook_format ?? "generic",
+                  failure_threshold_count: saved.failure_threshold_count ?? null,
+                  failure_threshold_minutes: saved.failure_threshold_minutes ?? null,
                 });
               }}
             />

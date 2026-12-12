@@ -21,6 +21,8 @@ export type WorkflowMeta = {
   max_concurrent?: number | null;
   failure_webhook_url?: string | null;
   failure_webhook_format?: 'generic' | 'slack' | 'discord';
+  failure_threshold_count?: number | null;
+  failure_threshold_minutes?: number | null;
 };
 
 type HistoryEntry = {

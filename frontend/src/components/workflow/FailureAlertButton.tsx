@@ -15,10 +15,14 @@ const FORMATS: { value: Format; label: string }[] = [
 ];
 
 /**
- * Where a failed run announces itself.
+ * Where a failed run announces itself, and how loud it gets.
  *
- * A popover instead of a settings page: one URL, one shape, and the button
- * itself says whether an alert is armed (filled bell + dot) or not. The
+ * Two events on one channel: every failed run, and — when a threshold is set —
+ * one `workflow.failure_threshold` when the workflow crosses it. The second is
+ * what turns forty identical alerts into a sentence; forty messages are a bug
+ * to debug, the rate is the signal.
+ *
+ * A popover instead of a settings page: one URL, one shape, two numbers. The
  * workflow stays the owner of its revision: the save hands the fresh `rev` back
  * to the page, so the next graph save does not answer 409.
  */
@@ -26,16 +30,24 @@ export function FailureAlertButton({
   workflowId,
   url,
   format,
+  thresholdCount,
+  thresholdMinutes,
   onSaved,
 }: {
   workflowId: number;
   url: string | null | undefined;
   format: Format | undefined;
+  thresholdCount: number | null | undefined;
+  thresholdMinutes: number | null | undefined;
   onSaved: (workflow: Workflow) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [draftUrl, setDraftUrl] = useState(url ?? "");
   const [draftFormat, setDraftFormat] = useState<Format>(format ?? "generic");
+  const [draftCount, setDraftCount] = useState(thresholdCount ? String(thresholdCount) : "");
+  const [draftMinutes, setDraftMinutes] = useState(
+    thresholdMinutes ? String(thresholdMinutes) : "",
+  );
   const [saving, setSaving] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -59,6 +71,7 @@ export function FailureAlertButton({
   }, [open]);
 
   const armed = Boolean(url);
+  const thresholdArmed = Boolean(thresholdCount);
 
   async function save() {
     const trimmed = draftUrl.trim();
@@ -69,19 +82,41 @@ export function FailureAlertButton({
       return;
     }
 
+    // The threshold rides on the same channel: without a URL there is nowhere
+    // for `workflow.failure_threshold` to land, so it is cleared with it.
+    const clearChannel = trimmed === "";
+    const count = clearChannel || draftCount === "" ? null : Number(draftCount);
+    const minutes = clearChannel ? null : draftMinutes === "" ? (count === null ? null : 60) : Number(draftMinutes);
+
+    if (count !== null && (!Number.isInteger(count) || count < 2 || count > 100)) {
+      toast.error("Le seuil demande un nombre entier entre 2 et 100 échecs");
+
+      return;
+    }
+
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)) {
+      toast.error("La fenêtre va de 1 à 1440 minutes");
+
+      return;
+    }
+
     setSaving(true);
 
     try {
       const result = await workflowsApi.update(workflowId, {
-        failure_webhook_url: trimmed === "" ? null : trimmed,
+        failure_webhook_url: clearChannel ? null : trimmed,
         failure_webhook_format: draftFormat,
+        failure_threshold_count: count,
+        failure_threshold_minutes: minutes,
       });
 
       onSaved(result.data);
       toast.success(
-        trimmed === ""
+        clearChannel
           ? "Alerte retirée : les échecs resteront dans l'historique."
-          : "Une alerte partira la prochaine fois qu'un run échoue.",
+          : count === null
+            ? "Une alerte partira la prochaine fois qu'un run échoue."
+            : `Une alerte par échec, plus un récapitulatif si ${count} échecs tombent en ${minutes} min.`,
       );
       setOpen(false);
     } catch (error) {
@@ -101,12 +136,20 @@ export function FailureAlertButton({
           if (!open) {
             setDraftUrl(url ?? "");
             setDraftFormat(format ?? "generic");
+            setDraftCount(thresholdCount ? String(thresholdCount) : "");
+            setDraftMinutes(thresholdMinutes ? String(thresholdMinutes) : "");
           }
           setOpen(!open);
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title={armed ? "Alerte d'échec configurée" : "Prévenir quelqu'un quand un run échoue"}
+        title={
+          armed
+            ? thresholdArmed
+              ? "Alerte d'échec et seuil configurés"
+              : "Alerte d'échec configurée"
+            : "Prévenir quelqu'un quand un run échoue"
+        }
         className={`inline-flex items-center gap-1 border px-2 py-0.5 text-xs transition-colors ${
           armed
             ? "border-ochre/60 text-ochre hover:bg-ochre/10"
@@ -115,6 +158,11 @@ export function FailureAlertButton({
       >
         {armed ? <BellRing className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
         Alertes
+        {thresholdArmed && (
+          <span className="font-mono text-[10px] text-ochre">
+            {thresholdCount}/{thresholdMinutes ?? 60}m
+          </span>
+        )}
       </button>
 
       {open && (
@@ -157,11 +205,44 @@ export function FailureAlertButton({
             ))}
           </select>
 
+          <p className="mt-3 block text-xs text-faint">Seuil (optionnel)</p>
+          <div className="mt-1 flex items-center gap-1.5">
+            <input
+              aria-label="Nombre d'échecs dans la fenêtre"
+              inputMode="numeric"
+              value={draftCount}
+              onChange={(event) => setDraftCount(event.target.value.replace(/[^\d]/g, ""))}
+              placeholder="—"
+              disabled={draftUrl.trim() === ""}
+              className="w-12 border border-rule-strong bg-ink px-1.5 py-1 text-center font-mono text-xs text-paper placeholder:text-faint focus:border-signal focus:outline-none disabled:opacity-40"
+            />
+            <span className="text-xs text-faint">échecs en</span>
+            <input
+              aria-label="Fenêtre en minutes"
+              inputMode="numeric"
+              value={draftMinutes}
+              onChange={(event) => setDraftMinutes(event.target.value.replace(/[^\d]/g, ""))}
+              placeholder="60"
+              disabled={draftUrl.trim() === ""}
+              className="w-14 border border-rule-strong bg-ink px-1.5 py-1 text-center font-mono text-xs text-paper placeholder:text-faint focus:border-signal focus:outline-none disabled:opacity-40"
+            />
+            <span className="text-xs text-faint">min</span>
+          </div>
+          <p className="mt-1 text-[11px] leading-snug text-faint">
+            {draftUrl.trim() === ""
+              ? "Arme d'abord une URL : le récapitulatif part sur le même canal."
+              : "Un second événement workflow.failure_threshold, au plus une fois par fenêtre — le taux, pas quarante messages."}
+          </p>
+
           <div className="mt-3 flex items-center justify-between gap-2">
             {armed ? (
               <button
                 type="button"
-                onClick={() => setDraftUrl("")}
+                onClick={() => {
+                  setDraftUrl("");
+                  setDraftCount("");
+                  setDraftMinutes("");
+                }}
                 className="text-xs text-faint underline-offset-2 hover:text-brick hover:underline"
               >
                 Retirer l&apos;alerte

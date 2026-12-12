@@ -27,6 +27,10 @@ export interface Workflow {
   /** Where a failed run announces itself; null means silence. */
   failure_webhook_url?: string | null;
   failure_webhook_format?: 'generic' | 'slack' | 'discord';
+  /** N failures inside the window → one `workflow.failure_threshold` event. */
+  failure_threshold_count?: number | null;
+  failure_threshold_minutes?: number | null;
+  failure_threshold_alerted_at?: string | null;
   created_at: string;
   updated_at: string;
   /** Content revision returned by GET /workflows/{id}; send it back on writes. */

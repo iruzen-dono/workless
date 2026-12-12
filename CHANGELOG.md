@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.13.0] - 2026-12-12
+
+### Added
 - **A key is rotated, not revoked-then-recreated.** `POST /api/keys/{id}/rotate` mints a new key
   with the same name, ceiling and expiry and deletes the old one **in the same transaction**, so
   there is no window where an external caller has no key at all — the reason people keep a
@@ -21,6 +26,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `X-Workless-Signature` built by Node's `createHmac` — asserting `401` unsigned, `200` signed, the
   run's `input_data` carrying the payload, and the same `Idempotency-Key` replaying the same
   execution instead of creating a second run. 12 specs / 26 tests.
+
+- **The failure threshold is armable, not just available.** `failure_threshold_count` and
+  `failure_threshold_minutes` shipped API-only in 0.12.0 — a capability nobody could reach from
+  the product. The **Alertes** popover now carries the two numbers (N échecs en X minutes),
+  disabled until a URL is armed, with the sentence that says what the second event is:
+  `workflow.failure_threshold`, at most once per window. The button itself reads `Alertes 4/45m`
+  when a threshold is set, so the state is visible without opening the popover, and clearing the
+  URL clears the threshold with it — a recap with nowhere to land is noise.
 
 ## [0.12.0] - 2026-12-11
 
