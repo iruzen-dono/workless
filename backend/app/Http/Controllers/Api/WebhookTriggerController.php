@@ -37,6 +37,14 @@ class WebhookTriggerController extends Controller
             'step_id' => 'nullable|exists:steps,id',
         ]);
 
+        // `exists:steps,id` is instance-wide: without this check a member could
+        // attach a trigger to a step of a workflow they do not own, and the run
+        // would start on an id that is not in this graph.
+        if (($validated['step_id'] ?? null) !== null
+            && ! $workflow->steps()->whereKey($validated['step_id'])->exists()) {
+            return response()->json(['message' => 'This step does not belong to this workflow.'], 422);
+        }
+
         // Check if a webhook already exists for this workflow/step
         $existing = $workflow->webhookTriggers()
             ->where('step_id', $validated['step_id'] ?? null)

@@ -2,8 +2,8 @@
 
 namespace App\Services\Agent;
 
+use App\Support\Outbound;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
@@ -107,8 +107,8 @@ class AgentClient
         ];
 
         try {
-            $response = Http::withToken((string) $key)
-                ->timeout((int) ($options['timeout'] ?? config('workless.agent.timeout', 120)))
+            $response = Outbound::client((int) ($options['timeout'] ?? config('workless.agent.timeout', 120)))
+                ->withToken((string) $key)
                 ->acceptJson()
                 ->post($base.'/chat/completions', $payload);
         } catch (ConnectionException $e) {

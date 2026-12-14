@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -162,7 +163,7 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
         $response = Http::withToken($token)->acceptJson()->asJson()->timeout($timeout)
             ->post(self::GRAPH.'/'.$phoneNumberId.'/messages', $payload);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return $this->failure('cloud', $response);
         }
 
@@ -220,7 +221,9 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
             return ['success' => false, 'error' => 'A message text is required.'];
         }
 
-        $request = Http::acceptJson()->asJson()->timeout($timeout);
+        // The bridge URL is the author's: no redirect may take the message —
+        // or the bearer secret — somewhere the guard never judged.
+        $request = Outbound::client($timeout)->acceptJson()->asJson();
 
         $secret = trim((string) ($config['secret'] ?? ''));
         if ($secret !== '') {
@@ -229,7 +232,7 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
 
         $response = $request->post($baseUrl.'/message', ['to' => $to, 'text' => $text]);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return $this->failure('bridge', $response);
         }
 

@@ -9,6 +9,45 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.14.1] - 2026-12-14
+
+### Security
+- **A redirect is no longer an address the guard never judged.** `HttpTargetGuard` checks the URL
+  that was *written down*; Guzzle follows `3xx` by default, so a legitimate public `base_url`
+  answering `302 Location: http://169.254.169.254/…` walked straight past it. Every request to a
+  member-supplied address now goes through `App\Support\Outbound` (`allow_redirects: false`) and
+  treats a `3xx` as a failure: `ai` (OpenAI-compatible and Anthropic), `image` (A1111, compatible
+  endpoints, and the image URL a compatible server hands back), the WhatsApp `bridge`, the `agent`
+  HTTP transport, and the failure webhook. `http_request` already did this.
+- **The headers browsers need are sent.** `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` and `Permissions-Policy` on every API response (middleware
+  `SecurityHeaders`) and on every page of the Next app (`next.config.ts`); the shared audit
+  document — the one an outsider opens from a link — also carries a CSP
+  (`default-src 'none'`, inline styles only, no framing).
+
+### Fixed
+- **A webhook can no longer be attached to a step of another workflow.** `exists:steps,id` is
+  instance-wide; the store endpoint now refuses with `422` when the step is not in this graph. The
+  route was an id-enumeration primitive and a run starting where the definition does not say.
+- **An import refuses a cycle.** The connection endpoints have always refused one; the import
+  inserted whatever JSON it was given, so a file was a documented way around the rule and produced
+  a graph the dispatcher re-queues until the step budget kills it. Refused before anything is
+  created, like every other import error.
+
+### Dependencies
+- `laravel/framework` 13.45.0 → **13.46.0**, `guzzlehttp/guzzle` 8.6.1 → **8.7.0**,
+  `predis/predis` → **3.8.1** (quadratic RESP3 parsing, CPU DoS). `composer audit`: **no
+  advisories**. `npm audit`: `cross-spawn` critical (argument injection on Windows) fixed →
+  **0 vulnerabilities**.
+
+### Tests
+- `HardeningTest` (7) pins the four families above: a redirect is not followed by `ai` nor by the
+  notifier, the headers are on the API and the audit document, the webhook refuses a foreign step,
+  `Outbound` never allows redirects, and the audit document escapes a hostile log line.
+  `WorkflowImportTest` (3): a two-node cycle and a self-loop are refused with nothing created, a
+  linear import still works.
+- Suite: **541 tests / 2 260 assertions** (540 passed, 1 skipped) on the bumped dependencies.
+
 ## [0.14.0] - 2026-12-14
 
 ### Added

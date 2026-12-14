@@ -2,9 +2,9 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -201,10 +201,10 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
             'n_iter' => 1,
         ];
 
-        $response = Http::acceptJson()->asJson()->timeout($timeout)
+        $response = Outbound::client($timeout)->acceptJson()->asJson()
             ->post($baseUrl.'/sdapi/v1/txt2img', $payload);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return ['error' => 'a1111 returned HTTP '.$response->status().': '.mb_substr($response->body(), 0, 400)];
         }
 
@@ -237,7 +237,7 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
             'response_format' => 'b64_json',
         ];
 
-        $request = Http::acceptJson()->asJson()->timeout($timeout);
+        $request = Outbound::client($timeout)->acceptJson()->asJson();
 
         if ($apiKey !== '') {
             $request = $request->withToken($apiKey);
@@ -245,7 +245,7 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
 
         $response = $request->post($baseUrl.'/images/generations', $payload);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return ['error' => "{$provider} returned HTTP {$response->status()}: ".mb_substr($response->body(), 0, 400)];
         }
 
@@ -264,9 +264,12 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
                     return ['error' => "{$provider} returned an image URL this instance refuses to fetch. {$reason}"];
                 }
 
-                $file = Http::timeout($timeout)->get($url);
+                $file = Outbound::client($timeout)->get($url);
 
-                if ($file->failed()) {
+                if (! $file->successful()) {
+                    // A 3xx is a refusal here, not a payload: the guard judged
+                    // the URL that was written down, and a redirect would take
+                    // the request somewhere nobody checked.
                     return ['error' => "{$provider} returned an image URL that could not be fetched ({$file->status()})."];
                 }
 

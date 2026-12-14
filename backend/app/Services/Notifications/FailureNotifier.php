@@ -7,8 +7,8 @@ use App\Models\ExecutionLog;
 use App\Models\Schedule;
 use App\Models\Workflow;
 use App\Services\StepRunner\HttpTargetGuard;
+use App\Support\Outbound;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -126,7 +126,7 @@ final class FailureNotifier
         }
 
         try {
-            $response = Http::timeout(10)
+            $response = Outbound::client(10)
                 ->acceptJson()
                 ->asJson()
                 ->post($url, $payload);
@@ -140,6 +140,14 @@ final class FailureNotifier
 
         if ($response->failed()) {
             $this->note($logTo, 'warn', 'Failure notification rejected with HTTP '.$response->status().'.');
+
+            return;
+        }
+
+        if (! $response->successful()) {
+            // 3xx: the endpoint answered with a redirect the notifier refuses to
+            // follow — the guard judged the URL, not the address after it.
+            $this->note($logTo, 'warn', 'Failure notification answered with a redirect (HTTP '.$response->status().'), not followed.');
 
             return;
         }

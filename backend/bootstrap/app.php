@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentWorkspace;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'workspace' => SetCurrentWorkspace::class,
             'role' => EnsureRole::class,
         ]);
+
+        // Nosniff, no framing, no referrer on every response; the CSV of cheap
+        // browser-side failures. Appended globally so the audit document and the
+        // JSON API both carry them.
+        $middleware->append(SecurityHeaders::class);
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('schedule:check')->everyMinute()->withoutOverlapping();

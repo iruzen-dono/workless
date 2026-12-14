@@ -318,6 +318,36 @@ class WorkflowController extends Controller
         ]);
     }
 
+    /**
+     * Depth-first walk over the imported indices. `$state`: 1 = on the current
+     * path, 2 = finished. Meeting a node that is still on the path is the cycle.
+     *
+     * @param  array<int, list<int>>  $edges
+     * @param  array<int, int>  $state
+     */
+    private function importHasCycle(array $edges, int $node, array &$state): bool
+    {
+        if (($state[$node] ?? 0) === 1) {
+            return true;
+        }
+
+        if (($state[$node] ?? 0) === 2) {
+            return false;
+        }
+
+        $state[$node] = 1;
+
+        foreach ($edges[$node] ?? [] as $next) {
+            if ($this->importHasCycle($edges, (int) $next, $state)) {
+                return true;
+            }
+        }
+
+        $state[$node] = 2;
+
+        return false;
+    }
+
     public function import(Request $request): JsonResponse
     {
         $workspace = $request->attributes->get('workspace');
@@ -361,6 +391,23 @@ class WorkflowController extends Controller
                 || ! array_key_exists($conn['target_step_index'], $request->steps)) {
                 return response()->json([
                     'message' => 'A connection points to a step index that does not exist.',
+                ], 422);
+            }
+        }
+
+        // The connection endpoints refuse a cycle; an import that skipped the
+        // check would be a documented way around the rule — and a graph the
+        // dispatcher re-queues until the run budget kills it.
+        $edges = [];
+        foreach ($request->connections ?? [] as $conn) {
+            $edges[(int) $conn['source_step_index']][] = (int) $conn['target_step_index'];
+        }
+
+        $state = [];
+        foreach (array_keys($edges) as $node) {
+            if ($this->importHasCycle($edges, (int) $node, $state)) {
+                return response()->json([
+                    'message' => 'This import contains a cycle: the engine would re-queue the same steps for ever.',
                 ], 422);
             }
         }

@@ -2,10 +2,10 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -191,14 +191,14 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             $payload['max_tokens'] = $maxTokens;
         }
 
-        $request = Http::acceptJson()->asJson()->timeout($timeout);
+        $request = Outbound::client($timeout)->acceptJson()->asJson();
         if ($apiKey !== '') {
             $request = $request->withToken($apiKey);
         }
 
         $response = $request->post($baseUrl.'/chat/completions', $payload);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return $this->httpFailure($provider, $response);
         }
 
@@ -255,12 +255,12 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             $payload['temperature'] = $temperature;
         }
 
-        $response = Http::withHeaders([
+        $response = Outbound::client($timeout)->withHeaders([
             'x-api-key' => $apiKey,
             'anthropic-version' => '2023-06-01',
-        ])->acceptJson()->asJson()->timeout($timeout)->post($baseUrl.'/messages', $payload);
+        ])->acceptJson()->asJson()->post($baseUrl.'/messages', $payload);
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             return $this->httpFailure('anthropic', $response);
         }
 
