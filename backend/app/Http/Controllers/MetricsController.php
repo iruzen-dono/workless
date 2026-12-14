@@ -59,6 +59,8 @@ class MetricsController extends Controller
         $lines[] = '# TYPE workless_code_step_enabled gauge';
         $lines[] = 'workless_code_step_enabled '.$codeStep;
 
+        $lines = array_merge($lines, $this->durationHistogram());
+
         return response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; version=0.0.4; charset=utf-8',
         ]);
@@ -88,6 +90,62 @@ class MetricsController extends Controller
 
             $lines[] = sprintf('%s{%s="%s"} %d', $metric, $column, $label, (int) $row->aggregate);
         }
+
+        return $lines;
+    }
+
+    /**
+     * How long finished runs take, as a Prometheus histogram.
+     *
+     * The four alerts in docs/operations.md all answer "is it broken"; none of
+     * them answers "is it slower than it was". A histogram is the only shape
+     * that lets the scraper run `histogram_quantile` over a rate window and
+     * compare today's p95 with last week's, without this process remembering
+     * anything.
+     *
+     * Cumulative over every finished execution, so it is monotonic and behaves
+     * like a counter even though it is recomputed on each scrape. `failed` is
+     * excluded on purpose: a failed run's duration measures how long the
+     * failure took, and mixing it in flatters the p95.
+     *
+     * @return list<string>
+     */
+    private function durationHistogram(): array
+    {
+        $buckets = [0.1, 0.5, 1, 5, 15, 60, 300];
+
+        $selects = ['count(*) as total', 'coalesce(sum(duration_ms), 0) as total_ms'];
+
+        foreach ($buckets as $seconds) {
+            $milliseconds = (int) round($seconds * 1000);
+            $selects[] = "sum(case when duration_ms <= {$milliseconds} then 1 else 0 end) as le_{$milliseconds}";
+        }
+
+        $row = DB::table('executions')
+            ->whereIn('status', ['completed', 'completed_with_errors'])
+            ->whereNotNull('duration_ms')
+            ->selectRaw(implode(', ', $selects))
+            ->first();
+
+        $total = (int) ($row->total ?? 0);
+
+        $lines = [
+            '# HELP workless_execution_duration_seconds How long finished runs take, cumulative',
+            '# TYPE workless_execution_duration_seconds histogram',
+        ];
+
+        foreach ($buckets as $seconds) {
+            $milliseconds = (int) round($seconds * 1000);
+            $lines[] = sprintf(
+                'workless_execution_duration_seconds_bucket{le="%s"} %d',
+                rtrim(rtrim(number_format($seconds, 3, '.', ''), '0'), '.'),
+                (int) ($row->{"le_{$milliseconds}"} ?? 0),
+            );
+        }
+
+        $lines[] = sprintf('workless_execution_duration_seconds_bucket{le="+Inf"} %d', $total);
+        $lines[] = sprintf('workless_execution_duration_seconds_sum %.3F', ((int) ($row->total_ms ?? 0)) / 1000);
+        $lines[] = sprintf('workless_execution_duration_seconds_count %d', $total);
 
         return $lines;
     }

@@ -49,6 +49,45 @@ class MetricsTest extends TestCase
         $this->assertStringContainsString('workless_queue_failed ', $body);
     }
 
+    public function test_completed_runs_are_reported_as_a_duration_histogram(): void
+    {
+        Execution::factory()->create(['status' => 'completed', 'duration_ms' => 250]);
+        Execution::factory()->create(['status' => 'completed', 'duration_ms' => 1200]);
+        Execution::factory()->create(['status' => 'completed_with_errors', 'duration_ms' => 8000]);
+        // A failed run's duration measures how long the failure took, and a
+        // still-running one has no duration yet: neither belongs in the p95.
+        Execution::factory()->create(['status' => 'failed', 'duration_ms' => 50]);
+        Execution::factory()->create(['status' => 'completed', 'duration_ms' => null]);
+
+        $body = $this->get('/api/metrics')->assertOk()->getContent();
+
+        $this->assertStringContainsString('workless_execution_duration_seconds_bucket{le="0.1"} 0', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_bucket{le="0.5"} 1', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_bucket{le="5"} 2', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_bucket{le="15"} 3', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_bucket{le="+Inf"} 3', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_sum 9.450', $body);
+        $this->assertStringContainsString('workless_execution_duration_seconds_count 3', $body);
+    }
+
+    public function test_the_duration_histogram_is_monotonic_across_buckets(): void
+    {
+        Execution::factory()->create(['status' => 'completed', 'duration_ms' => 7000]);
+
+        $body = $this->get('/api/metrics')->getContent();
+
+        preg_match_all('/workless_execution_duration_seconds_bucket\{le="([^"]+)"\} (\d+)/', $body, $matches, PREG_SET_ORDER);
+
+        $previous = -1;
+
+        foreach ($matches as [, $le, $count]) {
+            $this->assertGreaterThanOrEqual($previous, (int) $count, "bucket {$le} is lower than the one before it");
+            $previous = (int) $count;
+        }
+
+        $this->assertNotEmpty($matches, 'the histogram has to be exported');
+    }
+
     public function test_metrics_do_not_leak_names(): void
     {
         Workflow::factory()->create(['name' => 'Secret payroll sync', 'status' => 'active']);

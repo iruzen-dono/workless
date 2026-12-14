@@ -15,7 +15,10 @@ GET /api/metrics          # Prometheus text, no token, throttled per IP
 
 Exposed series: `workless_up`, `workless_workflows_total{status}`, `workless_executions_total{status}`,
 `workless_schedules_total{is_active}`, `workless_queue_pending`, `workless_queue_failed`,
-`workless_code_step_enabled`, `workless_heartbeat_timestamp`.
+`workless_code_step_enabled`, `workless_heartbeat_timestamp`, and
+`workless_execution_duration_seconds` — a histogram of finished runs (cumulative buckets at
+0.1 / 0.5 / 1 / 5 / 15 / 60 / 300 s, plus `_sum` and `_count`; `failed` excluded, because a failed
+run's duration measures how long the failure took).
 
 All of them are aggregate counts: no workspace, no workflow name, no payload. On a public instance
 you can turn the endpoint off (`WORKLESS_METRICS_ENABLED=false` → 404) and scrape from inside the
@@ -26,7 +29,7 @@ needs a cache store **shared by the API and the scheduler** — Redis in the shi
 `CACHE_STORE=array` instance the gauge is always `0` and the alert below would fire forever: do not
 arm it there.
 
-## Four alerts, and what each one means
+## Five alerts, and what each one means
 
 | Alert | Expression | What it means | First thing to do |
 |---|---|---|---|
@@ -34,6 +37,11 @@ arm it there.
 | **Queue is backing up** | `workless_queue_pending > 50` for 10 min | Runs are created faster than workers drain them, or the worker is down. | `docker compose ps queue && docker compose logs queue`; check `max_concurrent` and the per-step budgets before adding workers. |
 | **Jobs are failing** | `increase(workless_queue_failed[15m]) > 0` | The dispatcher crashed outside its own try block (fatal error, OOM). The `DispatcherJob::failed()` handler marks the run failed and rings the webhook, but the job left a corpse. | `GET /queue/failed` in the UI, read the exception, then retry or forget. |
 | **Nothing runs at all** | `increase(workless_executions_total[24h]) == 0` while `workless_workflows_total{status="active"} > 0` | Either nobody uses it, or creation is broken (webhooks 401, schedules disabled). | Check `workless_schedules_total{is_active="active"}`; run `php artisan workless:schedule-health`. |
+| **Runs are slowing down** | `histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[1h]))) > 30 and > 2 * histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[24h] offset 1d)))` | The engine still finishes runs, but p95 is twice what it was at the same hour yesterday — a slow provider, a heavier graph, a saturated database. Nothing else in this table catches it: every other alert asks *is it broken*, this one asks *is it worse*. | Compare the workflow that grew with its last definitions (`/history` → diff) before touching the worker pool; a doubled p95 is usually one step, not the queue. |
+
+The duration histogram is cumulative over every finished run, so `rate()` behaves as usual and the
+comparison stays valid without the engine remembering anything. Drop the `> 30` floor on an instance
+whose runs are naturally short, or a 40 ms → 90 ms move will page you.
 
 ## The two commands that repair
 

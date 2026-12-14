@@ -455,7 +455,8 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
 - [x] Docker Compose production (mêmes services, images buildées en CI)
-- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; alerte d'échec par run (webhook, v0.11.0), **alerte sur seuil par workflow** (`failure_threshold_count/minutes` → `workflow.failure_threshold`, une par fenêtre), schedule muet compté (`workless:schedule-health` → `schedule.missed`), heartbeat scheduler dans les métriques (`workless_heartbeat_timestamp`) et run fantôme reapé (`workless:reap`) ; restent les alertes de latence
+- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; alerte d'échec par run (webhook, v0.11.0), **alerte sur seuil par workflow** (`failure_threshold_count/minutes` → `workflow.failure_threshold`, une par fenêtre), schedule muet compté (`workless:schedule-health` → `schedule.missed`), heartbeat scheduler dans les métriques (`workless_heartbeat_timestamp`) et run fantôme reapé (`workless:reap`) ; **latence exportée** en histogramme Prometheus
+(`workless_execution_duration_seconds`, v0.14.0) avec l'alerte p95 dans `docs/operations.md`
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape), reliée au diff des deux définitions épinglées, **avec les payloads d'entrée/sortie quand ils diffèrent**
 - [x] Alerte d'échec par workflow : un webhook appelé une fois par run `failed` (run, version, étape, erreur), corps `generic` / Slack / Discord, même garde de cible qu'une étape

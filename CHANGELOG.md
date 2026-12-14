@@ -9,6 +9,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.14.0] - 2026-12-14
+
+### Added
+- **The engine says how long its runs take.** `/api/metrics` now exposes
+  `workless_execution_duration_seconds`, a Prometheus histogram over every finished run (buckets
+  at 0.1 / 0.5 / 1 / 5 / 15 / 60 / 300 s, plus `_sum` and `_count`). Every other series answers
+  *is it broken*; this one answers *is it worse* — the scraper can run `histogram_quantile` over a
+  rate window and compare today's p95 with the same hour yesterday, without the engine storing a
+  baseline. `failed` runs are excluded: their duration measures how long the failure took and
+  would flatter the p95. `docs/operations.md` gains the fifth alert (`Runs are slowing down`) with
+  the PromQL and the floor that keeps it from paging on 40 ms → 90 ms noise.
+
 ## [0.13.0] - 2026-12-12
 
 ### Added
