@@ -143,6 +143,20 @@ canvas (their client ids look like `node_<ts>_<rand>`), update the ones that
 already exist, delete the ones removed, then diff the connection set. This is why
 a newly drawn arrow is persisted with the real step id from the create pass.
 
+## A run reads the live graph
+
+`DispatcherJob` loads `$execution->workflow->steps()` at every step boundary: the
+execution's pinned version is the *record* of what ran, not the path it runs. Two
+consequences, both deliberate:
+
+- an edit that lands while a run is in flight (step added, config changed) reaches
+  the remaining steps — `replay` is the way to prove an old definition, because it
+  materialises the pinned one into a throwaway workflow;
+- `POST …/versions/{v}/restore` is refused while a `pending`, `running` or `paused`
+  execution exists: restore deletes every step, and `resume_step_id` is
+  `nullOnDelete`, so a paused run would silently restart from the top on a graph it
+  never started with.
+
 ## Storage
 
 | Table | Role |

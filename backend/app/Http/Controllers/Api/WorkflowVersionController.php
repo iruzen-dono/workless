@@ -129,8 +129,13 @@ class WorkflowVersionController extends Controller
 
         // A run walks the live steps. Swapping them underneath a running
         // execution would make it half-old, half-new with no record of which.
+        //
+        // `paused` belongs to the list: an approval gate stops the run with
+        // `resume_step_id` pointing at a step, restore deletes every step (the
+        // foreign key is nullOnDelete), and the resumed run would silently
+        // restart from the top on a graph it never started with.
         $running = $workflow->executions()
-            ->whereIn('status', ['pending', 'running'])
+            ->whereIn('status', ['pending', 'running', 'paused'])
             ->exists();
 
         if ($running) {
