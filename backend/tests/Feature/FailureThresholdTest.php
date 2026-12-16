@@ -236,6 +236,57 @@ class FailureThresholdTest extends TestCase
 
         $this->putJson("/api/workflows/{$this->workflow->id}", [
             'failure_threshold_count' => 1,
+            'failure_threshold_minutes' => 30,
         ])->assertStatus(422);
+    }
+
+    public function test_a_threshold_armed_without_a_webhook_does_not_burn_the_window(): void
+    {
+        // The builder lets you set the threshold and leave the URL empty: the
+        // rule fires, there is no channel, and the old code stamped the cooldown
+        // anyway — a silence nobody could see.
+        $this->workflow->update([
+            'failure_webhook_url' => null,
+            'failure_threshold_count' => 2,
+            'failure_threshold_minutes' => 60,
+        ]);
+
+        $this->failOne();
+        $last = $this->failOne();
+
+        $this->assertNull(
+            $this->workflow->refresh()->failure_threshold_alerted_at,
+            'the window stays open: nothing was sent'
+        );
+
+        $this->assertDatabaseHas('execution_logs', [
+            'execution_id' => $last->id,
+            'level' => 'warn',
+        ]);
+
+        $this->assertCount(0, $this->hookEvents());
+    }
+
+    public function test_adding_the_webhook_later_rings_immediately(): void
+    {
+        $this->workflow->update([
+            'failure_webhook_url' => null,
+            'failure_threshold_count' => 2,
+            'failure_threshold_minutes' => 60,
+        ]);
+
+        $this->failOne();
+        $this->failOne();
+
+        // The operator reads the warn line, adds the channel, the next failure
+        // must ring — the previous crossings did not consume the window.
+        $this->workflow->update(['failure_webhook_url' => 'https://93.184.216.34/run']);
+
+        $this->failOne();
+
+        $threshold = array_filter($this->hookEvents(), fn ($e) => ($e['event'] ?? null) === 'workflow.failure_threshold');
+
+        $this->assertCount(1, $threshold);
+        $this->assertNotNull($this->workflow->refresh()->failure_threshold_alerted_at);
     }
 }
