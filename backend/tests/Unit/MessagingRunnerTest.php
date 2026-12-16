@@ -273,4 +273,25 @@ class MessagingRunnerTest extends TestCase
 
         $this->assertTrue($result['success']);
     }
+
+    public function test_the_messaging_runners_refuse_to_follow_a_redirect(): void
+    {
+        $seen = [];
+
+        Http::fake(function ($request, $options) use (&$seen) {
+            $seen[] = $options['allow_redirects'] ?? null;
+
+            return Http::response(['ok' => true, 'result' => ['message_id' => 1]], 200);
+        });
+
+        (new SlackRunner)->run([], ['webhook_url' => 'https://hooks.slack.com/services/T/B/X', 'text' => 'hi']);
+        (new DiscordRunner)->run([], $this->discordConfig(['content' => 'hi']));
+        (new TelegramRunner)->run([], ['bot_token' => '123:abc', 'chat_id' => '-100123', 'text' => 'hi']);
+
+        $this->assertCount(3, $seen);
+
+        foreach ($seen as $allow) {
+            $this->assertFalse($allow, 'a notification runner must not follow a redirect: the address was judged once');
+        }
+    }
 }
