@@ -7,6 +7,7 @@ use App\Models\ApiKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Per-workspace keys for external callers.
@@ -50,6 +51,7 @@ class ApiKeyController extends Controller
             'key_hash' => ApiKey::hashToken($plaintext),
             'expires_at' => $validated['expires_at'] ?? null,
             'rate_limit' => $validated['rate_limit'] ?? null,
+            'rate_bucket' => (string) Str::uuid(),
         ]);
 
         return response()->json([
@@ -101,6 +103,8 @@ class ApiKeyController extends Controller
                 'key_hash' => ApiKey::hashToken($plaintext),
                 'expires_at' => $key->expires_at,
                 'rate_limit' => $key->rate_limit,
+                // Same bucket: the ceiling bounds the caller, not the secret.
+                'rate_bucket' => $key->rate_bucket ?: (string) $key->id,
             ]);
 
             // Same transaction: two live secrets must never overlap.

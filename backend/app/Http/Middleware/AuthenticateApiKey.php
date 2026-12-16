@@ -40,7 +40,9 @@ class AuthenticateApiKey
             // keys (see AppServiceProvider): a quota per key only means something
             // if one key cannot borrow another's room.
             $limit = $key->quota();
-            $bucket = 'api-key:'.$key->id;
+            // The bucket survives a rotation (`rate_bucket` is copied), so the
+            // ceiling follows the caller and not the secret.
+            $bucket = 'api-key:'.($key->rate_bucket ?: $key->id);
 
             if ($limit > 0 && RateLimiter::tooManyAttempts($bucket, $limit)) {
                 return response()->json([
