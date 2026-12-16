@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
 use App\Models\ApprovalRequest;
 use App\Models\Execution;
+use App\Services\Approvals\ApprovalExpiry;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -50,6 +52,15 @@ class ApprovalController extends Controller
 
         if ($approvalRequest->status !== 'pending') {
             return response()->json(['message' => 'This request has already been responded to.'], 422);
+        }
+
+        // The deadline passed while nobody answered: the run is already dead on
+        // paper, and approving it now would wake nothing. Expire it for real —
+        // same outcome as the reaper — and say so.
+        if ($approvalRequest->expires_at !== null && Carbon::parse($approvalRequest->expires_at)->isPast()) {
+            app(ApprovalExpiry::class)->expire($approvalRequest);
+
+            return response()->json(['message' => 'This approval request has expired: the run was stopped.'], 422);
         }
 
         $validated = $request->validate([

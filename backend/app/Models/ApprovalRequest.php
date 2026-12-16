@@ -16,6 +16,7 @@ class ApprovalRequest extends Model
         'approved_by',
         'response_note',
         'responded_at',
+        'expires_at',
     ];
 
     protected function casts(): array
@@ -23,6 +24,7 @@ class ApprovalRequest extends Model
         return [
             'input_snapshot' => 'array',
             'responded_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 

@@ -261,9 +261,10 @@ worker tué en pleine étape laissait une ligne qui se prétendait vivante — e
 `max_concurrent`, **empêchait de restaurer une version** (la route refuse tant qu'un
 `pending`/`running` existe), faussait l'analytique et n'alertait jamais. `workless:reap` fait la
 transition : `running` sans heartbeat depuis `WORKLESS_REAP_MINUTES` (défaut 30, au-dessus du budget
-d'étape de 540 s) ou `pending` depuis `WORKLESS_REAP_PENDING_MINUTES` (défaut 60) → `failed`, avec
-un message explicite, une ligne `warn` dans le log du run, et l'appel du webhook d'échec. Planifié
-toutes les 5 minutes ; `--dry-run` liste sans écrire.
+d'étape de 540 s), `pending` depuis `WORKLESS_REAP_PENDING_MINUTES` (défaut 60) ou `paused` sur une
+approbation dont l'échéance est passée (`expires_at`, `WORKLESS_APPROVAL_TTL_HOURS`, défaut 72) →
+`failed`, avec un message explicite, une ligne `warn` dans le log du run, et l'appel du webhook
+d'échec. Planifié toutes les 5 minutes ; `--dry-run` liste sans écrire.
 
 Alerte sur seuil : une exécution qui échoue seule est un bug ; la même toutes les vingt minutes est
 un workflow que personne n'a réparé. Un workflow peut porter une règle de débit —
@@ -474,9 +475,9 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-16 (mesuré, pas estimé) :** 546 tests / 2 281 assertions
+**État au 2026-12-16 (mesuré, pas estimé) :** 551 tests / 2 285 assertions
 (tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **50 migrations**, 11 commandes `workless:*`, **49 tests vitest**
+`/api/steps/types`, 8 templates, **51 migrations**, 11 commandes `workless:*`, **49 tests vitest**
 côté frontend (16 fichiers, dans la CI), 26 tests Playwright sur 12 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la

@@ -12,6 +12,7 @@ import {
   ThumbsDown,
   Loader2,
   Clock,
+  TimerOff,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -262,6 +263,11 @@ export default function ApprovalsPage() {
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-brick bg-brick/10 px-2 py-0.5 border border-brick/40">
                           <ThumbsDown className="h-3 w-3" />
                           Rejected
+                        </span>
+                      ) : approval.status === "expired" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-faint bg-surface/40 px-2 py-0.5 border border-rule">
+                          <TimerOff className="h-3 w-3" />
+                          Expired
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-ochre bg-ochre/8 px-2 py-0.5 rounded-none border border-ochre/40">

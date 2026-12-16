@@ -363,7 +363,9 @@ same pattern as an unconfigured integration.
 ## `approval`
 
 Pauses the execution and waits for a human. The run appears in the approvals page; the
-answer resumes it.
+answer resumes it. An unanswered request expires after `WORKLESS_APPROVAL_TTL_HOURS` (72):
+`workless:reap` fails the run with the reason and rings its failure webhook, and answering
+the request after the deadline is refused.
 
 | Key | Required | Default |
 |---|---|---|

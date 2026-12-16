@@ -106,6 +106,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Approval deadline
+    |--------------------------------------------------------------------------
+    |
+    | An approval that nobody answers would park its run forever: the run is
+    | `paused`, the reaper ignored it and no alert mentioned it. Each request
+    | carries `expires_at` (creation + this many hours); past it,
+    | `workless:reap` fails the run with the reason and rings the workflow's
+    | failure webhook, like any other failure.
+    |
+    */
+    'approval_ttl_hours' => (int) env('WORKLESS_APPROVAL_TTL_HOURS', 72),
+
+    /*
+    |--------------------------------------------------------------------------
     | The `code` step
     |--------------------------------------------------------------------------
     |
