@@ -28,7 +28,7 @@ backend/                Laravel 13 API, owns the graph and runs it
                               TypesCommand, LogsCommand, AuditConditionsCommand, ValidateCommand,
                               ReapExecutions, ScheduleHealth, Heartbeat
   config/templates.php        the 8 starter workflows
-  database/migrations/        49 migrations
+  database/migrations/        50 migrations
   routes/api.php              72 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
