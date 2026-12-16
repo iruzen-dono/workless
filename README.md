@@ -259,7 +259,7 @@ one needs: [`docs/recipes.md`](./docs/recipes.md).
 
 ## API
 
-69 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+72 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
