@@ -6,6 +6,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- _Nothing yet._
+
+## [0.16.0] - 2026-12-16
+
 ### Fixed
 - **A rejected approval closes its run out.** `respond(rejected)` marked the run `failed` and left
   `duration_ms` at the value the pause had written; it now recomputes the duration and clears the
