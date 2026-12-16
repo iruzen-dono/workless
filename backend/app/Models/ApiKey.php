@@ -23,10 +23,11 @@ class ApiKey extends Model
         'expires_at',
         'permissions',
         'rate_limit',
+        'rate_bucket',
     ];
 
     /** The hash is a credential in its own right: never serialise it. */
-    protected $hidden = ['key_hash'];
+    protected $hidden = ['key_hash', 'rate_bucket'];
 
     protected function casts(): array
     {

@@ -335,7 +335,9 @@ curl -s localhost:8123/api/workflows -H "Authorization: Bearer ***"
   name, ceiling and expiry, the plaintext is returned once, and the old key stops working in the
   same breath — no window where the caller has no key at all, and never two live secrets
   (`201`, body `{data:{…,"key":"wk_…","rotated_from":<old id>}}`). Rotating an expired key answers
-  `422`: the caller decides, they do not inherit a dead contract
+  `422`: the caller decides, they do not inherit a dead contract. The key also inherits its
+  rate-limit bucket: rotating does not reset the window, so a throttled caller cannot breathe by
+  changing the secret
 - `DELETE /api/keys/{id}` revokes it
 - a key is scoped to its workspace: another workspace's workflow answers 404
 - a key cannot mint or revoke keys — that stays an admin session action

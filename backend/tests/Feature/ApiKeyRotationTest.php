@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -129,6 +130,30 @@ class ApiKeyRotationTest extends TestCase
             ->assertJsonPath('message', 'This key is expired or revoked; create a new one instead of rotating it.');
 
         $this->assertDatabaseHas('api_keys', ['id' => $expired->id]);
+    }
+
+    public function test_rotating_keeps_the_spent_rate_limit_window(): void
+    {
+        $created = $this->createKey('Throttled', ['rate_limit' => 2]);
+
+        // Spend the window the way the middleware does: on the key's own bucket.
+        $old = ApiKey::query()->findOrFail($created['id']);
+        $bucket = 'api-key:'.($old->rate_bucket ?: $old->id);
+        RateLimiter::hit($bucket, 60);
+        RateLimiter::hit($bucket, 60);
+
+        $data = $this->postJson("/api/keys/{$created['id']}/rotate")->assertStatus(201)->json('data');
+
+        // Created before any `asKey()`: that helper pins an Authorization header
+        // on the test case for the rest of the test.
+        $other = $this->createKey('Fresh', ['rate_limit' => 2]);
+
+        // Same bucket: a throttled caller does not get a fresh window by
+        // rotating the secret it was given.
+        $this->asKey($data['key'])->getJson('/api/workflows')->assertStatus(429);
+
+        // A brand-new key is not dragged into that bucket.
+        $this->asKey($other['key'])->getJson('/api/workflows')->assertOk();
     }
 
     public function test_a_member_cannot_rotate_a_key(): void
