@@ -6,6 +6,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- _Nothing yet._
+
+## [0.15.0] - 2026-12-16
+
 ### Fixed
 - **Cancelling a paused run closes its approval.** `POST /executions/{id}/cancel` marked the run
   `cancelled` and left the `ApprovalRequest` `pending`: a later Approve resumed the cancelled run
