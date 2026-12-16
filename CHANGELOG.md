@@ -7,6 +7,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **Notification webhooks no longer follow a redirect.** Slack, Discord, Telegram and WhatsApp's
+  send branch still used the default HTTP client: `allow_redirects` true, address judged once and
+  then resolved again. They all go through `Outbound::client()` now. `http_request` keeps its own
+  client, which pins the checked address with `CURLOPT_RESOLVE`. (#192)
 - **A threshold armed without a webhook no longer burns its window.** Without `failure_webhook_url`
   the rule fired, stamped `failure_threshold_alerted_at` and sent nothing — 60 minutes of silence
   nobody could see. Now the crossing writes a `warn` line in the run's own log and leaves the
