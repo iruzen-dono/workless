@@ -74,4 +74,10 @@ creation: `WORKLESS_APPROVAL_TTL_HOURS`, 72 h). Past it, `workless:reap` fails t
 reason, the run's log gets a `warn` line and the workflow's failure webhook rings — an approval
 nobody answers is a failure like any other, not a silence. A row answered after the deadline is
 refused (422) with the same outcome. Rows that predate the column are backfilled from their
-creation date.
+creation date — and the deadline is a rule of the model itself: a request created by hand (the demo
+seed, an import) gets it too.
+
+Cancelling a `paused` run closes its request (`cancelled`, `responded_at` set): the run is
+`cancelled`, a late answer is refused (422) and never resumes it, and the reaper does not turn a
+cancelled run into a failure — it only expires requests whose run is still `paused`. The approvals
+page lists the request under **Cancelled**.

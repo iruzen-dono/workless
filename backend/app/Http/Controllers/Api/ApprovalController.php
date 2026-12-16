@@ -102,10 +102,16 @@ class ApprovalController extends Controller
             ]);
         }
 
-        // If rejected, mark execution as failed
+        // If rejected, mark execution as failed. The cursor is cleared and the
+        // duration is closed out here exactly as the expiry and the reaper do —
+        // a rejected run is over, not a paused run without a gate.
         $execution->update([
             'status' => 'failed',
             'completed_at' => now(),
+            'resume_step_id' => null,
+            'duration_ms' => $execution->started_at
+                ? (int) now()->diffInMilliseconds($execution->started_at, true)
+                : null,
             'error_message' => 'Step rejected: '.($validated['note'] ?? 'No reason provided'),
         ]);
 

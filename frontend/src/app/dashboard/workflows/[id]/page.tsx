@@ -1203,6 +1203,8 @@ export default function WorkflowBuilderPage() {
             className="h-8 w-8 text-faint hover:text-paper"
             title="Exporter en template"
             onClick={() => {
+              // A file download (Content-Disposition), not a client transition.
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
               window.location.href = `/dashboard/workflows/${workflowId}/export`;
             }}
           >

@@ -6,6 +6,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A rejected approval closes its run out.** `respond(rejected)` marked the run `failed` and left
+  `duration_ms` at the value the pause had written; it now recomputes the duration and clears the
+  cursor, the same way the expiry and the reaper do. A rejected run's duration is no longer
+  understated in the metrics. (follow-up to #195)
+
 ### Added
 - _Nothing yet._
 

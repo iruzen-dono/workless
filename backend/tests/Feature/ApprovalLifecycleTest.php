@@ -140,6 +140,30 @@ class ApprovalLifecycleTest extends TestCase
         $this->assertSame('pending', $approval->refresh()->status, 'a dead run is not an expiry');
     }
 
+    public function test_rejecting_a_request_closes_the_run_out(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        // Pausing wrote a duration (completeExecution('paused')). A rejection
+        // has to close it out — same as the expiry and the reaper — instead of
+        // leaving the value the pause left behind.
+        $execution->update(['duration_ms' => 1]);
+
+        Sanctum::actingAs($this->user);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'rejected', 'note' => 'Non'])
+            ->assertOk();
+
+        $execution->refresh();
+
+        $this->assertSame('failed', $execution->status);
+        $this->assertNull($execution->resume_step_id);
+        $this->assertNotSame(1, $execution->duration_ms, 'the rejected run is closed out like any other');
+        $this->assertSame('rejected', $approval->refresh()->status);
+        Bus::assertNotDispatched(DispatcherJob::class);
+    }
+
     public function test_a_request_created_by_hand_still_carries_a_deadline(): void
     {
         $execution = $this->pausedExecution();

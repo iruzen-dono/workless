@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { Masthead } from "@/components/shell/masthead";
 import { EmptyState } from "@/components/shell/empty-state";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {

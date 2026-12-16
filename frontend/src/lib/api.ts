@@ -44,6 +44,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (res.status === 401 && !path.startsWith('/auth/login')) {
     clearToken();
     if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      // A full document load, not a client transition: the in-memory caches
+      // (React Query, the Zustand canvas) must not survive a dead session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign('/login');
     }
   }
