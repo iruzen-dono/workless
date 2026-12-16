@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Models\Execution;
+use App\Models\ExecutionLog;
 use App\Models\Workflow;
 use Carbon\Carbon;
 
@@ -57,10 +58,42 @@ final class FailureThreshold
             return;
         }
 
+        // No channel, no alert. Stamping the cooldown here would burn the window
+        // on a message nobody received — and the operator would only learn it
+        // from a silence they cannot see. Leave the window open, say so on the
+        // run that crossed it.
+        $url = $workflow->failure_webhook_url;
+
+        if (! is_string($url) || trim($url) === '') {
+            $this->note($last, "Failure threshold reached ({$failures} in {$minutes} min) but the workflow has no "
+                .'failure_webhook_url: nothing was sent, and the window stays open.');
+
+            return;
+        }
+
         // Written before the HTTP call: two workers finishing at the same
         // second must not both ring.
         $workflow->forceFill(['failure_threshold_alerted_at' => now()])->save();
 
         app(FailureNotifier::class)->sendThreshold($workflow, $failures, $minutes, $last);
+    }
+
+    /**
+     * A line in the run's own log — the only place the operator will look when
+     * they wonder why a threshold they armed never rang.
+     */
+    private function note(Execution $execution, string $message): void
+    {
+        try {
+            ExecutionLog::create([
+                'execution_id' => $execution->id,
+                'step_id' => null,
+                'level' => 'warn',
+                'message' => $message,
+                'data' => [],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

@@ -173,7 +173,9 @@ curl -s -X PUT localhost:8000/api/workflows/12 \
 The generic body is `{"event":"workflow.failure_threshold","workflow":{…},"window":{"minutes":60,"failures":4,"threshold":4},"last_execution":{…},"url":"…"}`;
 Slack and Discord get one line: `Workflow "…" failed 4 times in 60 minutes (threshold: 4). Last: run #… — …`.
 The cooldown is the window itself: after an alert, no new one until `failure_threshold_alerted_at`
-falls out of it.
+falls out of it. A threshold needs a channel: with no `failure_webhook_url` the crossing is written
+as a `warn` line in the run's own log, nothing is sent, and the window is **not** consumed — adding
+the webhook later makes the next failure ring.
 
 **A schedule that stopped is silent.** `schedule:check` fires what is due and says nothing about
 what was due and never happened — and a dead schedule looks exactly like a working one. Ask the
