@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\ApprovalRequest;
 use App\Models\Execution;
 use App\Models\ExecutionLog;
 use App\Models\Workflow;
+use App\Services\Approvals\ApprovalExpiry;
 use App\Services\Notifications\FailureNotifier;
 use App\Services\Notifications\FailureThreshold;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
@@ -34,7 +37,7 @@ class ReapExecutions extends Command
         {--pending-minutes= : Override the queued cutoff (WORKLESS_REAP_PENDING_MINUTES)}
         {--dry-run : List the executions that would be reaped, change nothing}';
 
-    protected $description = 'Fail executions whose worker died: they block a concurrency slot, a version restore and the analytics, and never alert.';
+    protected $description = 'Fail executions whose worker died, whose job is gone or whose approval expired: they block a slot, a restore and the analytics, and never alert.';
 
     public function handle(): int
     {
@@ -73,8 +76,17 @@ class ReapExecutions extends Command
             ->orderBy('id')
             ->get();
 
-        if ($ghosts->isEmpty() && $orphans->isEmpty()) {
-            $this->info("Nothing to reap: no execution left running for {$minutes} min or pending for {$pendingMinutes} min.");
+        // An approval nobody answered: the request carries its deadline and the
+        // run waits in `paused`, which no other rule of this command looks at.
+        $expired = ApprovalRequest::query()
+            ->where('status', 'pending')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', now())
+            ->orderBy('id')
+            ->get();
+
+        if ($ghosts->isEmpty() && $orphans->isEmpty() && $expired->isEmpty()) {
+            $this->info("Nothing to reap: no execution left running for {$minutes} min, pending for {$pendingMinutes} min, or waiting on an expired approval.");
 
             return self::SUCCESS;
         }
@@ -98,6 +110,18 @@ class ReapExecutions extends Command
             $e->created_at?->diffForHumans(),
             $dry ? 'would fail' : 'fail',
         ])->all());
+
+        foreach ($expired as $approval) {
+            $pausedRun = $approval->execution;
+
+            $rows[] = [
+                $approval->execution_id,
+                $pausedRun instanceof Execution ? $pausedRun->workflow_id : null,
+                'paused',
+                $approval->expires_at !== null ? Carbon::parse($approval->expires_at)->diffForHumans() : null,
+                $dry ? 'would fail' : 'fail',
+            ];
+        }
 
         $this->table(['id', 'workflow', 'status', 'since', 'action'], $rows);
 
@@ -125,6 +149,12 @@ class ReapExecutions extends Command
                 .'its job is gone (queue flushed or worker removed). Marked failed by workless:reap.'
             );
             $reaped++;
+        }
+
+        foreach ($expired as $approval) {
+            if (app(ApprovalExpiry::class)->expire($approval) !== null) {
+                $reaped++;
+            }
         }
 
         $this->info("Reaped {$reaped} execution(s).");

@@ -7,6 +7,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **An approval nobody answers expires.** A paused run used to wait forever: no `expires_at`, the
+  reaper ignored `paused`, no alert mentioned it — one unanswered request was one run asleep, and
+  only the approvals page showed it. Every request now carries `expires_at` (creation +
+  `WORKLESS_APPROVAL_TTL_HOURS`, 72); past it `workless:reap` fails the run with the reason,
+  writes a `warn` line, rings the failure webhook and counts it towards the threshold; answering
+  an expired request is refused with the same outcome. Existing pending rows are backfilled from
+  their creation date. (#190)
 - **Notification webhooks no longer follow a redirect.** Slack, Discord, Telegram and WhatsApp's
   send branch still used the default HTTP client: `allow_redirects` true, address judged once and
   then resolved again. They all go through `Outbound::client()` now. `http_request` keeps its own

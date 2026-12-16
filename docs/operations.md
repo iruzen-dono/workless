@@ -65,3 +65,13 @@ first call on an instance you do not know yet.
 A `running` execution that is *not* reaped is doing work: the cutoff is `WORKLESS_REAP_MINUTES`
 (30), above the 540 s step budget, so a slow step is never killed. If it looks stuck for longer than
 that, the worker is the suspect — check the job's own logs before raising the cutoff.
+
+## When a run waits for an approval that never comes
+
+An approval gate is the other way a run waits without working: it is `paused`, a status the
+running cutoff above never looks at. The request carries its deadline (`expires_at`, written at
+creation: `WORKLESS_APPROVAL_TTL_HOURS`, 72 h). Past it, `workless:reap` fails the run with the
+reason, the run's log gets a `warn` line and the workflow's failure webhook rings — an approval
+nobody answers is a failure like any other, not a silence. A row answered after the deadline is
+refused (422) with the same outcome. Rows that predate the column are backfilled from their
+creation date.

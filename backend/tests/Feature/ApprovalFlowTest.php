@@ -185,4 +185,61 @@ class ApprovalFlowTest extends TestCase
 
         $this->assertSame('pending', $approval->fresh()->status);
     }
+
+    public function test_an_approval_request_carries_its_deadline(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        $this->assertNotNull($approval->expires_at);
+        $this->assertSame(72, (int) round($approval->created_at->diffInHours($approval->expires_at)));
+    }
+
+    public function test_the_reaper_fails_a_run_whose_approval_expired(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+        $approval->update(['expires_at' => now()->subHour()]);
+
+        $this->artisan('workless:reap')->assertSuccessful();
+
+        $execution->refresh();
+        $this->assertSame('failed', $execution->status);
+        $this->assertStringContainsString('expired', (string) $execution->error_message);
+        $this->assertNotNull($execution->completed_at);
+        $this->assertSame('expired', $approval->refresh()->status);
+        $this->assertDatabaseHas('execution_logs', [
+            'execution_id' => $execution->id,
+            'level' => 'warn',
+        ]);
+    }
+
+    public function test_the_reaper_leaves_an_unexpired_approval_alone(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+        $approval->update(['expires_at' => now()->addHour()]);
+
+        $this->artisan('workless:reap')->assertSuccessful();
+
+        $this->assertSame('paused', $execution->refresh()->status);
+        $this->assertSame('pending', $approval->refresh()->status);
+    }
+
+    public function test_answering_an_expired_request_is_refused_and_stops_the_run(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+        $approval->update(['expires_at' => now()->subMinute()]);
+
+        Sanctum::actingAs($this->user);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])
+            ->assertStatus(422);
+
+        $this->assertSame('failed', $execution->refresh()->status);
+        $this->assertSame('expired', $approval->refresh()->status);
+
+        Bus::assertNotDispatched(DispatcherJob::class);
+    }
 }

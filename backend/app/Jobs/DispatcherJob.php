@@ -420,6 +420,9 @@ class DispatcherJob implements ShouldQueue
                         'status' => 'pending',
                         'message' => $result['approval_message'] ?? 'Approval required',
                         'input_snapshot' => $inputData,
+                        // Nobody answers forever? The deadline makes the run
+                        // fail instead of parking it (`workless:reap`).
+                        'expires_at' => now()->addHours((int) config('workless.approval_ttl_hours', 72)),
                     ]);
 
                     $this->completeExecution('paused');
