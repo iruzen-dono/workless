@@ -58,7 +58,10 @@ What it does **not** claim today: a plugin ecosystem. A runner registered in
 on the canvas, and — if it implements `DescribesConfig` — gets a real form built from
 the fields it declares; without a schema its config is edited as raw JSON. What is
 missing is the ecosystem around it: no package format, no discovery, no install
-command. Nor a sandbox for the `code` step (it is opt-in, not isolated). Tenant
+command. And the `code` step: still opt-in, and in the compose stack it runs in a
+dedicated `sandbox` container (internal network with no route out, read-only root, no
+capabilities, memory/cpu/pids caps) rather than in the worker — on a bare host without that
+service it falls back to a `node:vm` context, which is not a boundary. Tenant
 isolation is enforced on the paths a workflow can reach — `sub_workflow` resolves
 inside the caller's workspace, `database_query` reads declared datasets rather
 than SQL, and a shared audit link is scoped to one run — but it is a model, not a
@@ -81,14 +84,17 @@ Stated up front so nobody discovers them at 2am:
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.
   The global lists still refresh on navigation.
-- **The `code` step is off by default, and that is deliberate.** It runs user
-  JavaScript in a `node:vm` context — which Node's own documentation calls a
-  module-loading context, *not* a security boundary — inside a process that
-  shares the container's filesystem and network. On an instance with more than
-  one workspace, that means a workflow could read another workspace's encrypted
-  credentials. Enable it with `WORKLESS_CODE_STEP_ENABLED=true` only when you
-  trust every workflow author. A real sandbox (one container per execution) is
-  the intended next step.
+- **The `code` step is off by default, and that is deliberate.** Enable it with
+  `WORKLESS_CODE_STEP_ENABLED=true` only when you trust every workflow author — a workflow
+  author is a member, not an operator. When it is on, the code runs in the compose stack's
+  **`sandbox` service**: a Node `vm` behind one HTTP endpoint, in a container on an
+  `internal` network (no gateway, no Internet, not postgres or redis), read-only root
+  filesystem, `cap_drop: ALL`, `no-new-privileges`, 128 MB / 0.5 CPU / 128 pids, a 256 KB
+  body cap and a 30 s timeout. The vm alone is not a security boundary — the container
+  around it is. On a host without the sandbox service (no `WORKLESS_SANDBOX_URL`) the
+  runner falls back to the bundled `node:vm` script in the worker, which shares the
+  container's filesystem and network: there, a workflow could read another workspace's
+  encrypted credentials. The compose stack is the supported way to run it.
 - **`database_query` reads datasets, not SQL.** The step used to run whatever
   `select` the config carried, wrapped so it could not write — which said nothing
   about *whose* rows, so a member of one workspace could read every tenant's runs.
@@ -238,7 +244,7 @@ healthy with `/up` answering 200.
 | `database_query` | Three declared datasets (`executions`, `workflows`, `steps`), read-only, workspace injected by the runner — no SQL to write, so no other tenant's rows to read; 1000-row cap. Raw SQL exists for a single-tenant instance behind `WORKLESS_DATABASE_RAW_QUERY=true` |
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
 | `file_upload` | Write to a configured disk, no path traversal |
-| `code` | JavaScript in a `node:vm` sandbox with a timeout |
+| `code` | JavaScript in the `sandbox` service (Node vm, container with no network route, read-only, capped) — opt-in via `WORKLESS_CODE_STEP_ENABLED` |
 | `email`, `slack_message`, `discord_message`, `telegram_message`, `whatsapp_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key. WhatsApp has two transports: the Meta Cloud API (official, needs a business number) or a self-hosted bridge |
 | `delay`, `error_handler` | Pacing — up to 30 s the worker sleeps, above that the run is parked and re-queued for the wake time (max 30 days) — and failure handling |
 

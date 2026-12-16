@@ -135,6 +135,13 @@ return [
     */
     'code_step' => [
         'enabled' => (bool) env('WORKLESS_CODE_STEP_ENABLED', false),
+
+        // Where the code runs. Set (the compose stack points it at the
+        // `sandbox` service: internal network, read-only root, no caps,
+        // memory/cpu/pids capped) and the runner POSTs to `<url>/run`. Empty
+        // falls back to the bundled node:vm script on the worker — a
+        // convenience, not a boundary.
+        'sandbox_url' => env('WORKLESS_SANDBOX_URL', ''),
     ],
 
     /*

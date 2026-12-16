@@ -13,7 +13,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   understated in the metrics. (follow-up to #195)
 
 ### Added
-- _Nothing yet._
+- **The `code` step runs in its own container.** `sandbox/`: a Node `vm` behind one HTTP door
+  (`POST /run`, `GET /health`), as a compose service with no route anywhere — the `sandbox`
+  network is `internal`, the root filesystem read-only, `cap_drop: ALL`, `no-new-privileges`,
+  128 MB / 0.5 CPU / 128 pids, a 256 KB body cap and a 30 s timeout. `CodeRunner` posts to
+  `WORKLESS_SANDBOX_URL` (the compose stack sets `http://sandbox:3000`); without that service
+  it falls back to the bundled `node:vm` script on the worker, which is not a boundary. The
+  step stays opt-in (`WORKLESS_CODE_STEP_ENABLED`). CI builds the image and calls `/run`.
 
 ## [0.15.0] - 2026-12-16
 

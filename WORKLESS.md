@@ -58,6 +58,7 @@ WebSocket tant que rien n'est câblé.
 | **PostgreSQL 16** | Base de données |
 | **Redis 7** | Queue + cache |
 | **Nginx** | Point d'entrée HTTP devant php-fpm (`nginx.conf`) |
+| **Sandbox (Node 22)** | Service `sandbox` du compose : le `code` step y tourne — réseau `internal` (aucune route), root read-only, `cap_drop: ALL`, 128 Mo / 0,5 CPU / 128 pids, corps ≤ 256 Ko, timeout ≤ 30 s ; `WORKLESS_SANDBOX_URL` (défaut `http://sandbox:3000`) |
 
 ---
 
@@ -451,7 +452,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
 - [x] Rate limiting (login 5/min, register 10/h, webhook 60/min) — et **quota par clé d'API** : `rate_limit` à la création (1–10000), `429` + `Retry-After` + `X-RateLimit-*` au-delà, bucket propre à chaque clé
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
-- [~] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; sandbox conteneur encore à faire
+- [x] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; dans le compose il tourne dans le service **`sandbox`** (réseau `internal`, root read-only, `cap_drop: ALL`, 128 Mo / 0,5 CPU / 128 pids) via `WORKLESS_SANDBOX_URL`, et sans ce service le runner retombe sur le script vm du worker (pas une frontière)
 - [ ] Librairie communautaire de workflows
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
@@ -475,7 +476,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-16 (mesuré, pas estimé) :** 558 tests / 2 328 assertions
+**État au 2026-12-16 (mesuré, pas estimé) :** 561 tests / 2 336 assertions
 (tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
 `/api/steps/types`, 8 templates, **52 migrations**, 11 commandes `workless:*`, **49 tests vitest**
 côté frontend (16 fichiers, dans la CI), 26 tests Playwright sur 12 specs, CI à 7 checks

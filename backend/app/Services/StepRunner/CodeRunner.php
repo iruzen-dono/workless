@@ -2,6 +2,8 @@
 
 namespace App\Services\StepRunner;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class CodeRunner implements DescribesConfig, StepRunnerInterface
@@ -19,17 +21,16 @@ class CodeRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config, array $step = []): array
     {
-        // Disabled by default: the sandbox is a `vm` context, which is not a
-        // security boundary. See config/workless.php for what that means.
+        // Disabled by default: a workflow author is a member, not an operator.
+        // See config/workless.php and README#known-limitations.
         if (! config('workless.code_step.enabled')) {
             return [
                 'success' => false,
-                'error' => 'The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true to allow it: the code runs in a Node sandbox that shares the filesystem and network of the container, so only enable it when you trust every workflow author.',
+                'error' => 'The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true to allow it: the code runs in the `sandbox` service (no network route, read-only, capped) when one is configured, and in a Node vm sharing the worker\'s filesystem otherwise.',
             ];
         }
 
         $code = $config['code'] ?? '';
-        $timeout = $config['timeout'] ?? 5000;
 
         if (empty($code)) {
             return [
@@ -38,10 +39,86 @@ class CodeRunner implements DescribesConfig, StepRunnerInterface
             ];
         }
 
+        $timeout = min((int) ($config['timeout'] ?? 5000), 30000);
+
+        $url = rtrim((string) config('workless.code_step.sandbox_url', ''), '/');
+
+        // Where the code runs is a deployment choice: the compose stack gives
+        // the worker a `sandbox` service on an internal network, a bare host
+        // falls back to the bundled Node vm. Same contract either way.
+        if ($url !== '') {
+            return $this->throughSandboxService($url, $code, $input, $timeout);
+        }
+
+        return $this->inLocalVm($code, $input, $timeout);
+    }
+
+    /**
+     * POST {code, input, timeout} to `<sandbox_url>/run` and read the answer.
+     *
+     * The address is instance configuration, not something a member writes —
+     * no target guard here. The container is the boundary: the compose network
+     * is `internal`, the root filesystem read-only, capabilities dropped and
+     * memory / cpu / pids capped.
+     */
+    private function throughSandboxService(string $url, string $code, array $input, int $timeout): array
+    {
+        $start = microtime(true);
+
+        try {
+            $response = Http::timeout((int) ceil($timeout / 1000) + 5)
+                ->acceptJson()
+                ->asJson()
+                ->post($url.'/run', [
+                    'code' => $code,
+                    'input' => $input,
+                    'timeout' => $timeout,
+                ]);
+        } catch (ConnectionException $e) {
+            Log::warning('CodeRunner: sandbox service unreachable', ['url' => $url]);
+
+            return [
+                'success' => false,
+                'error' => "The code sandbox is unreachable at {$url}: is the sandbox service running? (docker compose ps sandbox)",
+            ];
+        }
+
+        if (! $response->successful()) {
+            Log::warning('CodeRunner: sandbox answered an error', ['status' => $response->status()]);
+
+            return [
+                'success' => false,
+                'error' => "The code sandbox answered HTTP {$response->status()}.",
+            ];
+        }
+
+        $result = $response->json();
+
+        if (! is_array($result) || ! isset($result['success'])) {
+            return [
+                'success' => false,
+                'error' => 'The code sandbox returned a body that is not a result.',
+            ];
+        }
+
+        if (! isset($result['duration_ms'])) {
+            $result['duration_ms'] = (int) round((microtime(true) - $start) * 1000);
+        }
+
+        return $result;
+    }
+
+    /**
+     * The bundled fallback: a `node:vm` context in a child process on this
+     * worker. Convenient, and not a security boundary — a host without the
+     * sandbox service gets exactly what it asked for.
+     */
+    private function inLocalVm(string $code, array $input, int $timeout): array
+    {
         $payload = json_encode([
             'code' => $code,
             'input' => $input,
-            'timeout' => min($timeout, 30000),
+            'timeout' => $timeout,
         ]);
 
         $startTime = microtime(true);
@@ -102,8 +179,8 @@ class CodeRunner implements DescribesConfig, StepRunnerInterface
     public function describe(): array
     {
         return [
-            ['key' => 'code', 'label' => 'Code', 'type' => 'textarea', 'placeholder' => '// JavaScript exécuté dans une VM Node', 'help' => 'Le code tourne dans une VM isolée ; `return` fournit la sortie, `input` contient ce que l\'étape d\'avant a produit.'],
-            ['key' => 'timeout', 'label' => 'Timeout (secondes)', 'type' => 'number', 'placeholder' => '5', 'help' => 'La VM est tuée au-delà.'],
+            ['key' => 'code', 'label' => 'Code', 'type' => 'textarea', 'placeholder' => '// JavaScript exécuté dans le sandbox', 'help' => 'Le code tourne dans le service sandbox (conteneur sans route réseau) ; `return` fournit la sortie, `input` contient ce que l\'étape d\'avant a produit.'],
+            ['key' => 'timeout', 'label' => 'Timeout (secondes)', 'type' => 'number', 'placeholder' => '5', 'help' => 'Le script est tué au-delà (30 s maximum).'],
         ];
     }
 }

@@ -11,6 +11,8 @@ use App\Services\StepRunner\LoopRunner;
 use App\Services\StepRunner\StepRunnerInterface;
 use App\Services\StepRunner\StepRunnerService;
 use App\Services\StepRunner\TransformRunner;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class StepRunnerTest extends TestCase
@@ -245,5 +247,69 @@ class StepRunnerTest extends TestCase
 
         $this->assertTrue($result['success']);
         $this->assertSame(2, $result['data']);
+    }
+
+    public function test_code_runner_posts_to_the_sandbox_service_when_one_is_configured(): void
+    {
+        config([
+            'workless.code_step.enabled' => true,
+            'workless.code_step.sandbox_url' => 'http://sandbox:3000',
+        ]);
+
+        Http::fake([
+            'sandbox:3000/run' => Http::response(['success' => true, 'data' => 4, 'duration_ms' => 3]),
+        ]);
+
+        $runner = new CodeRunner;
+        $result = $runner->run(['a' => 1], ['code' => 'return input.a + 3;']);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(4, $result['data']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'http://sandbox:3000/run'
+                && $request['code'] === 'return input.a + 3;'
+                && $request['input'] === ['a' => 1]
+                && $request['timeout'] === 5000;
+        });
+    }
+
+    public function test_code_runner_says_when_the_sandbox_is_unreachable(): void
+    {
+        config([
+            'workless.code_step.enabled' => true,
+            'workless.code_step.sandbox_url' => 'http://sandbox:3000',
+        ]);
+
+        Http::fake([
+            'sandbox:3000/run' => function () {
+                throw new ConnectionException('Connection refused');
+            },
+        ]);
+
+        $runner = new CodeRunner;
+        $result = $runner->run([], ['code' => 'return 1;']);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('unreachable', $result['error']);
+        $this->assertStringContainsString('sandbox', $result['error']);
+    }
+
+    public function test_code_runner_reports_a_sandbox_error_status(): void
+    {
+        config([
+            'workless.code_step.enabled' => true,
+            'workless.code_step.sandbox_url' => 'http://sandbox:3000',
+        ]);
+
+        Http::fake([
+            'sandbox:3000/run' => Http::response(['success' => false, 'error' => 'boom'], 500),
+        ]);
+
+        $runner = new CodeRunner;
+        $result = $runner->run([], ['code' => 'return 1;']);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('HTTP 500', $result['error']);
     }
 }

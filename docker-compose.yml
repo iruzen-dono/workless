@@ -20,6 +20,9 @@ x-app-env: &app-env
   # The code step runs untrusted JavaScript in a vm context, which is not a
   # security boundary: off unless you say otherwise (see the README).
   WORKLESS_CODE_STEP_ENABLED: ${WORKLESS_CODE_STEP_ENABLED:-false}
+  # Where the code step runs when it is enabled: the `sandbox` service below
+  # (internal network, read-only root, no caps, memory/cpu/pids capped).
+  WORKLESS_SANDBOX_URL: ${WORKLESS_SANDBOX_URL:-http://sandbox:3000}
   WORKLESS_METRICS_ENABLED: ${WORKLESS_METRICS_ENABLED:-true}
   # There is no hermes binary inside this image: the agent is reached over HTTP,
   # through a bridge running on the host (see the README and
@@ -95,6 +98,11 @@ services:
       dockerfile: Dockerfile.backend
     container_name: workless-backend
     environment: *app-env
+    # `sandbox` is the internal-only network the code step's container lives
+    # on; `default` is everything else (postgres, redis, the frontend).
+    networks:
+      - default
+      - sandbox
     # Lets the container reach a bridge running on the host (the agent binary is
     # not in this image). No effect on Docker Desktop, where the name already
     # resolves; required on Linux.
@@ -138,6 +146,28 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+  # Code step sandbox: a Node vm behind an HTTP door, in a container with no
+  # route anywhere. Only the `sandbox` network (internal: no gateway, no
+  # Internet, not postgres or redis), read-only root, no capabilities, hard
+  # caps. It is the boundary a vm context is not.
+  sandbox:
+    build:
+      context: ./sandbox
+    container_name: workless-sandbox
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    networks:
+      - sandbox
+    restart: unless-stopped
+
   # Queue worker
   queue-worker:
     build:
@@ -148,6 +178,9 @@ services:
     # may spend its own 120 s): the worker's default of 60 killed both.
     command: php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=600
     environment: *app-env
+    networks:
+      - default
+      - sandbox
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -198,3 +231,10 @@ services:
 volumes:
   pgdata:
   redisdata:
+
+networks:
+  # Internal: Docker creates no gateway and forwards no traffic outside the
+  # network. `sandbox` reaches nobody but the two PHP containers that join it,
+  # and nobody outside reaches it.
+  sandbox:
+    internal: true

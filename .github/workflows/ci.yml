@@ -202,3 +202,14 @@ jobs:
 
       - name: Build the frontend image
         run: docker build -f Dockerfile.frontend -t workless-frontend:ci .
+
+      - name: Build the sandbox image
+        run: docker build -t workless-sandbox:ci ./sandbox
+
+      - name: The sandbox answers /run and /health
+        run: |
+          docker run -d --name sbx -p 127.0.0.1:3999:3000 workless-sandbox:ci
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:3999/health && break || sleep 1; done
+          curl -fsS -X POST http://127.0.0.1:3999/run -H 'Content-Type: application/json' \
+            -d '{"code":"return input.a + 1;","input":{"a":41},"timeout":2000}' | tee /dev/stderr | grep -q '"data":42'
+          docker rm -f sbx

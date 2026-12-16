@@ -344,19 +344,25 @@ stopping.
 
 ## `code`
 
-Runs JavaScript in a `node:vm` context. **Off by default** and not a security sandbox:
-see `README.md#known-limitations`. Enable with `WORKLESS_CODE_STEP_ENABLED=true`.
+Runs JavaScript in a `node:vm` context. **Off by default** (`WORKLESS_CODE_STEP_ENABLED=true`)
+and never a boundary on its own: in the compose stack the code is sent to the **`sandbox`
+service** (`WORKLESS_SANDBOX_URL`, default `http://sandbox:3000`) — a Node container on an
+`internal` network (no route out), read-only root, `cap_drop: ALL`, 128 MB / 0.5 CPU /
+128 pids, 256 KB body cap, 30 s timeout. Without that service the runner falls back to the
+bundled vm script on the worker, which shares its filesystem and network.
 
 | Key | Required | Default |
 |---|---|---|
 | `code` | **yes** | — |
-| `timeout` | no | `5000` ms |
+| `timeout` | no | `5000` ms (capped at 30000) |
 
-**Returns:** `stdout`, `duration_ms`, and the parsed value when the script returns JSON.
+**Returns:** the value the script returned as `data`, and `duration_ms`.
 
 **Fails when:** the instance has the step disabled — the message says
 `The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true…`, the
-same pattern as an unconfigured integration.
+same pattern as an unconfigured integration — or the sandbox is unreachable
+(`The code sandbox is unreachable at …`) or answered an error (`The code sandbox answered
+HTTP 500.`).
 
 ---
 
