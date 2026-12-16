@@ -288,6 +288,7 @@ class FailureThresholdTest extends TestCase
 
         $this->assertCount(1, $threshold);
         $this->assertNotNull($this->workflow->refresh()->failure_threshold_alerted_at);
+    }
 
     public function test_half_a_threshold_is_refused(): void
     {
