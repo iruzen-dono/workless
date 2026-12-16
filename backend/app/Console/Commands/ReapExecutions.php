@@ -78,10 +78,13 @@ class ReapExecutions extends Command
 
         // An approval nobody answered: the request carries its deadline and the
         // run waits in `paused`, which no other rule of this command looks at.
+        // The run has to still be paused: a request left pending by a run that
+        // was cancelled is closed by the cancel endpoint, not by an expiry.
         $expired = ApprovalRequest::query()
             ->where('status', 'pending')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', now())
+            ->whereHas('execution', fn ($q) => $q->where('status', 'paused'))
             ->orderBy('id')
             ->get();
 

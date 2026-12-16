@@ -7,6 +7,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **Cancelling a paused run closes its approval.** `POST /executions/{id}/cancel` marked the run
+  `cancelled` and left the `ApprovalRequest` `pending`: a later Approve resumed the cancelled run
+  and ran the rest of its graph, and once the request expired `workless:reap` turned the cancelled
+  run into a failure with the webhook and the threshold. Cancel now writes `cancelled` on the
+  request (with `responded_at`), `respond` answers `422` when the run is no longer `paused`, and
+  the reaper only expires requests whose run is still waiting on them. The approvals page shows a
+  **Cancelled** badge. (#195)
+- **A pending approval always carries its deadline.** Only the dispatcher wrote `expires_at`;
+  the demo seeder — and any direct `create()` — did not, and the reaper only looks at rows that
+  have a deadline, so the seeded run waited for ever. The model writes it on creation
+  (`WORKLESS_APPROVAL_TTL_HOURS`, 72), and a migration backfills pending rows created without one.
+  (#196)
 - **An approval nobody answers expires.** A paused run used to wait forever: no `expires_at`, the
   reaper ignored `paused`, no alert mentioned it — one unanswered request was one run asleep, and
   only the approvals page showed it. Every request now carries `expires_at` (creation +

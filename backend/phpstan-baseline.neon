@@ -217,12 +217,6 @@ parameters:
 			path: app/Http/Controllers/Api/ApprovalController.php
 
 		-
-			message: '#^Parameter \#1 \$execution of job class App\\Jobs\\DispatcherJob constructor expects App\\Models\\Execution in App\\Jobs\\DispatcherJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/ApprovalController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
 			identifier: property.notFound
 			count: 1

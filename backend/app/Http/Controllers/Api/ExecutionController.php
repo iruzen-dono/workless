@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
+use App\Models\ApprovalRequest;
 use App\Models\Execution;
 use App\Models\ExecutionStepResult;
 use App\Models\Workflow;
@@ -802,6 +803,15 @@ class ExecutionController extends Controller
             'status' => 'cancelled',
             'completed_at' => now(),
         ]);
+
+        // A paused run's request is a decision nobody can make any more. Left
+        // `pending`, a later answer would resume a run the user cancelled.
+        ApprovalRequest::where('execution_id', $execution->id)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'cancelled',
+                'responded_at' => now(),
+            ]);
 
         return response()->json([
             'message' => 'Execution cancelled.',

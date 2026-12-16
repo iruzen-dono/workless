@@ -13,6 +13,7 @@ import {
   Loader2,
   Clock,
   TimerOff,
+  Ban,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -268,6 +269,11 @@ export default function ApprovalsPage() {
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-faint bg-surface/40 px-2 py-0.5 border border-rule">
                           <TimerOff className="h-3 w-3" />
                           Expired
+                        </span>
+                      ) : approval.status === "cancelled" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-faint bg-surface/40 px-2 py-0.5 border border-rule">
+                          <Ban className="h-3 w-3" />
+                          Cancelled
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-ochre bg-ochre/8 px-2 py-0.5 rounded-none border border-ochre/40">

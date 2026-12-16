@@ -28,6 +28,24 @@ class ApprovalRequest extends Model
         ];
     }
 
+    /**
+     * A pending request always carries its deadline, whoever created it.
+     *
+     * The dispatcher writes `expires_at` when it pauses a run, but the demo
+     * seeder — and any future import or test that builds a row by hand — went
+     * straight through `create()`. The reaper only looks at requests that have
+     * a deadline, so those waited for ever. The rule lives on the model so that
+     * no caller has to remember it.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (ApprovalRequest $request): void {
+            if (($request->status ?? 'pending') === 'pending' && $request->expires_at === null) {
+                $request->expires_at = now()->addHours((int) config('workless.approval_ttl_hours', 72));
+            }
+        });
+    }
+
     public function execution(): BelongsTo
     {
         return $this->belongsTo(Execution::class);

@@ -54,6 +54,15 @@ class ApprovalController extends Controller
             return response()->json(['message' => 'This request has already been responded to.'], 422);
         }
 
+        // A pending request is not enough: the run itself has to be waiting on
+        // it. A cancelled (or otherwise finished) run leaves its request behind
+        // — answering it would wake a run the user stopped on purpose.
+        $execution = $approvalRequest->execution;
+
+        if (! $execution instanceof Execution || $execution->status !== 'paused') {
+            return response()->json(['message' => 'This run is no longer waiting for an approval.'], 422);
+        }
+
         // The deadline passed while nobody answered: the run is already dead on
         // paper, and approving it now would wake nothing. Expire it for real —
         // same outcome as the reaper — and say so.
@@ -79,7 +88,6 @@ class ApprovalController extends Controller
 
         // Resume execution if approved
         if ($decision === 'approved') {
-            $execution = $approvalRequest->execution;
             $execution->update([
                 'status' => 'running',
                 'resumed_at' => now(),
@@ -95,7 +103,6 @@ class ApprovalController extends Controller
         }
 
         // If rejected, mark execution as failed
-        $execution = $approvalRequest->execution;
         $execution->update([
             'status' => 'failed',
             'completed_at' => now(),

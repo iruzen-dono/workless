@@ -494,7 +494,7 @@ export interface Approval {
   step_label?: string;
   message?: string;
   input_snapshot?: JsonObject;
-  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | 'cancelled';
   requested_at: string;
   responded_at?: string;
   expires_at?: string;

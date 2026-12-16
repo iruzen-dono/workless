@@ -34,6 +34,13 @@ final class ApprovalExpiry
             return null;
         }
 
+        // The request outlived its run: a run that is no longer paused — the
+        // user cancelled it, or something else closed it — is not failed by an
+        // expiry. Only the run that is still waiting has an expiry to reap.
+        if ($execution->status !== 'paused') {
+            return null;
+        }
+
         $hours = $this->ttlHours($request);
 
         $message = "Approval request #{$request->id} expired after {$hours}h without an answer: "
