@@ -2,10 +2,10 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -71,7 +71,7 @@ class SlackRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
             : 15;
 
         try {
-            $response = Http::acceptJson()->asJson()->timeout($timeout)->post($url, $payload);
+            $response = Outbound::client($timeout)->acceptJson()->asJson()->post($url, $payload);
         } catch (ConnectionException $e) {
             Log::warning('SlackRunner: connection failed', ['error' => $e->getMessage()]);
 

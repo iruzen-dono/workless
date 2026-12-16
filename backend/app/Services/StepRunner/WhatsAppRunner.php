@@ -6,7 +6,6 @@ use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -160,7 +159,7 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
             ];
         }
 
-        $response = Http::withToken($token)->acceptJson()->asJson()->timeout($timeout)
+        $response = Outbound::client($timeout)->withToken($token)->acceptJson()->asJson()
             ->post(self::GRAPH.'/'.$phoneNumberId.'/messages', $payload);
 
         if (! $response->successful()) {
