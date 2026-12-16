@@ -6,8 +6,23 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-### Added
-- _Nothing yet._
+### Fixed
+- **A threshold armed without a webhook no longer burns its window.** Without `failure_webhook_url`
+  the rule fired, stamped `failure_threshold_alerted_at` and sent nothing — 60 minutes of silence
+  nobody could see. Now the crossing writes a `warn` line in the run's own log and leaves the
+  window open: adding the webhook later makes the next failure ring. (#178)
+- **Half a threshold is a validation error.** `failure_threshold_minutes` alone was accepted,
+  stored and inert (`evaluate()` returns when the count is null). The pair is now `required_with`
+  each other — one without the other answers `422`; the builder stopped sending a window without
+  a count too. (#179)
+- **A run paused at an approval blocks a version restore.** The guard listed `pending` and
+  `running` only; restore deletes every step and `resume_step_id` is `nullOnDelete`, so a paused
+  run came back with a null cursor and restarted from the top, in silence, on a graph it never
+  started with. `paused` is in the guard, and the docs say out loud that a run reads the live
+  graph (its pinned version is the record). (#177)
+- **Rotating a key no longer resets its rate-limit window.** The limiter bucketed by key id, so a
+  throttled caller got a fresh window by rotating the secret it was given. `api_keys.rate_bucket`
+  is copied across rotations; a throttled key stays throttled. (#180)
 
 ## [0.14.1] - 2026-12-14
 
