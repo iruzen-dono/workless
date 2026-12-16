@@ -51,8 +51,11 @@ class WorkflowController extends Controller
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
             'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
-            'failure_threshold_count' => ['nullable', 'integer', 'min:2', 'max:100'],
-            'failure_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            // The pair is the rule: a window without a count can never fire, so
+            // the API refuses half of it instead of storing a setting that does
+            // nothing.
+            'failure_threshold_count' => ['nullable', 'required_with:failure_threshold_minutes', 'integer', 'min:2', 'max:100'],
+            'failure_threshold_minutes' => ['nullable', 'required_with:failure_threshold_count', 'integer', 'min:1', 'max:1440'],
         ]);
 
         if ($validator->fails()) {
@@ -112,8 +115,11 @@ class WorkflowController extends Controller
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'failure_webhook_url' => ['nullable', 'url', 'max:2048'],
             'failure_webhook_format' => ['nullable', 'in:generic,slack,discord'],
-            'failure_threshold_count' => ['nullable', 'integer', 'min:2', 'max:100'],
-            'failure_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            // The pair is the rule: a window without a count can never fire, so
+            // the API refuses half of it instead of storing a setting that does
+            // nothing.
+            'failure_threshold_count' => ['nullable', 'required_with:failure_threshold_minutes', 'integer', 'min:2', 'max:100'],
+            'failure_threshold_minutes' => ['nullable', 'required_with:failure_threshold_count', 'integer', 'min:1', 'max:1440'],
             'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 

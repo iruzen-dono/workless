@@ -86,7 +86,9 @@ export function FailureAlertButton({
     // for `workflow.failure_threshold` to land, so it is cleared with it.
     const clearChannel = trimmed === "";
     const count = clearChannel || draftCount === "" ? null : Number(draftCount);
-    const minutes = clearChannel ? null : draftMinutes === "" ? (count === null ? null : 60) : Number(draftMinutes);
+    // No count, no window: a window typed without a count is not a rule, and
+    // the server now refuses it (`required_with`) — it used to be stored inert.
+    const minutes = clearChannel || count === null ? null : draftMinutes === "" ? 60 : Number(draftMinutes);
 
     if (count !== null && (!Number.isInteger(count) || count < 2 || count > 100)) {
       toast.error("Le seuil demande un nombre entier entre 2 et 100 échecs");
