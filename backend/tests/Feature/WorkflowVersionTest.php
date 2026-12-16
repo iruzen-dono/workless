@@ -164,6 +164,29 @@ class WorkflowVersionTest extends TestCase
             ->assertStatus(409);
     }
 
+    public function test_restore_is_refused_while_an_execution_is_paused_for_an_approval(): void
+    {
+        $step = Step::factory()->create(['workflow_id' => $this->workflow->id, 'step_type' => 'delay', 'config' => []]);
+        $version = $this->pin();
+
+        // An approval pauses the run at the gate, `resume_step_id` pointing at
+        // the step it must come back to.
+        $paused = Execution::factory()->create([
+            'workflow_id' => $this->workflow->id,
+            'status' => 'paused',
+            'started_at' => now(),
+            'resume_step_id' => $step->id,
+        ]);
+
+        $this->postJson("/api/workflows/{$this->workflow->id}/versions/{$version->id}/restore")
+            ->assertStatus(409);
+
+        // And the cursor is still there: a restore deletes the steps, and the
+        // foreign key is nullOnDelete — the resumed run would silently restart
+        // from the top on a graph it never started with.
+        $this->assertSame($step->id, $paused->refresh()->resume_step_id);
+    }
+
     public function test_versions_are_scoped_to_the_workspace_and_the_workflow(): void
     {
         Step::factory()->create(['workflow_id' => $this->workflow->id, 'step_type' => 'delay', 'config' => []]);

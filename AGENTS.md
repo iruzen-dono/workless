@@ -131,6 +131,12 @@ Two sessions can share one checkout: check `git status` and
 - **The live view is SSE.** `GET /executions/{id}/stream` closes on a terminal
   status or after 120 s; `nginx.conf` disables fastcgi buffering for that path
   only. The executions list streams its active rows the same way.
+- **A run walks the live graph, its version is the record.** `DispatcherJob` reads
+  `$execution->workflow->steps()` at every step (`:88`, `:173`); an edit that lands
+  mid-run reaches the remaining steps, and `replay` is what proves an old definition.
+  `restore` is refused while a `pending`, `running` or `paused` execution exists —
+  restore deletes every step and `resume_step_id` is `nullOnDelete`, so a paused run
+  would restart from the top on a graph it never started with.
 - **`retry` and `replay` are not the same thing.** `retry` resumes the live graph
   at the failed step; `replay` materialises the execution's pinned definition
   into a throwaway draft workflow and runs that copy, so the old run can be

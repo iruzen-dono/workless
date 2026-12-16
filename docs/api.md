@@ -246,7 +246,7 @@ curl -s localhost:8000/api/workflows/1/versions/42 -H "Authorization: Bearer $TO
 curl -s -X POST localhost:8000/api/workflows/1/versions/42/restore \
   -H "Authorization: Bearer $TOKEN"
 # 200 {"message":"Restored version 3 as version 8.","data":{"restored_from":3,"version":8,...}}
-# 409 while an execution is running · 422 if that version has no steps
+# 409 while an execution is pending, running or paused (an approval gate) · 422 if the version has no steps
 
 # what changed between two pinned definitions (the run used 3, the graph is now 8)
 curl -s localhost:8000/api/workflows/1/versions/42/diff/57 -H "Authorization: Bearer $TOKEN"
