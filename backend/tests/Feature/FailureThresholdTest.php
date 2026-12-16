@@ -288,5 +288,34 @@ class FailureThresholdTest extends TestCase
 
         $this->assertCount(1, $threshold);
         $this->assertNotNull($this->workflow->refresh()->failure_threshold_alerted_at);
+
+    public function test_half_a_threshold_is_refused(): void
+    {
+        // A window without a count can never fire: the API refuses half a rule
+        // instead of storing a setting that does nothing.
+        $this->putJson("/api/workflows/{$this->workflow->id}", [
+            'failure_threshold_minutes' => 30,
+        ])->assertStatus(422);
+
+        $this->putJson("/api/workflows/{$this->workflow->id}", [
+            'failure_threshold_count' => 3,
+        ])->assertStatus(422);
+
+        $this->putJson("/api/workflows/{$this->workflow->id}", [
+            'failure_threshold_count' => 3,
+            'failure_threshold_minutes' => 30,
+        ])->assertOk();
+
+        $fresh = $this->workflow->refresh();
+        $this->assertSame(3, $fresh->failure_threshold_count);
+        $this->assertSame(30, $fresh->failure_threshold_minutes);
+
+        // Disarming the pair is still allowed.
+        $this->putJson("/api/workflows/{$this->workflow->id}", [
+            'failure_threshold_count' => null,
+            'failure_threshold_minutes' => null,
+        ])->assertOk();
+
+        $this->assertNull($this->workflow->refresh()->failure_threshold_count);
     }
 }

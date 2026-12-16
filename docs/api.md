@@ -166,8 +166,9 @@ rule — and the alert then fires once per window, on the run that crosses it:
 curl -s -X PUT localhost:8000/api/workflows/12 \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"failure_threshold_count":4,"failure_threshold_minutes":60}'
-# 422 if count < 2 (that is just the per-run alert) or minutes outside 1..1440
-# null on either field disables the rule; it reuses failure_webhook_url/_format
+# 422 if count < 2 (that is just the per-run alert), minutes outside 1..1440, or
+# if only one of the two is sent — the pair is the rule (required_with)
+# null on both disables it; it reuses failure_webhook_url/_format
 ```
 
 The generic body is `{"event":"workflow.failure_threshold","workflow":{…},"window":{"minutes":60,"failures":4,"threshold":4},"last_execution":{…},"url":"…"}`;
