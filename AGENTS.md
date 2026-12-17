@@ -7,6 +7,8 @@ commit.
 ## Layout
 
 ```
+sandbox/                the code step's container: Node vm behind POST /run
+  server.cjs, runner.cjs  (internal network, read_only, cap_drop ALL, 128m/0.5cpu/128pids)
 backend/                Laravel 13 API, owns the graph and runs it
   app/Http/Controllers/Api/   one controller per resource (17 files)
   app/Http/Middleware/        SetCurrentWorkspace, EnsureRole (role:admin), AuthenticateApiKey
