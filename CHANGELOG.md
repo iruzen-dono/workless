@@ -6,6 +6,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Changed
+- **The `code` step refuses to run without its sandbox.** With `WORKLESS_CODE_STEP_ENABLED=true`
+  and no `WORKLESS_SANDBOX_URL`, the runner used to fall back silently to the bundled
+  `node:vm` script in the worker — which shares the worker's filesystem and network and is not
+  a security boundary. It now answers an explicit error naming both variables; accepting that
+  fallback takes `WORKLESS_CODE_STEP_VM_FALLBACK=true` (default false). The compose stack sets
+  `WORKLESS_SANDBOX_URL` and is unaffected.
+
 ### Added
 - _Nothing yet._
 

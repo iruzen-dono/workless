@@ -61,7 +61,8 @@ missing is the ecosystem around it: no package format, no discovery, no install
 command. And the `code` step: still opt-in, and in the compose stack it runs in a
 dedicated `sandbox` container (internal network with no route out, read-only root, no
 capabilities, memory/cpu/pids caps) rather than in the worker — on a bare host without that
-service it falls back to a `node:vm` context, which is not a boundary. Tenant
+service it refuses the step unless `WORKLESS_CODE_STEP_VM_FALLBACK=true` accepts the
+`node:vm` fallback, which is not a boundary. Tenant
 isolation is enforced on the paths a workflow can reach — `sub_workflow` resolves
 inside the caller's workspace, `database_query` reads declared datasets rather
 than SQL, and a shared audit link is scoped to one run — but it is a model, not a
@@ -92,9 +93,10 @@ Stated up front so nobody discovers them at 2am:
   filesystem, `cap_drop: ALL`, `no-new-privileges`, 128 MB / 0.5 CPU / 128 pids, a 256 KB
   body cap and a 30 s timeout. The vm alone is not a security boundary — the container
   around it is. On a host without the sandbox service (no `WORKLESS_SANDBOX_URL`) the
-  runner falls back to the bundled `node:vm` script in the worker, which shares the
-  container's filesystem and network: there, a workflow could read another workspace's
-  encrypted credentials. The compose stack is the supported way to run it.
+  step is **refused**: accepting the bundled `node:vm` fallback in the worker — which
+  shares the container's filesystem and network, where a workflow could read another
+  workspace's encrypted credentials — takes an explicit
+  `WORKLESS_CODE_STEP_VM_FALLBACK=true`. The compose stack is the supported way to run it.
 - **`database_query` reads datasets, not SQL.** The step used to run whatever
   `select` the config carried, wrapped so it could not write — which said nothing
   about *whose* rows, so a member of one workspace could read every tenant's runs.

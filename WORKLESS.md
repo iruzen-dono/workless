@@ -452,7 +452,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
 - [x] Rate limiting (login 5/min, register 10/h, webhook 60/min) — et **quota par clé d'API** : `rate_limit` à la création (1–10000), `429` + `Retry-After` + `X-RateLimit-*` au-delà, bucket propre à chaque clé
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
-- [x] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; dans le compose il tourne dans le service **`sandbox`** (réseau `internal`, root read-only, `cap_drop: ALL`, 128 Mo / 0,5 CPU / 128 pids) via `WORKLESS_SANDBOX_URL`, et sans ce service le runner retombe sur le script vm du worker (pas une frontière)
+- [x] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; dans le compose il tourne dans le service **`sandbox`** (réseau `internal`, root read-only, `cap_drop: ALL`, 128 Mo / 0,5 CPU / 128 pids) via `WORKLESS_SANDBOX_URL` ; sans ce service l'étape est **refusée**, sauf `WORKLESS_CODE_STEP_VM_FALLBACK=true` pour accepter le repli vm du worker (pas une frontière)
 - [ ] Librairie communautaire de workflows
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé

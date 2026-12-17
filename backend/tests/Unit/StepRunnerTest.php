@@ -232,9 +232,31 @@ class StepRunnerTest extends TestCase
         $this->assertStringContainsString('No code', $result['error']);
     }
 
+    public function test_code_runner_refuses_without_a_sandbox_service_or_an_explicit_vm_fallback(): void
+    {
+        // Enabled, no sandbox URL, no fallback accepted: refuse. The assert
+        // runs before the node binary is looked at, so this passes on a host
+        // without Node too.
+        config([
+            'workless.code_step.enabled' => true,
+            'workless.code_step.sandbox_url' => '',
+            'workless.code_step.vm_fallback' => false,
+        ]);
+
+        $runner = new CodeRunner;
+        $result = $runner->run([], ['code' => 'return 1 + 1;']);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('WORKLESS_SANDBOX_URL', $result['error']);
+        $this->assertStringContainsString('WORKLESS_CODE_STEP_VM_FALLBACK', $result['error']);
+    }
+
     public function test_code_runner_executes_javascript(): void
     {
-        config(['workless.code_step.enabled' => true]);
+        config([
+            'workless.code_step.enabled' => true,
+            'workless.code_step.vm_fallback' => true,
+        ]);
 
         $node = config('workless.node_path', 'node');
         $version = trim((string) shell_exec(escapeshellarg($node).' -v 2>/dev/null'));
