@@ -40,7 +40,7 @@ frontend/               Next.js 16 App Router client (React Flow canvas)
                               (list, detail, compare with a field-level diff), analytics, queue,
                               schedules, approvals, integrations, keys, assistant
   src/components/ui/query-error.tsx  what a page shows when its query failed
-  e2e/                        Playwright suite: 12 specs, 26 tests
+  e2e/                        Playwright suite: 13 specs, 27 tests
 docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
                         RELEASING.md, demo.gif, cover.png, engine.svg
 WORKLESS.md             the full specification
@@ -218,10 +218,10 @@ object with one field changed must not require eyeballing two blobs.
 
 ## Known gaps
 
-- The browser suite (12 specs, 26 tests) reaches every page, and one spec now POSTs a
-  **signed webhook** against the real server (raw body, HMAC from Node's crypto,
-  idempotency replay). A schedule is still only covered at the PHPUnit level: the e2e
-  environment has no scheduler ticking.
+- The browser suite (13 specs, 27 tests) reaches every page; one spec POSTs a **signed
+  webhook** against the real server (raw body, HMAC from Node's crypto, idempotency
+  replay) and one ticks the scheduler itself — `php artisan schedule:check` in the same
+  SQLite file — because the e2e environment has no scheduler running.
 - The `code` step runs in a `node:vm` sandbox, not a container.
 - API keys can be revoked and re-created, but not rotated: there is no "replace
   this key, keep its ceiling" action, and the page does not pretend otherwise.
