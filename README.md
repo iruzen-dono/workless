@@ -71,15 +71,17 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **26 browser tests across 12 specs, not a suite.** Playwright drives the login and
+- **27 browser tests across 13 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).
   It also covers the builder — drag a step, save, reload, graph persisted, an axe pass
   and a keyboard-only path — the executions list and its pager, retry from a failed
-  step, the comparison of two runs, the run ribbon with its audit document, and a step
-  type registered outside the built-in list. What is still hand-checked: logout, the
-  401 redirect, and the live SSE refresh.
+  step, the comparison of two runs, the run ribbon with its audit document, a step
+  type registered outside the built-in list, and a schedule that fires: the e2e
+  environment has no scheduler ticking, so that spec runs one `php artisan
+  schedule:check` itself against the same database. What is still hand-checked:
+  logout, the 401 redirect, and the live SSE refresh.
 - **Live view is SSE, not WebSocket.** The execution detail page subscribes to
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.
