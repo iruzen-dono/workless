@@ -16,6 +16,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   says the client is French-only and the builder is desktop (both deliberate).
 
 ### Fixed
+- **The condition panel offers every operator the runner reads.** The select listed 5 of them
+  (`==`, `!=`, `>`, `<`, `contains`) — `>=`, the one a health probe needs, could not be picked
+  from the builder, though the runner has always supported it, along with `<=`, `not_contains`,
+  `starts_with`, `ends_with`, `is_empty`, `is_not_empty`. The `in_array` pair stays out: its
+  value would have to be an array and the field is text. `StepRunnerTest` walks the offered
+  list and fails if one returns false on a true case.
 - **Export actually exports something import can read.** Three "Exporter" entry points existed
   and none produced a file that could come back: the list menu fetched `/steps` with a bare
   `fetch` (no bearer token → no steps, and never any edge), the builder's canvas dump wrote node

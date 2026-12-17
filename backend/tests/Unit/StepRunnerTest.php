@@ -334,4 +334,36 @@ class StepRunnerTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('HTTP 500', $result['error']);
     }
+
+    public function test_every_operator_the_panel_offers_is_one_the_runner_reads(): void
+    {
+        $runner = new ConditionRunner;
+        $panel = collect($runner->describe())->firstWhere('key', 'operator')['options'];
+        $offered = array_column($panel, 'value');
+
+        // A case that must come out true, per offered operator.
+        $truthy = [
+            '==' => ['hello', 'hello'],
+            '!=' => ['hello', 'bye'],
+            '>' => [5, 4],
+            '>=' => [5, 5],
+            '<' => [4, 5],
+            '<=' => [5, 5],
+            'contains' => ['hello', 'ell'],
+            'not_contains' => ['hello', 'xyz'],
+            'starts_with' => ['hello', 'he'],
+            'ends_with' => ['hello', 'lo'],
+            'is_empty' => ['', ''],
+            'is_not_empty' => ['x', ''],
+        ];
+
+        foreach ($offered as $operator) {
+            $this->assertArrayHasKey($operator, $truthy, "operator {$operator} is offered but has no test case");
+            [$actual, $value] = $truthy[$operator];
+
+            $result = $runner->run(['v' => $actual], ['field' => 'v', 'operator' => $operator, 'value' => $value]);
+
+            $this->assertTrue($result['result'], "operator {$operator} is offered by the panel but returned false on a true case");
+        }
+    }
 }

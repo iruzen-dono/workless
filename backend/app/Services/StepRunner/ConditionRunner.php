@@ -51,7 +51,24 @@ class ConditionRunner implements DescribesConfig, StepRunnerInterface
     {
         return [
             ['key' => 'field', 'label' => 'Field', 'type' => 'text', 'placeholder' => 'data.status', 'help' => 'Le chemin de la valeur à tester, dans ce que l\'étape précédente a produit.'],
-            ['key' => 'operator', 'label' => 'Operator', 'type' => 'select', 'options' => [['value' => '==', 'label' => '=='], ['value' => '!=', 'label' => '!='], ['value' => '>', 'label' => '>'], ['value' => '<', 'label' => '<'], ['value' => 'contains', 'label' => 'contains']]],
+            // Every operator the runner reads (minus the in_array pair: their value
+            // has to be an array and the field below is text, so offering them
+            // would be a choice that can never be true). A select that offers 5 of
+            // the 15 made `>=` — the one a health probe needs — unreachable.
+            ['key' => 'operator', 'label' => 'Operator', 'type' => 'select', 'options' => [
+                ['value' => '==', 'label' => '=='],
+                ['value' => '!=', 'label' => '!='],
+                ['value' => '>', 'label' => '>'],
+                ['value' => '>=', 'label' => '>='],
+                ['value' => '<', 'label' => '<'],
+                ['value' => '<=', 'label' => '<='],
+                ['value' => 'contains', 'label' => 'contains'],
+                ['value' => 'not_contains', 'label' => 'not_contains'],
+                ['value' => 'starts_with', 'label' => 'starts_with'],
+                ['value' => 'ends_with', 'label' => 'ends_with'],
+                ['value' => 'is_empty', 'label' => 'is_empty'],
+                ['value' => 'is_not_empty', 'label' => 'is_not_empty'],
+            ]],
             ['key' => 'value', 'label' => 'Value', 'type' => 'text', 'placeholder' => 'active'],
         ];
     }
