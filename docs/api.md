@@ -42,19 +42,19 @@ curl -s localhost:8123/api/templates -H "Authorization: Bearer $TOKEN" -H 'Accep
 
 ```
 8 templates
-- slack-notify       | Webhook → Slack                          | 2 steps
-- ai-triage          | Triage IA → Discord                      | 3 steps
-- daily-report       | Rapport quotidien par email              | 3 steps
-- http-health-check  | Sonde HTTP → alerte                      | 4 steps
-- ai-email-summary   | Résumé IA → email                        | 3 steps
-- sql-digest         | Digest SQL quotidien                     | 4 steps
-- approval-publish   | Brouillon IA → validation → publication   | 5 steps
-- loop-batch         | Lot de lignes → API                      | 5 steps
+- saas-health-telegram   | Mes SaaS : sonde de santé → Telegram         | 3 steps
+- deploy-smoke-test      | Push sur main → vérifier que le site répond  | 4 steps
+- quote-followup         | Devis sans réponse → relance à J+3           | 4 steps
+- sonarr-episode         | Sonarr / Radarr : épisode prêt → Telegram    | 3 steps
+- ai-triage              | Ticket entrant → triage IA → Discord         | 3 steps
+- approval-publish       | Brouillon → validation humaine → publication | 5 steps
+- runs-digest            | Bilan des exécutions Workless → Telegram     | 4 steps
+- github-release-discord | Nouvelle release GitHub → Discord            | 3 steps
 ```
 
 ```bash
 curl -s -X POST localhost:8123/api/templates/ai-triage -H "Authorization: Bearer $TOKEN"
-# 201 {"message":"Workflow created from template.","data":{"id":1,"name":"Triage IA → Discord",...},
+# 201 {"message":"Workflow created from template.","data":{"id":1,"name":"Ticket entrant → triage IA → Discord",...},
 #      "rev":"656ce63ff3b68a7c5b1a4cc950e2585e44c3dbe2ea1c21b98d43503d48e0d9fd"}
 ```
 

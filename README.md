@@ -158,9 +158,9 @@ curl -s -X POST localhost:8000/api/auth/register \
 ```
 
 Queue: set `QUEUE_CONNECTION=redis` and run
-`php artisan queue:work --queue=high,default,low` in a second terminal (the
-dispatcher routes a run by priority — `high` for a manual run — so a worker
-left on its default `default` queue never picks one up). Or `sync` for a
+`php artisan queue:work --queue=high,default,low` in a second terminal (a
+manual run is dispatched to the `high` queue — a worker left on its default
+`default` queue never picks one up). Or `sync` for a
 single-process test. The scheduler needs
 `php artisan schedule:work` — cron schedules are evaluated by `schedule:check`
 every minute, with no external dependency.

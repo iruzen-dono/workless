@@ -6,7 +6,25 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A manual run reaches the worker again.** `ExecutionStarter` dispatches `onQueue('high')`
+  (a manual run from the builder, the CLI, the assistant), and the compose worker listened
+  only to `--queue=default`: the execution stayed `pending` for ever and nothing in the logs
+  said why. The worker now listens to `--queue=high,default,low`; README and WORKLESS.md say
+  the same. Webhooks, schedules and approvals dispatch to `default` and were never hit.
+  `QueueWorkerCommandTest` pins the compose line and both docs.
+
 ### Changed
+- **The starter templates are the ones we actually run.** The eight generic starters
+  (`slack-notify`, `daily-report`, …) are replaced: **`saas-health-telegram`** (schedule →
+  `/up` → error branch → Telegram), **`deploy-smoke-test`** (webhook → 60 s → `/up` →
+  Telegram), **`quote-followup`** (webhook → 3 days → if still not accepted → Telegram),
+  **`sonarr-episode`** (webhook → `eventType = Download` → Telegram), **`ai-triage`** (ticket →
+  local model → Discord), **`approval-publish`** (draft → human approval → publish →
+  Telegram), **`runs-digest`** (schedule → executions dataset → local model → Telegram),
+  **`github-release-discord`** (webhook → `action = published` → Discord). Each description
+  says what has to be filled in. The URL probes use the **error edge** (a non-2xx is a failed
+  step) instead of a condition a failing request would never reach.
 - **The `code` step refuses to run without its sandbox.** With `WORKLESS_CODE_STEP_ENABLED=true`
   and no `WORKLESS_SANDBOX_URL`, the runner used to fall back silently to the bundled
   `node:vm` script in the worker — which shares the worker's filesystem and network and is not

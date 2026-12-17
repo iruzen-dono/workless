@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Clock, Workflow, Zap } from "lucide-react";
+import { Activity, Bell, Clock, Database, Rocket, Send, ShieldCheck, Tv, Workflow, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,13 @@ const ICONS: Record<string, React.ReactNode> = {
   Zap: <Zap className="h-6 w-6" />,
   Clock: <Clock className="h-6 w-6" />,
   Workflow: <Workflow className="h-6 w-6" />,
+  Activity: <Activity className="h-6 w-6" />,
+  Rocket: <Rocket className="h-6 w-6" />,
+  Send: <Send className="h-6 w-6" />,
+  Tv: <Tv className="h-6 w-6" />,
+  ShieldCheck: <ShieldCheck className="h-6 w-6" />,
+  Database: <Database className="h-6 w-6" />,
+  Bell: <Bell className="h-6 w-6" />,
 };
 
 export default function TemplateBrowser({

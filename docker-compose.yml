@@ -177,8 +177,9 @@ services:
     # --timeout above the longest step (a delay holds the worker, an agent run
     # may spend its own 120 s): the worker's default of 60 killed both.
     # The queue list is every priority the dispatcher routes to (ExecutionStarter
-    # → onQueue high|default|low, a manual run defaults to `high`): a worker on
-    # `default` alone left every manual, webhook and schedule run pending for ever.
+    # → onQueue high|default|low): a manual run from the builder, the CLI or the
+    # assistant goes to `high`, so a worker on `default` alone left those pending
+    # for ever. Webhooks, schedules and approvals dispatch to `default`.
     command: php artisan queue:work redis --queue=high,default,low --sleep=3 --tries=3 --timeout=600
     environment: *app-env
     networks:

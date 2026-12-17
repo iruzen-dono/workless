@@ -47,15 +47,15 @@ class TemplateTest extends TestCase
 
     public function test_a_template_can_be_instantiated_into_the_workspace(): void
     {
-        $response = $this->postJson('/api/templates/slack-notify')->assertCreated();
+        $response = $this->postJson('/api/templates/saas-health-telegram')->assertCreated();
 
         $workflowId = $response->json('data.id');
         $workflow = Workflow::findOrFail($workflowId);
 
         $this->assertSame($this->workspace->id, $workflow->workspace_id);
         $this->assertSame('draft', $workflow->status);
-        $this->assertSame(2, Step::where('workflow_id', $workflowId)->count());
-        $this->assertSame(1, StepConnection::where('workflow_id', $workflowId)->count());
+        $this->assertSame(3, Step::where('workflow_id', $workflowId)->count());
+        $this->assertSame(2, StepConnection::where('workflow_id', $workflowId)->count());
         $this->assertSame(64, strlen($response->json('rev')));
 
         $detail = $this->getJson("/api/workflows/{$workflowId}")->assertOk();
