@@ -176,7 +176,10 @@ services:
     container_name: workless-queue
     # --timeout above the longest step (a delay holds the worker, an agent run
     # may spend its own 120 s): the worker's default of 60 killed both.
-    command: php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=600
+    # The queue list is every priority the dispatcher routes to (ExecutionStarter
+    # → onQueue high|default|low, a manual run defaults to `high`): a worker on
+    # `default` alone left every manual, webhook and schedule run pending for ever.
+    command: php artisan queue:work redis --queue=high,default,low --sleep=3 --tries=3 --timeout=600
     environment: *app-env
     networks:
       - default

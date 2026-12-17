@@ -155,8 +155,11 @@ curl -s -X POST localhost:8000/api/auth/register \
 # 201 {"message":"Registration successful.","data":{"token":"1|...","workspace":{"slug":"demo-fpf3"}}}
 ```
 
-Queue: set `QUEUE_CONNECTION=redis` and run `php artisan queue:work` in a second
-terminal (or `sync` for a single-process test). The scheduler needs
+Queue: set `QUEUE_CONNECTION=redis` and run
+`php artisan queue:work --queue=high,default,low` in a second terminal (the
+dispatcher routes a run by priority — `high` for a manual run — so a worker
+left on its default `default` queue never picks one up). Or `sync` for a
+single-process test. The scheduler needs
 `php artisan schedule:work` — cron schedules are evaluated by `schedule:check`
 every minute, with no external dependency.
 

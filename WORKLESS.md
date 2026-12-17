@@ -32,7 +32,7 @@ l'étape `code`.
 | **PostgreSQL 16** | Données principales |
 | **Redis** | Queue driver + cache |
 | **Laravel Sanctum** | Auth + API tokens |
-| **Node.js (`node:vm`)** | Exécution des steps `code` (VM avec timeout, **pas** de conteneur) |
+| **Node.js** | Steps `code` — service `sandbox` (conteneur dédié : réseau `internal`, root read-only, 128 Mo / 0,5 CPU, timeout 30 s) via `WORKLESS_SANDBOX_URL` ; sans ce service, repli `node:vm` dans le worker (pas une frontière) |
 
 Temps réel : la page d'exécution consomme **`GET /executions/{id}/stream`** en
 server-sent events (un frame par changement, fermeture au statut terminal). Pas de
@@ -642,7 +642,7 @@ services:
 
   queue:
     build: ./backend
-    command: php artisan queue:work
+    command: php artisan queue:work --queue=high,default,low
     depends_on: [postgres, redis]
 
   frontend:

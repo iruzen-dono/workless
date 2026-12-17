@@ -222,9 +222,11 @@ object with one field changed must not require eyeballing two blobs.
   webhook** against the real server (raw body, HMAC from Node's crypto, idempotency
   replay) and one ticks the scheduler itself — `php artisan schedule:check` in the same
   SQLite file — because the e2e environment has no scheduler running.
-- The `code` step runs in a `node:vm` sandbox, not a container.
-- API keys can be revoked and re-created, but not rotated: there is no "replace
-  this key, keep its ceiling" action, and the page does not pretend otherwise.
+- The `code` step runs in the `sandbox` service — its own container (internal
+  network, read-only root, 128 MB / 0.5 CPU / 128 pids, 30 s) — when
+  `WORKLESS_SANDBOX_URL` is set, as it is in the compose stack. Without that
+  service the runner falls back to a `node:vm` context in the worker, which is
+  not a boundary: documented, not forbidden.
 - `workless:schedule-health` cannot see a dead *scheduler* — only the heartbeat
   gauge can, and only if the instance scrapes `/api/metrics`.
 - No responsive layout is specified or tested: the client is built for a desktop
