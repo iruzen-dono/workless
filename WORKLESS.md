@@ -453,7 +453,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rate limiting (login 5/min, register 10/h, webhook 60/min) — et **quota par clé d'API** : `rate_limit` à la création (1–10000), `429` + `Retry-After` + `X-RateLimit-*` au-delà, bucket propre à chaque clé
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
 - [x] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; dans le compose il tourne dans le service **`sandbox`** (réseau `internal`, root read-only, `cap_drop: ALL`, 128 Mo / 0,5 CPU / 128 pids) via `WORKLESS_SANDBOX_URL` ; sans ce service l'étape est **refusée**, sauf `WORKLESS_CODE_STEP_VM_FALLBACK=true` pour accepter le repli vm du worker (pas une frontière)
-- [ ] Librairie communautaire de workflows
+- [—] Librairie communautaire de workflows — **hors périmètre** : outil perso, l'export/import JSON et les 8 templates couvrent déjà le partage d'un graphe (#202, option 3)
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [x] Site vitrine — la landing est la page d'accueil de l'app (`frontend/src/app/page.tsx`), elle porte la bande de run et les chiffres mesurés ; pas de site séparé
 - [x] Docker Compose production (mêmes services, images buildées en CI)
@@ -479,7 +479,7 @@ en production — sans ça, aucune planification ne se déclenche.
 **État au 2026-12-16 (mesuré, pas estimé) :** 561 tests / 2 336 assertions
 (tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
 `/api/steps/types`, 8 templates, **52 migrations**, 11 commandes `workless:*`, **49 tests vitest**
-côté frontend (16 fichiers, dans la CI), 27 tests Playwright sur 13 specs, CI à 7 checks
+côté frontend (16 fichiers, dans la CI), 29 tests Playwright sur 14 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.

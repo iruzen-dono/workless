@@ -72,7 +72,7 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **27 browser tests across 13 specs, not a suite.** Playwright drives the login and
+- **29 browser tests across 14 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).
@@ -124,6 +124,13 @@ Stated up front so nobody discovers them at 2am:
 - **Docker Compose is smoke-tested, not stress-tested.** Both images build in CI
   on every push, and the stack was verified end to end once (register → run →
   read the execution) from an empty volume. Nothing exercises it nightly.
+- **The client is French-only, and the builder is a desk screen.** Labels,
+  validation and server messages are not translated: the UI speaks French, the
+  API answers in English (deliberate — a personal tool, not a product with a
+  locale budget). On a phone the shell adapts — the sidebar becomes a scrollable
+  index strip, and `e2e/mobile.spec.ts` holds the line at 390×844: the index
+  scrolls to its last section and no dashboard page is wider than the screen.
+  The builder's canvas is neither designed nor tested for touch viewports.
 
 ## Quick start (local, tested)
 

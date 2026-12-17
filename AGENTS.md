@@ -40,7 +40,7 @@ frontend/               Next.js 16 App Router client (React Flow canvas)
                               (list, detail, compare with a field-level diff), analytics, queue,
                               schedules, approvals, integrations, keys, assistant
   src/components/ui/query-error.tsx  what a page shows when its query failed
-  e2e/                        Playwright suite: 13 specs, 27 tests
+  e2e/                        Playwright suite: 14 specs, 29 tests
 docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
                         RELEASING.md, demo.gif, cover.png, engine.svg
 WORKLESS.md             the full specification
@@ -218,7 +218,7 @@ object with one field changed must not require eyeballing two blobs.
 
 ## Known gaps
 
-- The browser suite (13 specs, 27 tests) reaches every page; one spec POSTs a **signed
+- The browser suite (14 specs, 29 tests) reaches every page; one spec POSTs a **signed
   webhook** against the real server (raw body, HMAC from Node's crypto, idempotency
   replay) and one ticks the scheduler itself — `php artisan schedule:check` in the same
   SQLite file — because the e2e environment has no scheduler running.
@@ -229,6 +229,9 @@ object with one field changed must not require eyeballing two blobs.
   accepts the in-worker `node:vm` fallback, which is not a boundary.
 - `workless:schedule-health` cannot see a dead *scheduler* — only the heartbeat
   gauge can, and only if the instance scrapes `/api/metrics`.
-- No responsive layout is specified or tested: the client is built for a desktop
-  window, and the suite runs at one viewport.
-- No i18n: the client is French, the API messages are English.
+- Responsive: the shell adapts under `md` (the sidebar becomes a scrollable index
+  strip) and `mobile.spec.ts` holds it at 390×844 — the index scrolls to its last
+  section, no dashboard page is wider than the screen. The builder is a desk screen:
+  its canvas is neither designed nor tested for touch viewports.
+- No i18n, on purpose: the client is French-only, the API answers in English.
+  Documented in the README; not planned (#200).
