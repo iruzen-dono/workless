@@ -6,6 +6,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- **The phone viewport is tested, and the docs stop pretending it is not.** The shell has
+  adapted under `md` since the Ledger rebuild (the sidebar becomes a scrollable index strip),
+  but nothing loaded the client below 1280 px and `AGENTS.md` still claimed no responsive
+  layout existed. `e2e/mobile.spec.ts` runs at **390×844**: the index scrolls to its last
+  section, and none of the ten dashboard pages pushes the document wider than the screen.
+  The builder stays a desk screen — documented, not tested. 14 specs / 29 tests. README now
+  says the client is French-only and the builder is desktop (both deliberate).
+
 ### Fixed
 - **A manual run reaches the worker again.** `ExecutionStarter` dispatches `onQueue('high')`
   (a manual run from the builder, the CLI, the assistant), and the compose worker listened
