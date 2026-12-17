@@ -26,7 +26,7 @@ class CodeRunner implements DescribesConfig, StepRunnerInterface
         if (! config('workless.code_step.enabled')) {
             return [
                 'success' => false,
-                'error' => 'The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true to allow it: the code runs in the `sandbox` service (no network route, read-only, capped) when one is configured, and in a Node vm sharing the worker\'s filesystem otherwise.',
+                'error' => 'The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true to allow it: the code runs in the `sandbox` service (no network route, read-only, capped) when one is configured; without one the step refuses unless WORKLESS_CODE_STEP_VM_FALLBACK=true accepts the in-worker Node vm.',
             ];
         }
 
@@ -44,10 +44,19 @@ class CodeRunner implements DescribesConfig, StepRunnerInterface
         $url = rtrim((string) config('workless.code_step.sandbox_url', ''), '/');
 
         // Where the code runs is a deployment choice: the compose stack gives
-        // the worker a `sandbox` service on an internal network, a bare host
-        // falls back to the bundled Node vm. Same contract either way.
+        // the worker a `sandbox` service on an internal network. Without one
+        // the step is refused — the bundled Node vm shares the worker's
+        // filesystem and network and is not a boundary, so accepting it is an
+        // opt-in (`WORKLESS_CODE_STEP_VM_FALLBACK=true`), not the default.
         if ($url !== '') {
             return $this->throughSandboxService($url, $code, $input, $timeout);
+        }
+
+        if (! config('workless.code_step.vm_fallback')) {
+            return [
+                'success' => false,
+                'error' => 'The code step needs a sandbox service: set WORKLESS_SANDBOX_URL (the compose stack provides one). Accept the in-worker node:vm fallback — which shares the worker\'s filesystem and network and is not a boundary — with WORKLESS_CODE_STEP_VM_FALLBACK=true.',
+            ];
         }
 
         return $this->inLocalVm($code, $input, $timeout);

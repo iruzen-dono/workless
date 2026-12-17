@@ -138,10 +138,14 @@ return [
 
         // Where the code runs. Set (the compose stack points it at the
         // `sandbox` service: internal network, read-only root, no caps,
-        // memory/cpu/pids capped) and the runner POSTs to `<url>/run`. Empty
-        // falls back to the bundled node:vm script on the worker — a
-        // convenience, not a boundary.
+        // memory/cpu/pids capped) and the runner POSTs to `<url>/run`.
         'sandbox_url' => env('WORKLESS_SANDBOX_URL', ''),
+
+        // With no sandbox service, the step is REFUSED by default: the bundled
+        // node:vm script on the worker shares its filesystem and network, so it
+        // is a fallback an operator accepts by name (true), never the silent
+        // default of "enabled".
+        'vm_fallback' => (bool) env('WORKLESS_CODE_STEP_VM_FALLBACK', false),
     ],
 
     /*
