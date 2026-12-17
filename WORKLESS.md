@@ -32,7 +32,7 @@ l'étape `code`.
 | **PostgreSQL 16** | Données principales |
 | **Redis** | Queue driver + cache |
 | **Laravel Sanctum** | Auth + API tokens |
-| **Node.js (`node:vm`)** | Exécution des steps `code` (VM avec timeout, **pas** de conteneur) |
+| **Node.js** | Steps `code` — service `sandbox` (conteneur dédié : réseau `internal`, root read-only, 128 Mo / 0,5 CPU, timeout 30 s) via `WORKLESS_SANDBOX_URL` ; sans ce service, repli `node:vm` dans le worker (pas une frontière) |
 
 Temps réel : la page d'exécution consomme **`GET /executions/{id}/stream`** en
 server-sent events (un frame par changement, fermeture au statut terminal). Pas de
@@ -479,7 +479,7 @@ en production — sans ça, aucune planification ne se déclenche.
 **État au 2026-12-16 (mesuré, pas estimé) :** 561 tests / 2 336 assertions
 (tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
 `/api/steps/types`, 8 templates, **52 migrations**, 11 commandes `workless:*`, **49 tests vitest**
-côté frontend (16 fichiers, dans la CI), 26 tests Playwright sur 12 specs, CI à 7 checks
+côté frontend (16 fichiers, dans la CI), 27 tests Playwright sur 13 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.

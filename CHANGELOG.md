@@ -15,7 +15,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `WORKLESS_SANDBOX_URL` and is unaffected.
 
 ### Added
-- _Nothing yet._
+- **A schedule is covered end to end.** The browser suite never ran the one trigger
+  that has no client in front of it: the due check had PHPUnit tests, nothing went
+  cron row → due → dispatch → run against the real server. The e2e environment has no
+  scheduler ticking, so `schedule.spec.ts` ticks it itself — one `php artisan
+  schedule:check` in the same SQLite file, with `QUEUE_CONNECTION=sync` — then reads
+  the run (`triggered_by: schedule`, `completed`) and the schedule's `last_run_at`.
+  13 specs / 27 tests.
 
 ## [0.16.0] - 2026-12-16
 

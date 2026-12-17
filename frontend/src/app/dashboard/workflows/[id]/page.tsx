@@ -296,7 +296,7 @@ export default function WorkflowBuilderPage() {
         failure_threshold_minutes: wf.failure_threshold_minutes ?? null,
       });
     }
-  }, [workflowData]);
+  }, [workflowData, loadWorkflow]);
 
   // Convert API steps to React Flow nodes
   useEffect(() => {
@@ -316,7 +316,7 @@ export default function WorkflowBuilderPage() {
       }));
       loadNodes(flowNodes);
     }
-  }, [stepsData]);
+  }, [stepsData, loadNodes]);
 
   // Convert API connections to React Flow edges
   useEffect(() => {
@@ -338,7 +338,7 @@ export default function WorkflowBuilderPage() {
       }));
       loadEdges(flowEdges);
     }
-  }, [connectionsData, stepsData]);
+  }, [connectionsData, stepsData, loadEdges]);
 
   // Listen for edge context menu events
   useEffect(() => {
@@ -583,7 +583,7 @@ export default function WorkflowBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [executionId, router]);
+  }, [executionId, router, setExecutionId, updateStepExecutionStatus]);
 
   // Drag & Drop handlers
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -731,13 +731,13 @@ export default function WorkflowBuilderPage() {
     setShowMinimap((prev) => !prev);
   }, []);
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     if (workflowMeta) {
       saveMutation.mutate();
     } else {
       toast.error("Aucun workflow chargé");
     }
-  };
+  }, [workflowMeta, saveMutation]);
 
   const handleExecute = () => {
     if (!workflowId) {
@@ -767,10 +767,13 @@ export default function WorkflowBuilderPage() {
     executeMutation.mutate();
   };
 
-  const handleDeleteNode = (id: string) => {
-    removeNode(id);
-    toast.success("Step supprimé");
-  };
+  const handleDeleteNode = useCallback(
+    (id: string) => {
+      removeNode(id);
+      toast.success("Step supprimé");
+    },
+    [removeNode]
+  );
 
   const handleApplyConfig = (id: string, config: Record<string, unknown>) => {
     updateNodeConfig(id, config);
@@ -781,23 +784,23 @@ export default function WorkflowBuilderPage() {
     updateNodeLabel(id, label);
   };
 
-  const handleUndo = () => {
+  const handleUndo = useCallback(() => {
     undo();
-  };
+  }, [undo]);
 
-  const handleRedo = () => {
+  const handleRedo = useCallback(() => {
     redo();
-  };
+  }, [redo]);
 
   // Clipboard state
-  const handleCopyNode = () => {
+  const handleCopyNode = useCallback(() => {
     if (selectedNode) {
       setClipboard({ ...selectedNode });
       toast.success("Step copié");
     }
-  };
+  }, [selectedNode]);
 
-  const handlePasteNode = () => {
+  const handlePasteNode = useCallback(() => {
     if (!clipboard || !reactFlowInstance) return;
     const newPos = {
       x: clipboard.position.x + 50,
@@ -806,7 +809,7 @@ export default function WorkflowBuilderPage() {
     const stepType = (clipboard.data?.stepType as string) || "action";
     addNode(stepType, newPos, clipboard.data?.label as string);
     toast.success("Step collé");
-  };
+  }, [clipboard, reactFlowInstance, addNode]);
 
   const handleExport = async () => {
     const currentNodes = useWorkflowStore.getState().nodes;
@@ -939,7 +942,20 @@ export default function WorkflowBuilderPage() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedNode, clipboard, handleUndo, handleRedo, handleAutoLayout, handleZoomToFit, handleToggleMinimap]);
+  }, [
+    selectedNode,
+    clipboard,
+    handleUndo,
+    handleRedo,
+    handleAutoLayout,
+    handleZoomToFit,
+    handleToggleMinimap,
+    clearSelection,
+    handleSave,
+    handleDeleteNode,
+    handleCopyNode,
+    handlePasteNode,
+  ]);
 
   if (workflowLoading) {
     return (
