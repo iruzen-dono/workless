@@ -89,6 +89,28 @@ export const authApi = {
 };
 
 // --- Workflows ---
+/** What `GET /workflows/{id}/export` returns: steps and connections by index,
+ *  exactly the payload `import` accepts. Every "Exporter" entry point in the
+ *  client downloads this shape. */
+export interface WorkflowExport {
+  name: string;
+  description?: string | null;
+  tags?: string[] | null;
+  steps: {
+    step_type: string;
+    config?: JsonObject;
+    label?: string;
+    position_x?: number;
+    position_y?: number;
+  }[];
+  connections: {
+    source_step_index: number;
+    target_step_index: number;
+    type?: string;
+    condition_expression?: unknown;
+  }[];
+}
+
 export const workflowsApi = {
   list: (params?: Record<string, string>) =>
     request<{ data: Workflow[] }>(`/workflows?${new URLSearchParams(params)}`),
@@ -140,6 +162,8 @@ export const workflowsApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  export: (id: number) => request<{ data: WorkflowExport }>(`/workflows/${id}/export`),
 
   deploy: (id: number) =>
     request<{ data: Workflow }>(`/workflows/${id}/deploy`, {

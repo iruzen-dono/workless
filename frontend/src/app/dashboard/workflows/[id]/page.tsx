@@ -812,37 +812,24 @@ export default function WorkflowBuilderPage() {
   }, [clipboard, reactFlowInstance, addNode]);
 
   const handleExport = async () => {
-    const currentNodes = useWorkflowStore.getState().nodes;
-    const currentEdges = useWorkflowStore.getState().edges;
-
-    const exportData = {
-      name: workflowMeta?.name || "Workflow",
-      description: workflowData?.data?.description || null,
-      version: 1,
-      steps: currentNodes.map((node) => ({
-        id: node.id,
-        type: (node.data?.stepType as string) || "action",
-        label: node.data?.label as string,
-        config: node.data?.config || {},
-        position: { x: node.position.x, y: node.position.y },
-      })),
-      connections: currentEdges.map((edge) => ({
-        from: edge.source,
-        to: edge.target,
-        sourceHandle: edge.sourceHandle || undefined,
-      })),
-    };
-
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = window.document.createElement("a");
-    a.href = url;
-    a.download = `${(workflowMeta?.name || "workflow").replace(/\s+/g, "_")}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Workflow exporté");
+    try {
+      // The API export is the shareable shape — steps and connections by
+      // index, exactly what `import` accepts. The canvas dump that used to be
+      // assembled here wrote node ids as edges and could not be re-imported.
+      const res = await workflowsApi.export(workflowId);
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = window.document.createElement("a");
+      a.href = url;
+      a.download = `${(workflowMeta?.name || "workflow").replace(/\s+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("Workflow exporté");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erreur lors de l'export");
+    }
   };
 
   // Keyboard shortcuts
@@ -1209,23 +1196,6 @@ export default function WorkflowBuilderPage() {
               Dernier run
             </Button>
           )}
-
-          <div className="w-px h-5 bg-rule-strong mx-1" />
-
-          {/* Export button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-faint hover:text-paper"
-            title="Exporter en template"
-            onClick={() => {
-              // A file download (Content-Disposition), not a client transition.
-              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-              window.location.href = `/dashboard/workflows/${workflowId}/export`;
-            }}
-          >
-            <FileDown className="h-4 w-4" />
-          </Button>
         </div>
       </div>
 

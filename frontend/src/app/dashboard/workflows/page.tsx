@@ -296,37 +296,19 @@ export default function WorkflowsPage() {
                             onClick={async (e) => {
                               e.preventDefault();
                               try {
-                                const res = await workflowsApi.get(wf.id);
-                                const workflow = res.data;
-                                // Also fetch steps
-                                const stepsRes = await fetch(
-                                  `${
-                                    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
-                                  }/workflows/${wf.id}/steps`
-                                );
-                                const stepsData = (await stepsRes.json()) as {
-                                  data?: Step[];
-                                };
-                                const exportData = {
-                                  name: workflow.name,
-                                  description: workflow.description,
-                                  status: workflow.status,
-                                  steps: (stepsData.data || []).map((s) => ({
-                                    step_type: s.step_type,
-                                    label: s.label,
-                                    config: s.config,
-                                    position_x: s.position_x,
-                                    position_y: s.position_y,
-                                  })),
-                                };
+                                // One export shape for the whole client: the API's
+                                // (steps and connections by index). This used to
+                                // fetch /steps with a bare fetch — no bearer token,
+                                // so the file had no steps — and never any edges.
+                                const res = await workflowsApi.export(wf.id);
                                 const blob = new Blob(
-                                  [JSON.stringify(exportData, null, 2)],
+                                  [JSON.stringify(res.data, null, 2)],
                                   { type: "application/json" }
                                 );
                                 const url = URL.createObjectURL(blob);
                                 const a = window.document.createElement("a");
                                 a.href = url;
-                                a.download = `${workflow.name.replace(/\s+/g, "_")}.json`;
+                                a.download = `${wf.name.replace(/\s+/g, "_")}.json`;
                                 a.click();
                                 URL.revokeObjectURL(url);
                                 toast.success("Workflow exporté");

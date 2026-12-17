@@ -16,6 +16,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   says the client is French-only and the builder is desktop (both deliberate).
 
 ### Fixed
+- **Export actually exports something import can read.** Three "Exporter" entry points existed
+  and none produced a file that could come back: the list menu fetched `/steps` with a bare
+  `fetch` (no bearer token → no steps, and never any edge), the builder's canvas dump wrote node
+  ids as edges while `import` wants `source_step_index`/`target_step_index`, and the "Exporter en
+  template" button navigated to `/dashboard/workflows/{id}/export` — a page that does not exist.
+  All of them now download `GET /workflows/{id}/export` (`workflowsApi.export`), the shape
+  `import` accepts; the dead button is gone.
 - **A manual run reaches the worker again.** `ExecutionStarter` dispatches `onQueue('high')`
   (a manual run from the builder, the CLI, the assistant), and the compose worker listened
   only to `--queue=default`: the execution stayed `pending` for ever and nothing in the logs
