@@ -642,7 +642,7 @@ services:
 
   queue:
     build: ./backend
-    command: php artisan queue:work
+    command: php artisan queue:work --queue=high,default,low
     depends_on: [postgres, redis]
 
   frontend:
