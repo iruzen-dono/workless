@@ -225,8 +225,8 @@ object with one field changed must not require eyeballing two blobs.
 - The `code` step runs in the `sandbox` service — its own container (internal
   network, read-only root, 128 MB / 0.5 CPU / 128 pids, 30 s) — when
   `WORKLESS_SANDBOX_URL` is set, as it is in the compose stack. Without that
-  service the runner falls back to a `node:vm` context in the worker, which is
-  not a boundary: documented, not forbidden.
+  service the step is refused unless `WORKLESS_CODE_STEP_VM_FALLBACK=true`
+  accepts the in-worker `node:vm` fallback, which is not a boundary.
 - `workless:schedule-health` cannot see a dead *scheduler* — only the heartbeat
   gauge can, and only if the instance scrapes `/api/metrics`.
 - No responsive layout is specified or tested: the client is built for a desktop
