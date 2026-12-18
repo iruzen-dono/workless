@@ -146,6 +146,13 @@ class EmailRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
         // the SMTP attempt could even happen.
         $encryption = $config['encryption'] ?? 'tls';
 
+        // Laravel's MailManager caches a mailer per name, and every workspace
+        // builds the same name, `integration`. A queue worker is one process
+        // for all of them: the second run reused the first one's mailer, host
+        // and credentials included. Drop the resolved mailers before building
+        // this run's.
+        Mail::forgetMailers();
+
         config(['mail.mailers.integration' => [
             'transport' => 'smtp',
             'host' => $host,

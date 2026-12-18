@@ -7,6 +7,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **The SMTP mailer no longer leaks from one workspace's run to the next.** Laravel's
+  `MailManager` caches a mailer per name and `EmailRunner` rebuilt `mail.mailers.integration`
+  under one fixed name — in a long-lived queue worker the next run reused the first one's
+  mailer, host and credentials included. Seen live: a workspace whose SMTP integration points
+  at `host.docker.internal` failed with the previous workspace's host in the error.
+  `EmailRunner` calls `Mail::forgetMailers()` before building the mailer;
+  `EmailRunnerMailerCacheTest` runs two hosts in a row and asserts each dials its own.
 - **A transform's result is readable by the next step.** `TransformRunner` returns `result` — and its own help in the builder says "L'étape suivante lit le résultat sous `result`" — but the dispatcher merges only `data` at the root of the next input, so `{{result}}` stayed literal after a transform (seen live: `upper` → `format "Hello {{result}} …"` printed `Hello {{result}} …`). The runner now also returns `data: ['result' => …]`; `TransformChainingTest` runs the chain through the dispatcher.
 - **A connection failure no longer prints the URL that holds the credential.** Guzzle's message
   ends with ` for <request url>` — for Telegram that URL is the bot token, for Discord and Slack
