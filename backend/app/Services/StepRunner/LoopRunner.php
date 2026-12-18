@@ -2,6 +2,8 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConditionEvaluator;
+
 class LoopRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
@@ -21,30 +23,8 @@ class LoopRunner implements DescribesConfig, StepRunnerInterface
         // Check condition-based exit (if a condition is configured)
         if (! empty($conditionField) && $currentIteration > 1) {
             $actualValue = data_get($input, $conditionField);
-            $conditionMet = false;
-
-            if ($actualValue !== null) {
-                switch ($conditionOperator) {
-                    case '==':
-                        $conditionMet = $actualValue == $conditionValue;
-                        break;
-                    case '!=':
-                        $conditionMet = $actualValue != $conditionValue;
-                        break;
-                    case '>':
-                        $conditionMet = $actualValue > $conditionValue;
-                        break;
-                    case '<':
-                        $conditionMet = $actualValue < $conditionValue;
-                        break;
-                    case '>=':
-                        $conditionMet = $actualValue >= $conditionValue;
-                        break;
-                    case '<=':
-                        $conditionMet = $actualValue <= $conditionValue;
-                        break;
-                }
-            }
+            $conditionMet = $actualValue !== null
+                && ConditionEvaluator::matches($actualValue, $conditionOperator, $conditionValue);
 
             // Condition met: stop looping
             if ($conditionMet) {
@@ -93,7 +73,12 @@ class LoopRunner implements DescribesConfig, StepRunnerInterface
         return [
             ['key' => 'max_iterations', 'label' => 'Max Iterations', 'type' => 'number', 'placeholder' => '3', 'help' => 'Garde-fou : la boucle s\'arrête là même si la condition n\'est jamais vraie.'],
             ['key' => 'condition_field', 'label' => 'Exit Condition Field', 'type' => 'text', 'placeholder' => '(optionnel) data.status'],
-            ['key' => 'condition_operator', 'label' => 'Exit Condition Operator', 'type' => 'select', 'options' => [['value' => '', 'label' => 'Aucune'], ['value' => '==', 'label' => '=='], ['value' => '!=', 'label' => '!='], ['value' => '>', 'label' => '>'], ['value' => '<', 'label' => '<']]],
+            // The same list the `condition` step offers — the loop reads the same
+            // evaluator, so a select of four was hiding `>=` and `<=` it always ran.
+            ['key' => 'condition_operator', 'label' => 'Exit Condition Operator', 'type' => 'select', 'options' => array_merge(
+                [['value' => '', 'label' => 'Aucune']],
+                ConditionEvaluator::options(),
+            )],
             ['key' => 'condition_value', 'label' => 'Exit Condition Value', 'type' => 'text', 'placeholder' => '(optionnel) done'],
         ];
     }

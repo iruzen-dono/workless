@@ -133,4 +133,48 @@ class ConditionRoutingTest extends TestCase
         $this->assertFalse($this->ran($execution, $yes));
         $this->assertSame('completed', $execution->fresh()->status);
     }
+
+    public function test_a_connection_expression_reads_the_operator_the_condition_step_reads(): void
+    {
+        // `condition_expression` gates an edge on the previous step's result.
+        // `>=` used to fall through to `==` in silence (600 >= 500 was false),
+        // so the gated step never ran and nothing said why.
+        $workflow = Workflow::factory()->create(['status' => 'active']);
+        $version = WorkflowVersion::factory()->create(['workflow_id' => $workflow->id]);
+
+        $condition = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'condition',
+            'label' => 'Is it there?',
+            'config' => ['field' => 'n', 'operator' => '==', 'value' => 600],
+        ]);
+
+        $gated = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'transform',
+            'label' => 'Gated',
+            'config' => ['operation' => 'upper', 'source_field' => 'name'],
+        ]);
+
+        StepConnection::create([
+            'workflow_id' => $workflow->id,
+            'source_step_id' => $condition->id,
+            'target_step_id' => $gated->id,
+            'type' => 'success',
+            'condition_expression' => ['field' => 'actual', 'operator' => '>=', 'value' => 500],
+        ]);
+
+        $execution = Execution::factory()->create([
+            'workflow_id' => $workflow->id,
+            'workflow_version_id' => $version->id,
+            'triggered_by' => 'manual',
+            'status' => 'pending',
+            'input_data' => ['n' => 600, 'name' => 'Ada'],
+        ]);
+
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
+
+        $this->assertTrue($this->ran($execution, $gated), '600 >= 500 must let the gated step run.');
+        $this->assertSame('completed', $execution->fresh()->status);
+    }
 }
