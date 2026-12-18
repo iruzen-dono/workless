@@ -77,6 +77,8 @@ The importer accepts exactly:
 ```
 
 Indexes are positions in `steps`, not ids. `type` is `success` (default) or
-`error`; `condition_expression` gates an edge on the previous step's result.
+`error`; `condition_expression` gates an edge on the previous step's result and reads the
+same operators as the `condition` step (`>=`, `contains`, `is_empty`, …; an operator it
+does not know is false).
 `step_type` must be one the runner registry knows — `import` answers 422
 otherwise, and nothing is written.

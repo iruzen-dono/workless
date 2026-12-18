@@ -2,6 +2,8 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConditionEvaluator;
+
 class ConditionRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
@@ -16,23 +18,7 @@ class ConditionRunner implements DescribesConfig, StepRunnerInterface
 
         $actualValue = data_get($input, $field);
 
-        $result = match ($operator) {
-            'equals', '==' => $actualValue == $value,
-            'not_equals', '!=' => $actualValue != $value,
-            'gt', '>' => $actualValue > $value,
-            'gte', '>=' => $actualValue >= $value,
-            'lt', '<' => $actualValue < $value,
-            'lte', '<=' => $actualValue <= $value,
-            'contains' => is_string($actualValue) && str_contains($actualValue, (string) $value),
-            'not_contains' => is_string($actualValue) && ! str_contains($actualValue, (string) $value),
-            'starts_with' => is_string($actualValue) && str_starts_with($actualValue, (string) $value),
-            'ends_with' => is_string($actualValue) && str_ends_with($actualValue, (string) $value),
-            'is_empty' => empty($actualValue),
-            'is_not_empty' => ! empty($actualValue),
-            'in_array' => is_array($value) && in_array($actualValue, $value, true),
-            'not_in_array' => is_array($value) && ! in_array($actualValue, $value, true),
-            default => false,
-        };
+        $result = ConditionEvaluator::matches($actualValue, $operator, $value);
 
         return [
             'success' => true,
@@ -55,20 +41,7 @@ class ConditionRunner implements DescribesConfig, StepRunnerInterface
             // has to be an array and the field below is text, so offering them
             // would be a choice that can never be true). A select that offers 5 of
             // the 15 made `>=` — the one a health probe needs — unreachable.
-            ['key' => 'operator', 'label' => 'Operator', 'type' => 'select', 'options' => [
-                ['value' => '==', 'label' => '=='],
-                ['value' => '!=', 'label' => '!='],
-                ['value' => '>', 'label' => '>'],
-                ['value' => '>=', 'label' => '>='],
-                ['value' => '<', 'label' => '<'],
-                ['value' => '<=', 'label' => '<='],
-                ['value' => 'contains', 'label' => 'contains'],
-                ['value' => 'not_contains', 'label' => 'not_contains'],
-                ['value' => 'starts_with', 'label' => 'starts_with'],
-                ['value' => 'ends_with', 'label' => 'ends_with'],
-                ['value' => 'is_empty', 'label' => 'is_empty'],
-                ['value' => 'is_not_empty', 'label' => 'is_not_empty'],
-            ]],
+            ['key' => 'operator', 'label' => 'Operator', 'type' => 'select', 'options' => ConditionEvaluator::options()],
             ['key' => 'value', 'label' => 'Value', 'type' => 'text', 'placeholder' => 'active'],
         ];
     }

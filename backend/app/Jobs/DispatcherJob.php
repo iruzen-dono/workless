@@ -13,6 +13,7 @@ use App\Services\Effects\EffectLedger;
 use App\Services\Notifications\FailureNotifier;
 use App\Services\Notifications\FailureThreshold;
 use App\Services\StepRunner\StepRunnerService;
+use App\Support\ConditionEvaluator;
 use App\Support\StepBudget;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -977,15 +978,14 @@ class DispatcherJob implements ShouldQueue
             return true;
         }
 
-        $actualValue = data_get($stepOutput, $field);
-
-        return match ($operator) {
-            'equals', '==' => $actualValue == $value,
-            'not_equals', '!=' => $actualValue != $value,
-            'true' => $actualValue === true || $actualValue === 'true' || $actualValue === 1,
-            'false' => $actualValue === false || $actualValue === 'false' || $actualValue === 0,
-            default => $actualValue == $value,
-        };
+        // The same evaluator as the `condition` step and the loop. Before this,
+        // an operator this match did not list fell through to `==` in silence:
+        // `600 >= 500` on a gated edge was false, and nothing said so.
+        return ConditionEvaluator::matches(
+            data_get($stepOutput, $field),
+            $operator,
+            $value,
+        );
     }
 
     /**

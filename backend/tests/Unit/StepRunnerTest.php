@@ -366,4 +366,30 @@ class StepRunnerTest extends TestCase
             $this->assertTrue($result['result'], "operator {$operator} is offered by the panel but returned false on a true case");
         }
     }
+
+    public function test_the_loop_offers_the_operators_it_and_the_condition_step_read(): void
+    {
+        $loop = new LoopRunner;
+        $panel = collect($loop->describe())->firstWhere('key', 'condition_operator')['options'];
+        $offered = array_values(array_filter(array_column($panel, 'value'), fn ($v) => $v !== ''));
+
+        $conditionPanel = collect((new ConditionRunner)->describe())->firstWhere('key', 'operator')['options'];
+
+        $this->assertSame(
+            array_column($conditionPanel, 'value'),
+            $offered,
+            'the loop select and the condition select are the same list'
+        );
+        $this->assertContains('>=', $offered);
+        $this->assertContains('<=', $offered);
+
+        // And the runner reads the operator the select used to hide.
+        $result = $loop->run(
+            ['_loop_iteration' => 2, 'status' => 600],
+            ['condition_field' => 'status', 'condition_operator' => '>=', 'condition_value' => '500']
+        );
+
+        $this->assertTrue($result['loop_complete']);
+        $this->assertSame('condition_met', $result['data']['_loop_exit_reason']);
+    }
 }

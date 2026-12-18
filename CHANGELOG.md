@@ -6,6 +6,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A condition has one evaluator, and an unknown operator is false — never a guess.** Two
+  places read conditions with their own, smaller operator list. The `loop` exit select offered
+  four of the six comparisons the runner always read (`>=` and `<=` were hidden, and
+  `docs/steps.md` promised the full `condition` list while the switch knew six). And a
+  connection's `condition_expression` fell through to `==` for any operator its match did not
+  list: `600 >= 500` on a gated edge was false, `contains` was false, with no error and no log.
+  `App\Support\ConditionEvaluator` now answers for the `condition` step, the `loop` and
+  `DispatcherJob::evaluateCondition`; both selects offer the same list, and an operator nobody
+  implements is false. (#204, #205)
+
 ### Added
 - _Nothing yet._
 
