@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -74,9 +75,12 @@ class DiscordRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInt
         try {
             $response = Outbound::client($timeout)->acceptJson()->asJson()->post($endpoint, $payload);
         } catch (ConnectionException $e) {
-            Log::warning('DiscordRunner: connection failed', ['error' => $e->getMessage()]);
+            // The webhook URL is the credential: never echo it.
+            $reason = ConnectionFailure::summary($e);
 
-            return ['success' => false, 'error' => 'Could not reach Discord: '.$e->getMessage()];
+            Log::warning('DiscordRunner: connection failed', ['error' => $reason]);
+
+            return ['success' => false, 'error' => 'Could not reach Discord: '.$reason];
         }
 
         if ($response->failed()) {

@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -122,15 +123,17 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
                 ? $this->callA1111($baseUrl, $prompt, $negative, $config, $width, $height, $timeout)
                 : $this->callOpenAiCompatible($provider, $baseUrl, $apiKey, $model, $prompt, $size, $timeout);
         } catch (ConnectionException $e) {
+            $reason = ConnectionFailure::summary($e);
+
             Log::warning('ImageRunner: connection failed', [
                 'provider' => $provider,
                 'base_url' => $baseUrl,
-                'error' => $e->getMessage(),
+                'error' => $reason,
             ]);
 
             return [
                 'success' => false,
-                'error' => "Could not reach {$provider} at {$baseUrl}: {$e->getMessage()}",
+                'error' => "Could not reach {$provider} at {$baseUrl}: {$reason}",
             ];
         }
 

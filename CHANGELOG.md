@@ -7,6 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **A connection failure no longer prints the URL that holds the credential.** Guzzle's message
+  ends with ` for <request url>` — for Telegram that URL is the bot token, for Discord and Slack
+  the webhook URL (the credential itself), and the messaging runners, `AiRunner`, `ImageRunner`,
+  `AgentClient` and `FailureNotifier` copied `$e->getMessage()` into the step error and the log
+  line verbatim. Seen live: a Telegram timeout wrote `…/bot<id>:<token>/sendMessage` into the
+  run. `App\Support\ConnectionFailure::summary()` keeps the cURL line only.
 - **A condition has one evaluator, and an unknown operator is false — never a guess.** Two
   places read conditions with their own, smaller operator list. The `loop` exit select offered
   four of the six comparisons the runner always read (`>=` and `<=` were hidden, and

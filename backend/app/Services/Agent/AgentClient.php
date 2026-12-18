@@ -2,6 +2,7 @@
 
 namespace App\Services\Agent;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use Illuminate\Http\Client\ConnectionException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -112,7 +113,7 @@ class AgentClient
                 ->acceptJson()
                 ->post($base.'/chat/completions', $payload);
         } catch (ConnectionException $e) {
-            return ['success' => false, 'error' => 'Could not reach the agent endpoint: '.$e->getMessage()];
+            return ['success' => false, 'error' => 'Could not reach the agent endpoint: '.ConnectionFailure::summary($e)];
         }
 
         if (! $response->successful()) {

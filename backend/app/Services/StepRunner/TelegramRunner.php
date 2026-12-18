@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -88,9 +89,13 @@ class TelegramRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
             $response = Outbound::client($timeout)->acceptJson()->asJson()
                 ->post("https://api.telegram.org/bot{$token}/sendMessage", $payload);
         } catch (ConnectionException $e) {
-            Log::warning('TelegramRunner: connection failed', ['error' => $e->getMessage()]);
+            // The framework message carries the request URL — and that URL holds
+            // the bot token. Summary keeps the cURL line, drops the URL.
+            $reason = ConnectionFailure::summary($e);
 
-            return ['success' => false, 'error' => 'Could not reach Telegram: '.$e->getMessage()];
+            Log::warning('TelegramRunner: connection failed', ['error' => $reason]);
+
+            return ['success' => false, 'error' => 'Could not reach Telegram: '.$reason];
         }
 
         $data = $response->json();

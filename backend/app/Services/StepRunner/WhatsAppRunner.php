@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -76,12 +77,14 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
                 ? $this->sendThroughBridge($to, $mode, $input, $config, $timeout)
                 : $this->sendThroughCloud($to, $mode, $input, $config, $timeout);
         } catch (ConnectionException $e) {
+            $reason = ConnectionFailure::summary($e);
+
             Log::warning('WhatsAppRunner: connection failed', [
                 'provider' => $provider,
-                'error' => $e->getMessage(),
+                'error' => $reason,
             ]);
 
-            return ['success' => false, 'error' => "Could not reach the WhatsApp {$provider} transport: ".$e->getMessage()];
+            return ['success' => false, 'error' => "Could not reach the WhatsApp {$provider} transport: ".$reason];
         }
     }
 

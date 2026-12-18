@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -140,15 +141,17 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 ? $this->callAnthropic($baseUrl, $apiKey, $model, $prompt, $system, $temperature, $maxTokens, $timeout)
                 : $this->callOpenAiCompatible($provider, $baseUrl, $apiKey, $model, $prompt, $system, $temperature, $maxTokens, $timeout);
         } catch (ConnectionException $e) {
+            $reason = ConnectionFailure::summary($e);
+
             Log::warning('AiRunner: connection failed', [
                 'provider' => $provider,
                 'base_url' => $baseUrl,
-                'error' => $e->getMessage(),
+                'error' => $reason,
             ]);
 
             return [
                 'success' => false,
-                'error' => "Could not reach {$provider} at {$baseUrl}: {$e->getMessage()}",
+                'error' => "Could not reach {$provider} at {$baseUrl}: {$reason}",
             ];
         } catch (\Throwable $e) {
             Log::error('AiRunner: unexpected failure', [

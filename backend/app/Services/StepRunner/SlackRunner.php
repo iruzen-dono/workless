@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
@@ -73,9 +74,12 @@ class SlackRunner implements DescribesConfig, HasOutboundEffect, StepRunnerInter
         try {
             $response = Outbound::client($timeout)->acceptJson()->asJson()->post($url, $payload);
         } catch (ConnectionException $e) {
-            Log::warning('SlackRunner: connection failed', ['error' => $e->getMessage()]);
+            // The webhook URL is the credential: never echo it.
+            $reason = ConnectionFailure::summary($e);
 
-            return ['success' => false, 'error' => 'Could not reach Slack: '.$e->getMessage()];
+            Log::warning('SlackRunner: connection failed', ['error' => $reason]);
+
+            return ['success' => false, 'error' => 'Could not reach Slack: '.$reason];
         }
 
         if ($response->failed()) {

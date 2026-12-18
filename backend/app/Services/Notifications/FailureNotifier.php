@@ -7,6 +7,7 @@ use App\Models\ExecutionLog;
 use App\Models\Schedule;
 use App\Models\Workflow;
 use App\Services\StepRunner\HttpTargetGuard;
+use App\Support\ConnectionFailure;
 use App\Support\Outbound;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -132,8 +133,9 @@ final class FailureNotifier
                 ->post($url, $payload);
         } catch (\Throwable $e) {
             // The endpoint is down, the DNS lied, the TLS handshake timed out:
-            // none of it is the engine's problem.
-            $this->note($logTo, 'warn', 'Failure notification could not be delivered: '.$e->getMessage());
+            // none of it is the engine's problem. The webhook URL is a secret,
+            // so the message keeps the cURL line only (ConnectionFailure).
+            $this->note($logTo, 'warn', 'Failure notification could not be delivered: '.ConnectionFailure::summary($e));
 
             return;
         }

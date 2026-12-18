@@ -260,6 +260,35 @@ class MessagingRunnerTest extends TestCase
         $this->assertFalse($telegram['success']);
     }
 
+    public function test_a_connection_failure_never_echoes_the_url_that_holds_the_credential(): void
+    {
+        // Guzzle's ConnectException message ends with " for <request url>", and
+        // for Telegram / Discord / Slack that URL is the credential. Both the
+        // step error and the log line used to carry it verbatim.
+        Http::fake(function () {
+            throw new ConnectionException(
+                'cURL error 28: Connection timed out after 10000 milliseconds (see https://curl.se/libcurl/c/libcurl-errors.html) for https://api.telegram.org/bot123:supersecret/sendMessage'
+            );
+        });
+
+        $telegram = (new TelegramRunner)->run([], [
+            'bot_token' => '123:supersecret',
+            'chat_id' => '1',
+            'text' => 'hi',
+        ]);
+        $discord = (new DiscordRunner)->run([], $this->discordConfig());
+
+        $this->assertFalse($telegram['success']);
+        $this->assertStringContainsString('Could not reach Telegram', $telegram['error']);
+        $this->assertStringContainsString('cURL error 28', $telegram['error']);
+        $this->assertStringNotContainsString('supersecret', $telegram['error']);
+        $this->assertStringNotContainsString('api.telegram.org', $telegram['error']);
+
+        $this->assertFalse($discord['success']);
+        $this->assertStringNotContainsString('supersecret', $discord['error']);
+        $this->assertStringNotContainsString('api.telegram.org', $discord['error']);
+    }
+
     public function test_step_runner_service_exposes_the_messaging_types(): void
     {
         Http::fake(['hooks.slack.com/*' => Http::response('ok')]);
