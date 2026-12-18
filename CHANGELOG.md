@@ -7,6 +7,7 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Fixed
+- **A transform's result is readable by the next step.** `TransformRunner` returns `result` — and its own help in the builder says "L'étape suivante lit le résultat sous `result`" — but the dispatcher merges only `data` at the root of the next input, so `{{result}}` stayed literal after a transform (seen live: `upper` → `format "Hello {{result}} …"` printed `Hello {{result}} …`). The runner now also returns `data: ['result' => …]`; `TransformChainingTest` runs the chain through the dispatcher.
 - **A connection failure no longer prints the URL that holds the credential.** Guzzle's message
   ends with ` for <request url>` — for Telegram that URL is the bot token, for Discord and Slack
   the webhook URL (the credential itself), and the messaging runners, `AiRunner`, `ImageRunner`,

@@ -70,6 +70,11 @@ class TransformRunner implements DescribesConfig, StepRunnerInterface
                 'success' => true,
                 'result' => $result,
                 'operation' => $operation,
+                // The dispatcher merges `data` at the root of the next step's
+                // input (that is how `{{status}}` follows an http_request).
+                // `result` alone stayed outside it, so the `{{result}}` this
+                // runner's help tells the user to write was never resolved.
+                'data' => ['result' => $result],
             ];
         } catch (\Exception $e) {
             return [
