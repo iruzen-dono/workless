@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.17.0] - 2026-12-18
+
+### Added
 - **The phone viewport is tested, and the docs stop pretending it is not.** The shell has
   adapted under `md` since the Ledger rebuild (the sidebar becomes a scrollable index strip),
   but nothing loaded the client below 1280 px and `AGENTS.md` still claimed no responsive
@@ -14,6 +19,31 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   section, and none of the ten dashboard pages pushes the document wider than the screen.
   The builder stays a desk screen — documented, not tested. 14 specs / 29 tests. README now
   says the client is French-only and the builder is desktop (both deliberate).
+- **A schedule is covered end to end.** The browser suite never ran the one trigger
+  that has no client in front of it: the due check had PHPUnit tests, nothing went
+  cron row → due → dispatch → run against the real server. The e2e environment has no
+  scheduler ticking, so `schedule.spec.ts` ticks it itself — one `php artisan
+  schedule:check` in the same SQLite file, with `QUEUE_CONNECTION=sync` — then reads
+  the run (`triggered_by: schedule`, `completed`) and the schedule's `last_run_at`.
+  13 specs / 27 tests.
+
+### Changed
+- **The starter templates are the ones we actually run.** The eight generic starters
+  (`slack-notify`, `daily-report`, …) are replaced: **`saas-health-telegram`** (schedule →
+  `/up` → error branch → Telegram), **`deploy-smoke-test`** (webhook → 60 s → `/up` →
+  Telegram), **`quote-followup`** (webhook → 3 days → if still not accepted → Telegram),
+  **`sonarr-episode`** (webhook → `eventType = Download` → Telegram), **`ai-triage`** (ticket →
+  local model → Discord), **`approval-publish`** (draft → human approval → publish →
+  Telegram), **`runs-digest`** (schedule → executions dataset → local model → Telegram),
+  **`github-release-discord`** (webhook → `action = published` → Discord). Each description
+  says what has to be filled in. The URL probes use the **error edge** (a non-2xx is a failed
+  step) instead of a condition a failing request would never reach.
+- **The `code` step refuses to run without its sandbox.** With `WORKLESS_CODE_STEP_ENABLED=true`
+  and no `WORKLESS_SANDBOX_URL`, the runner used to fall back silently to the bundled
+  `node:vm` script in the worker — which shares the worker's filesystem and network and is not
+  a security boundary. It now answers an explicit error naming both variables; accepting that
+  fallback takes `WORKLESS_CODE_STEP_VM_FALLBACK=true` (default false). The compose stack sets
+  `WORKLESS_SANDBOX_URL` and is unaffected.
 
 ### Fixed
 - **The condition panel offers every operator the runner reads.** The select listed 5 of them
@@ -35,33 +65,6 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   said why. The worker now listens to `--queue=high,default,low`; README and WORKLESS.md say
   the same. Webhooks, schedules and approvals dispatch to `default` and were never hit.
   `QueueWorkerCommandTest` pins the compose line and both docs.
-
-### Changed
-- **The starter templates are the ones we actually run.** The eight generic starters
-  (`slack-notify`, `daily-report`, …) are replaced: **`saas-health-telegram`** (schedule →
-  `/up` → error branch → Telegram), **`deploy-smoke-test`** (webhook → 60 s → `/up` →
-  Telegram), **`quote-followup`** (webhook → 3 days → if still not accepted → Telegram),
-  **`sonarr-episode`** (webhook → `eventType = Download` → Telegram), **`ai-triage`** (ticket →
-  local model → Discord), **`approval-publish`** (draft → human approval → publish →
-  Telegram), **`runs-digest`** (schedule → executions dataset → local model → Telegram),
-  **`github-release-discord`** (webhook → `action = published` → Discord). Each description
-  says what has to be filled in. The URL probes use the **error edge** (a non-2xx is a failed
-  step) instead of a condition a failing request would never reach.
-- **The `code` step refuses to run without its sandbox.** With `WORKLESS_CODE_STEP_ENABLED=true`
-  and no `WORKLESS_SANDBOX_URL`, the runner used to fall back silently to the bundled
-  `node:vm` script in the worker — which shares the worker's filesystem and network and is not
-  a security boundary. It now answers an explicit error naming both variables; accepting that
-  fallback takes `WORKLESS_CODE_STEP_VM_FALLBACK=true` (default false). The compose stack sets
-  `WORKLESS_SANDBOX_URL` and is unaffected.
-
-### Added
-- **A schedule is covered end to end.** The browser suite never ran the one trigger
-  that has no client in front of it: the due check had PHPUnit tests, nothing went
-  cron row → due → dispatch → run against the real server. The e2e environment has no
-  scheduler ticking, so `schedule.spec.ts` ticks it itself — one `php artisan
-  schedule:check` in the same SQLite file, with `QUEUE_CONNECTION=sync` — then reads
-  the run (`triggered_by: schedule`, `completed`) and the schedule's `last_run_at`.
-  13 specs / 27 tests.
 
 ## [0.16.0] - 2026-12-16
 
