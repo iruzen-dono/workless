@@ -6,6 +6,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- _Nothing yet._
+
+## [0.17.1] - 2026-12-18
+
 ### Fixed
 - **The SMTP mailer no longer leaks from one workspace's run to the next.** Laravel's
   `MailManager` caches a mailer per name and `EmailRunner` rebuilt `mail.mailers.integration`
@@ -30,9 +35,6 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `App\Support\ConditionEvaluator` now answers for the `condition` step, the `loop` and
   `DispatcherJob::evaluateCondition`; both selects offer the same list, and an operator nobody
   implements is false. (#204, #205)
-
-### Added
-- _Nothing yet._
 
 ## [0.17.0] - 2026-12-18
 
