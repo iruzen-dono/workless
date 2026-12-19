@@ -389,3 +389,35 @@ export type AssistantMessage = {
   error: string | null;
   created_at: string;
 };
+
+/** How a workspace powers its Assistant: the instance env, an agent, or a key. */
+export type AssistantBackend = "env" | "agent" | "api";
+
+export type AssistantSettings = {
+  backend: AssistantBackend;
+  agent: {
+    kind: "hermes" | "claude_code" | "http";
+    binary: string;
+    base_url: string;
+    model: string;
+    has_api_key: boolean;
+  };
+  api: {
+    provider: "anthropic" | "openai" | "gemini" | "custom";
+    model: string;
+    base_url: string;
+    has_api_key: boolean;
+  };
+  instance: {
+    assistant_enabled: boolean;
+    agent_enabled: boolean;
+    provider: string;
+  };
+};
+
+/** A blank api_key keeps the stored one: the API never returns it. */
+export type AssistantSettingsPayload = {
+  backend: AssistantBackend;
+  agent?: { kind: string; binary?: string; base_url?: string; api_key?: string; model?: string };
+  api?: { provider: string; api_key?: string; model?: string; base_url?: string };
+};

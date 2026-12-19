@@ -274,4 +274,45 @@ class AiRunnerTest extends TestCase
             return str_contains($content, '"id":42') && str_contains($content, '"total":9.5');
         });
     }
+
+    public function test_gemini_speaks_the_openai_dialect_on_its_own_endpoint(): void
+    {
+        config(['workless.http.allow_private' => true]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'ok']]],
+            ]),
+        ]);
+
+        $result = (new AiRunner)->run([], [
+            'provider' => 'gemini',
+            'prompt' => 'Hello',
+            'api_key' => 'gm-test',
+        ]);
+
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+            && $request->hasHeader('Authorization', 'Bearer gm-test')
+            && $request->data()['model'] === 'gemini-2.5-flash');
+    }
+
+    public function test_complete_sends_the_prompt_verbatim(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'ok']]],
+            ]),
+        ]);
+
+        // The Assistant's prompt is built from workspace data: a workflow named
+        // `{{topic}}` must reach the model untouched, not be interpolated away.
+        (new AiRunner)->complete('Name: {{topic}} stays', null, [
+            'provider' => 'openai',
+            'api_key' => 'sk-test',
+        ]);
+
+        Http::assertSent(fn (Request $request) => $request->data()['messages'][0]['content'] === 'Name: {{topic}} stays');
+    }
 }

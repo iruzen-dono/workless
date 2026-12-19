@@ -6,8 +6,9 @@ import { assistantApi, ApiError } from "@/lib/api";
 import type { AssistantMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Masthead } from "@/components/shell/masthead";
+import { AssistantSettingsPanel } from "@/components/assistant-settings";
 import Link from "next/link";
-import { Bot, CheckCircle2, CornerDownLeft, Loader2, Send, Trash2, User, Zap } from "lucide-react";
+import { Bot, CheckCircle2, CornerDownLeft, Loader2, Send, SlidersHorizontal, Trash2, User, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -22,6 +23,8 @@ export default function AssistantPage() {
   const [draft, setDraft] = useState("");
   // Clearing deletes the whole thread: one click is not enough.
   const [confirmClear, setConfirmClear] = useState(false);
+  // Which engine powers the Assistant (instance env, agent, provider key).
+  const [showSettings, setShowSettings] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
@@ -76,38 +79,55 @@ export default function AssistantPage() {
       <Masthead
         index="02 — sommaire"
         title="Assistant"
-        description="Hermes, branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
+        description="Branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
         meta={
-          messages.length > 0 && (
           <div className="flex items-center gap-2">
-            {confirmClear && (
-              <Button variant="ghost" size="sm" className="text-muted" onClick={() => setConfirmClear(false)}>
-                Annuler
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="sm"
-              className={confirmClear ? "text-brick hover:text-brick" : "text-muted hover:text-brick"}
-              onClick={() => {
-                if (!confirmClear) {
-                  setConfirmClear(true);
-                  return;
-                }
-                setConfirmClear(false);
-                clear.mutate();
-              }}
-              disabled={clear.isPending}
+              className={showSettings ? "text-paper" : "text-muted hover:text-paper"}
+              onClick={() => setShowSettings((open) => !open)}
             >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {confirmClear ? "Confirmer l'effacement" : "Effacer"}
+              <SlidersHorizontal className="mr-2 h-4 w-4" />
+              Moteur
             </Button>
+            {messages.length > 0 && (
+              <>
+                {confirmClear && (
+                  <Button variant="ghost" size="sm" className="text-muted" onClick={() => setConfirmClear(false)}>
+                    Annuler
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={confirmClear ? "text-brick hover:text-brick" : "text-muted hover:text-brick"}
+                  onClick={() => {
+                    if (!confirmClear) {
+                      setConfirmClear(true);
+                      return;
+                    }
+                    setConfirmClear(false);
+                    clear.mutate();
+                  }}
+                  disabled={clear.isPending}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {confirmClear ? "Confirmer l'effacement" : "Effacer"}
+                </Button>
+              </>
+            )}
           </div>
-          )
         }
       />
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
+        {showSettings && (
+          <div className="mx-auto mb-4 max-w-3xl">
+            <AssistantSettingsPanel />
+          </div>
+        )}
+
         {isLoading && (
           <div className="flex items-center gap-2 text-sm text-faint">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -130,13 +150,22 @@ export default function AssistantPage() {
               Il faut le binaire de l&apos;agent (ou un endpoint compatible) et deux variables :
             </p>
             <pre className="mt-2 bg-surface px-3 py-2 text-xs text-paper">
-              {`WORKLESS_AGENT_ENABLED=true
-WORKLESS_ASSISTANT_ENABLED=true
-WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
+              {`WORKLESS_AGENT_ENABLED=true\nWORKLESS_ASSISTANT_ENABLED=true\nWORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
             </pre>
             <p className="mt-2 text-xs text-faint">
               Dans le conteneur Docker, utilisez le transport HTTP :{" "}
               <span className="font-mono">WORKLESS_AGENT_BINARY</span> n&apos;y existe pas.
+            </p>
+            <p className="mt-3 text-xs text-muted">
+              Un workspace peut aussi brancher son propre moteur :{" "}
+              <button
+                type="button"
+                onClick={() => setShowSettings(true)}
+                className="text-paper underline decoration-signal-text underline-offset-2 hover:text-signal-text"
+              >
+                Agent IA ou clé API
+              </button>
+              .
             </p>
           </div>
         )}

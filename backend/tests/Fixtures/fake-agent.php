@@ -18,6 +18,11 @@ foreach ($argv as $index => $argument) {
         $prompt = $argv[$index + 1];
     }
 
+    // Claude Code's print mode: the prompt is -p's argument.
+    if ($argument === '-p' && isset($argv[$index + 1])) {
+        $prompt = $argv[$index + 1];
+    }
+
     if ($argument === '-m' && isset($argv[$index + 1])) {
         $mode = $argv[$index + 1];
     }

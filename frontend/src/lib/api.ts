@@ -14,6 +14,8 @@ import type {
   WorkflowVersionDiff,
   StepTypeInfo,
   AssistantMessage,
+  AssistantSettings,
+  AssistantSettingsPayload,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -247,6 +249,15 @@ export const assistantApi = {
     }),
   clear: () =>
     request<{ message: string; deleted: number }>('/assistant/messages', { method: 'DELETE' }),
+  /** How this workspace powers the Assistant (keys are never returned). */
+  settings: () => request<{ data: AssistantSettings }>('/assistant/settings'),
+  saveSettings: (payload: AssistantSettingsPayload) =>
+    request<{ message: string; data: AssistantSettings }>('/assistant/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  resetSettings: () =>
+    request<{ message: string }>('/assistant/settings', { method: 'DELETE' }),
 };
 
 /** What this instance can execute, including runners from configuration. */

@@ -11,7 +11,7 @@ a second and a third do not require touching the engine.
 
 | Transport | How | Fits |
 |---|---|---|
-| `cli` | runs `hermes -z "<prompt>"` on the machine running the worker | a VM or a workstation where the agent is installed |
+| `cli` | runs `hermes -z "<prompt>"` on the machine running the worker — or `claude -p "<prompt>"` for `provider: claude_code` | a VM or a workstation where the agent is installed |
 | `http` | `POST {base_url}/chat/completions` with a bearer token | containers, remote agents, anything OpenAI-compatible |
 
 `cli` is the one that gives an agent its tools; `http` is the one that works from the
@@ -77,6 +77,25 @@ the prompt and the risk:
   do not read each other's questions;
 - `WORKLESS_ASSISTANT_ENABLED` is separate from `WORKLESS_AGENT_ENABLED`: a workflow
   starting an agent and a human talking to one are not the same risk.
+
+### Choosing the Assistant's engine (per workspace)
+
+The instance configuration above is the default. Each workspace can save its own answer
+from the dashboard — the **Moteur** button on `/dashboard/assistant` — stored in
+`assistant_settings`:
+
+| `backend` | What answers | Needs |
+|---|---|---|
+| `env` | the instance (`WORKLESS_AGENT_*`) — the default | `WORKLESS_AGENT_ENABLED` |
+| `agent` | Hermes or Claude Code CLI (`kind: hermes` / `claude_code`, your own binary path), or an HTTP bridge (`kind: http`, `base_url`, optional key) | `WORKLESS_AGENT_ENABLED` |
+| `api` | a provider called directly with a key: Claude (`anthropic`), GPT (`openai`), Gemini (`gemini`), or any OpenAI-compatible endpoint (`custom` + `base_url`) | nothing else |
+
+`WORKLESS_ASSISTANT_ENABLED` stays the instance's master switch. A workspace that saved a
+provider key answers without `WORKLESS_AGENT_ENABLED`: nothing runs on this host to reply.
+The settings are written by admins only and readable by members; the key is encrypted at
+rest and write-only — the API answers `has_api_key`, never the value, and an empty field
+on save keeps the stored key. An agent's HTTP `base_url` goes through the same target
+guard as the `ai` step: a private address needs `WORKLESS_HTTP_ALLOW_PRIVATE=true`.
 
 ## Reaching an agent from a container
 

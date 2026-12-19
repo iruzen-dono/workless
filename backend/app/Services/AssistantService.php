@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\AssistantMessage;
+use App\Models\AssistantSetting;
 use App\Models\Execution;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Agent\AgentClient;
 use App\Services\Assistant\AssistantActions;
+use App\Services\StepRunner\AiRunner;
+use App\Services\StepRunner\HttpTargetGuard;
 use Illuminate\Support\Collection;
 
 /**
@@ -34,10 +37,141 @@ class AssistantService
         private AssistantActions $actions,
     ) {}
 
-    public function enabled(): bool
+    /**
+     * Whether the Assistant answers in this workspace.
+     *
+     * The instance switch is the master: WORKLESS_ASSISTANT_ENABLED. Below it,
+     * a workspace that brought its own provider key needs no local agent —
+     * nothing runs on this host to answer. Every other path (the env agent, a
+     * Hermes or Claude Code CLI, an HTTP bridge) goes through the agent
+     * transport and stays behind WORKLESS_AGENT_ENABLED.
+     */
+    public function enabled(?Workspace $workspace = null): bool
     {
-        return (bool) config('workless.assistant.enabled', false)
-            && (bool) config('workless.agent.enabled', false);
+        if (! config('workless.assistant.enabled', false)) {
+            return false;
+        }
+
+        if ($workspace !== null && $this->backend($workspace)['type'] === 'api') {
+            return true;
+        }
+
+        return (bool) config('workless.agent.enabled', false);
+    }
+
+    /**
+     * How this workspace reaches its model.
+     *
+     * `env` (the instance's WORKLESS_AGENT_* configuration) unless the
+     * workspace saved its own answer: an agent (Hermes, Claude Code, HTTP
+     * bridge) or a provider key.
+     *
+     * @return array{type: string, agent?: array<string, mixed>, api?: array<string, mixed>}
+     */
+    public function backend(Workspace $workspace): array
+    {
+        $setting = AssistantSetting::query()->where('workspace_id', $workspace->id)->first();
+
+        if ($setting === null || $setting->backend === 'env') {
+            return ['type' => 'env'];
+        }
+
+        $config = $setting->config ?? [];
+
+        if ($setting->backend === 'api') {
+            return ['type' => 'api', 'api' => $config['api'] ?? []];
+        }
+
+        return ['type' => 'agent', 'agent' => $config['agent'] ?? []];
+    }
+
+    /**
+     * Answer through a workspace's own agent: CLI or HTTP bridge.
+     *
+     * @param  array<string, mixed>  $agent
+     * @return array<string, mixed>
+     */
+    private function askAgent(string $prompt, array $agent, int $timeout): array
+    {
+        $options = $this->agentOptions($agent, $timeout);
+
+        // A workspace picks this URL; the instance's env URL is the operator's.
+        // The same guard as the `agent` step holds: no request forgery through
+        // the Assistant.
+        if (($options['provider'] ?? '') === 'openai-compatible') {
+            $host = (string) parse_url((string) ($options['base_url'] ?? ''), PHP_URL_HOST);
+
+            if ($refusal = HttpTargetGuard::hostRefusal($host, 'base_url')) {
+                return ['success' => false, 'error' => $refusal];
+            }
+        }
+
+        return $this->client->run($prompt, $options);
+    }
+
+    /**
+     * Options for AgentClient from a workspace's `agent` block: a CLI kind
+     * (hermes, claude_code) or an HTTP endpoint (the bridge).
+     *
+     * @param  array<string, mixed>  $agent
+     * @return array<string, mixed>
+     */
+    private function agentOptions(array $agent, int $timeout): array
+    {
+        $kind = (string) ($agent['kind'] ?? 'hermes');
+
+        if ($kind === 'http') {
+            return [
+                'provider' => 'openai-compatible',
+                'base_url' => (string) ($agent['base_url'] ?? ''),
+                'api_key' => (string) ($agent['api_key'] ?? ''),
+                'model' => ($agent['model'] ?? '') !== '' ? $agent['model'] : null,
+                'timeout' => $timeout,
+            ];
+        }
+
+        return [
+            'provider' => $kind, // hermes | claude_code
+            'binary' => (string) ($agent['binary'] ?? ''),
+            'model' => ($agent['model'] ?? '') !== '' ? $agent['model'] : null,
+            'timeout' => $timeout,
+        ];
+    }
+
+    /**
+     * A provider key answers the same prompt as an agent: one completion, no
+     * shell, no bridge. The step runner holds the five dialects and the
+     * outbound guard, so it does the call; the prompt is already final and
+     * goes in verbatim (`complete`, not `run`).
+     *
+     * @param  array<string, mixed>  $api
+     * @return array<string, mixed>
+     */
+    private function askProvider(string $prompt, array $api, int $timeout): array
+    {
+        $provider = (string) ($api['provider'] ?? 'anthropic');
+
+        $result = app(AiRunner::class)->complete($prompt, null, [
+            'provider' => $provider,
+            'api_key' => (string) ($api['api_key'] ?? ''),
+            'model' => (string) ($api['model'] ?? ''),
+            'base_url' => (string) ($api['base_url'] ?? ''),
+            'max_tokens' => 2048,
+            'timeout' => $timeout,
+        ]);
+
+        if (($result['success'] ?? false) !== true) {
+            return [
+                'success' => false,
+                'error' => (string) ($result['error'] ?? 'The provider returned no answer.'),
+            ];
+        }
+
+        return [
+            'success' => true,
+            'text' => (string) ($result['data']['response'] ?? ''),
+            'transport' => $provider,
+        ];
     }
 
     /**
@@ -63,15 +197,25 @@ class AssistantService
             ->reverse();
 
         $started = microtime(true);
+        $prompt = $this->prompt($workspace, $history, $content);
+        $timeout = (int) config('workless.assistant.timeout', 180);
 
-        // The instance decides how the agent is reached: the binary where the
-        // worker runs, or an HTTP endpoint (a container has no hermes binary).
-        $result = $this->client->run($this->prompt($workspace, $history, $content), [
-            'provider' => config('workless.agent.provider', 'hermes'),
-            'base_url' => config('workless.agent.base_url'),
-            'model' => config('workless.agent.model'),
-            'timeout' => (int) config('workless.assistant.timeout', 180),
-        ]);
+        // The workspace may bring its own backend (an agent it picked, or a
+        // provider key); without one, the instance's configuration applies —
+        // the binary where the worker runs, or an HTTP endpoint (a container
+        // has no hermes binary).
+        $backend = $this->backend($workspace);
+
+        $result = match ($backend['type']) {
+            'api' => $this->askProvider($prompt, $backend['api'] ?? [], $timeout),
+            'agent' => $this->askAgent($prompt, $backend['agent'] ?? [], $timeout),
+            default => $this->client->run($prompt, [
+                'provider' => config('workless.agent.provider', 'hermes'),
+                'base_url' => config('workless.agent.base_url'),
+                'model' => config('workless.agent.model'),
+                'timeout' => $timeout,
+            ]),
+        };
 
         $raw = $result['success']
             ? (string) $result['text']
@@ -133,7 +277,7 @@ class AssistantService
     public function prompt(Workspace $workspace, $history, string $content): string
     {
         $lines = [
-            'You are Hermes, connected to a self-hosted Workless instance.',
+            'You are the Assistant of a self-hosted Workless instance.',
             'Workless is a workflow engine: workflows are graphs of steps, executions are runs of a',
             'pinned version of that graph, and every step keeps its own result.',
             '',
@@ -171,34 +315,50 @@ class AssistantService
         // so the only thing that can grow without limit is the history.
         $tail = ['', 'User: '.$content];
         $budget = (int) config('workless.assistant.prompt_max', 12000);
-        $room = $budget - strlen(implode("\n", [...$lines, ...$tail]));
 
         $kept = [];
         $omitted = 0;
 
         if ($history->isNotEmpty()) {
-            // Newest first: a turn from three exchanges ago is worth less than
-            // the one just before the question.
-            foreach ($history->reverse() as $message) {
-                // An action message was not said by the agent: labelling it "You"
-                // would teach the model that it had already acted.
-                $label = match ($message->role) {
-                    'user' => 'User: ',
-                    'action' => 'Workless: ',
-                    default => 'You: ',
-                };
+            // The conversation block has a head of its own — "Conversation so
+            // far:" and, when turns are dropped, the note announcing it. That
+            // head comes out of the same budget, not on top of it. The note
+            // names a count, so the pass repeats until the count settles.
+            $fixed = strlen(implode("\n", [...$lines, ...$tail])) + strlen("\n\nConversation so far:");
 
-                $line = $label.$this->oneLine($message->content);
+            for ($pass = 0; $pass <= $history->count(); $pass++) {
+                $room = $budget - $fixed - ($omitted > 0 ? strlen("\n({$omitted} earlier turn(s) omitted for length)") : 0);
+                $kept = [];
 
-                if (strlen($line) + 1 > $room) {
+                // Newest first: a turn from three exchanges ago is worth less
+                // than the one just before the question.
+                foreach ($history->reverse() as $message) {
+                    // An action message was not said by the agent: labelling it
+                    // "You" would teach the model that it had already acted.
+                    $label = match ($message->role) {
+                        'user' => 'User: ',
+                        'action' => 'Workless: ',
+                        default => 'You: ',
+                    };
+
+                    $line = $label.$this->oneLine($message->content);
+
+                    if (strlen($line) + 1 > $room) {
+                        break;
+                    }
+
+                    $room -= strlen($line) + 1;
+                    array_unshift($kept, $line);
+                }
+
+                $count = $history->count() - count($kept);
+
+                if ($count === $omitted) {
                     break;
                 }
 
-                $room -= strlen($line) + 1;
-                array_unshift($kept, $line);
+                $omitted = $count;
             }
-
-            $omitted = $history->count() - count($kept);
         }
 
         if ($kept !== [] || $omitted > 0) {

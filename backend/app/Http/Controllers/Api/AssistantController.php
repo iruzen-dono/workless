@@ -32,7 +32,7 @@ class AssistantController extends Controller
         return response()->json([
             'data' => $messages,
             'meta' => [
-                'enabled' => app(AssistantService::class)->enabled(),
+                'enabled' => app(AssistantService::class)->enabled($workspace),
                 'count' => $messages->count(),
             ],
         ]);
@@ -40,18 +40,19 @@ class AssistantController extends Controller
 
     public function store(Request $request, AssistantService $assistant): JsonResponse
     {
-        if (! $assistant->enabled()) {
+        $workspace = $request->attributes->get('workspace');
+
+        if (! $assistant->enabled($workspace)) {
             return response()->json([
-                'message' => 'The Assistant is disabled on this instance. Set WORKLESS_AGENT_ENABLED=true and '
-                    .'WORKLESS_ASSISTANT_ENABLED=true, with an agent binary or endpoint configured.',
+                'message' => 'The Assistant is disabled on this instance. Set WORKLESS_ASSISTANT_ENABLED=true and '
+                    .'WORKLESS_AGENT_ENABLED=true with an agent configured — or save a provider key for this '
+                    .'workspace in the Assistant settings.',
             ], 503);
         }
 
         $validated = $request->validate([
             'content' => 'required|string|max:8000',
         ]);
-
-        $workspace = $request->attributes->get('workspace');
 
         // Question, answer, and — when the answer asked for one — the executed
         // action, with its real outcome.

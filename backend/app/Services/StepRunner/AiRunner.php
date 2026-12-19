@@ -38,6 +38,13 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             'model' => 'llama3.2',
             'env_key' => null,
         ],
+        // Google's OpenAI-compatible endpoint: same /chat/completions dialect,
+        // Bearer key. A provider of its own so the Assistant's picker can name it.
+        'gemini' => [
+            'endpoint' => 'https://generativelanguage.googleapis.com/v1beta/openai',
+            'model' => 'gemini-2.5-flash',
+            'env_key' => 'GEMINI_API_KEY',
+        ],
         // Anything that speaks the OpenAI chat-completions dialect: LM Studio,
         // vLLM, OpenRouter, a gateway in front of your own weights. No default
         // endpoint on purpose — a silent fallback would post your prompt to
@@ -59,6 +66,37 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             ];
         }
 
+        $promptTemplate = trim((string) ($config['prompt'] ?? ''));
+
+        if ($promptTemplate === '') {
+            return [
+                'success' => false,
+                'error' => 'A prompt is required for the AI step.',
+            ];
+        }
+
+        $systemTemplate = trim((string) ($config['system'] ?? ''));
+
+        return $this->complete(
+            $this->interpolate($promptTemplate, $input),
+            $systemTemplate === '' ? null : $this->interpolate($systemTemplate, $input),
+            $config,
+        );
+    }
+
+    /**
+     * One completion, the prompt taken verbatim.
+     *
+     * `run()` interpolates the step's prompt from its input first. The Assistant
+     * builds its own prompt from workspace data (workflow names, errors) and
+     * calls this directly — a name that happens to read `{{something}}` must not
+     * be rewritten.
+     *
+     * @param  array<string, mixed>  $config  provider, model, api_key, base_url, temperature, max_tokens, timeout
+     * @return array<string, mixed>
+     */
+    public function complete(string $prompt, ?string $system, array $config): array
+    {
         $provider = strtolower(trim((string) ($config['provider'] ?? 'openai')));
 
         if (! isset(self::PROVIDERS[$provider])) {
@@ -70,15 +108,6 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
         }
 
         $settings = self::PROVIDERS[$provider];
-        $promptTemplate = trim((string) ($config['prompt'] ?? ''));
-
-        if ($promptTemplate === '') {
-            return [
-                'success' => false,
-                'error' => 'A prompt is required for the AI step.',
-            ];
-        }
-
         $model = trim((string) ($config['model'] ?? '')) ?: $settings['model'];
 
         if ($provider === 'custom' && ($model === null || $model === '')) {
@@ -87,11 +116,6 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 'error' => 'A custom provider needs a model name: it is whatever your server exposes (llama3.2, qwen2.5:14b, …).',
             ];
         }
-
-        $prompt = $this->interpolate($promptTemplate, $input);
-
-        $system = trim((string) ($config['system'] ?? ''));
-        $system = $system === '' ? null : $this->interpolate($system, $input);
 
         $apiKey = trim((string) ($config['api_key'] ?? ''));
         if ($apiKey === '' && $settings['env_key'] !== null) {
@@ -318,6 +342,7 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 'options' => [
                     ['value' => 'openai', 'label' => 'OpenAI — api.openai.com'],
                     ['value' => 'anthropic', 'label' => 'Anthropic — api.anthropic.com'],
+                    ['value' => 'gemini', 'label' => 'Google Gemini — OpenAI-compatible endpoint'],
                     ['value' => 'ollama', 'label' => 'Ollama — local, no key'],
                     ['value' => 'custom', 'label' => 'Custom — any OpenAI-compatible endpoint'],
                 ],

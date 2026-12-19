@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AssistantController;
+use App\Http\Controllers\Api\AssistantSettingsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExecutionController;
 use App\Http\Controllers\Api\IntegrationController;
@@ -65,6 +66,13 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     Route::get('/assistant/messages', [AssistantController::class, 'index']);
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:assistant');
     Route::delete('/assistant/messages', [AssistantController::class, 'destroy']);
+
+    // How this workspace powers its Assistant: the instance env, an agent, or
+    // a provider key. Readable by members (no secret in the payload), written
+    // by admins only.
+    Route::get('/assistant/settings', [AssistantSettingsController::class, 'show']);
+    Route::put('/assistant/settings', [AssistantSettingsController::class, 'update'])->middleware('role:admin');
+    Route::delete('/assistant/settings', [AssistantSettingsController::class, 'destroy'])->middleware('role:admin');
 
     // What this instance can execute, including configured types.
     Route::get('/steps/types', [StepTypeController::class, 'index']);

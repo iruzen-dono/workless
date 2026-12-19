@@ -396,7 +396,7 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 | Key | Required | Default |
 |---|---|---|
 | `prompt` | **yes** | `''` |
-| `provider` | no | `openai` — `anthropic`, `ollama`, `custom` |
+| `provider` | no | `openai` — `anthropic`, `gemini`, `ollama`, `custom` |
 | `model` | no | provider default |
 | `system` | no | — |
 | `api_key`, `base_url`, `max_tokens`, `temperature`, `timeout` | no | — |
@@ -425,6 +425,10 @@ another machine, or a gateway:
 
 Ollama is also a first-class provider (`provider: ollama`), which defaults to
 `http://localhost:11434/v1` and appends `/v1` if you omit it.
+
+`gemini` is Google's OpenAI-compatible endpoint — same `/chat/completions` dialect, a
+Bearer key, the default model `gemini-2.5-flash`, and `GEMINI_API_KEY` when no key is set
+on the step or the workspace's Integrations page.
 
 ---
 
@@ -559,7 +563,7 @@ the reasoning and for adding a second agent.
 | Key | Required | Default | Notes |
 |---|---|---|---|
 | `prompt` | **yes** | — | the task, as text |
-| `provider` | no | `hermes` | `hermes` (CLI) or `openai-compatible` (HTTP) |
+| `provider` | no | `hermes` | `hermes` (CLI), `claude_code` (CLI) or `openai-compatible` (HTTP) |
 | `transport` | no | `cli` | only meaningful for `hermes` |
 | `model` | no | provider default | |
 | `toolsets` | no | — | CLI transport, e.g. `web,terminal` |

@@ -7,7 +7,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **The Assistant is no longer one transport.** A workspace picks its own engine from the
+  dashboard: an agent (Hermes or Claude Code CLI, or an HTTP bridge) or a provider key —
+  Claude, GPT, Gemini, or any OpenAI-compatible endpoint. The instance's
+  `WORKLESS_AGENT_*` stays the default. Settings live per workspace, admins write them,
+  keys are encrypted at rest and write-only. `WORKLESS_ASSISTANT_ENABLED` remains the
+  master switch; a provider key answers without `WORKLESS_AGENT_ENABLED`.
+- **`ai` gains a `gemini` provider** — Google's OpenAI-compatible endpoint, default model
+  `gemini-2.5-flash`, `GEMINI_API_KEY` when no key is set. Also offered by the Assistant's
+  key mode.
 
 ### Changed
 - **The WhatsApp step now defaults to the self-hosted bridge.** Workless is self-hosted, and the

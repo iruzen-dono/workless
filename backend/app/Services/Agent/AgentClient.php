@@ -35,26 +35,43 @@ class AgentClient
     private function overCli(string $prompt, array $options): array
     {
         $timeout = max(1, (int) ($options['timeout'] ?? config('workless.agent.timeout', 120)));
+        $kind = (string) ($options['provider'] ?? 'hermes');
 
-        $argv = $this->binary();
+        $binary = trim((string) ($options['binary'] ?? ''));
+
+        if ($binary === '' && $kind === 'claude_code') {
+            $binary = 'claude';
+        }
+
+        $argv = $this->binary($binary !== '' ? $binary : null);
 
         if ($argv === []) {
             return ['success' => false, 'error' => 'No agent binary is configured (workless.agent.binary).'];
         }
 
-        $argv[] = '-z';
-        $argv[] = $prompt;
+        if ($kind === 'claude_code') {
+            // Claude Code, print mode: the prompt is the argument of -p, the
+            // answer lands on stdout. No -z/-t/--in: those are Hermes' flags.
+            array_push($argv, '-p', $prompt);
 
-        if (! empty($options['model'])) {
-            array_push($argv, '-m', (string) $options['model']);
-        }
+            if (! empty($options['model'])) {
+                array_push($argv, '--model', (string) $options['model']);
+            }
+        } else {
+            $argv[] = '-z';
+            $argv[] = $prompt;
 
-        if (! empty($options['toolsets'])) {
-            array_push($argv, '-t', (string) $options['toolsets']);
-        }
+            if (! empty($options['model'])) {
+                array_push($argv, '-m', (string) $options['model']);
+            }
 
-        if (! empty($options['cwd'])) {
-            array_push($argv, '--in', (string) $options['cwd']);
+            if (! empty($options['toolsets'])) {
+                array_push($argv, '-t', (string) $options['toolsets']);
+            }
+
+            if (! empty($options['cwd'])) {
+                array_push($argv, '--in', (string) $options['cwd']);
+            }
         }
 
         $process = new Process($argv, $options['cwd'] ?? base_path(), $this->environment());
@@ -133,11 +150,14 @@ class AgentClient
     }
 
     /**
+     * @param  string|null  $binary  a workspace's own command, when it set one
      * @return list<string>
      */
-    private function binary(): array
+    private function binary(?string $binary = null): array
     {
-        $binary = config('workless.agent.binary', 'hermes');
+        if ($binary === null || trim($binary) === '') {
+            $binary = config('workless.agent.binary', 'hermes');
+        }
 
         if (is_array($binary)) {
             return array_values(array_map('strval', $binary));
