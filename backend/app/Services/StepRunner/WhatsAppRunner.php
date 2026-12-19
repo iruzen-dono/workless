@@ -47,7 +47,7 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
             ];
         }
 
-        $provider = strtolower(trim((string) ($config['provider'] ?? 'cloud')));
+        $provider = strtolower(trim((string) ($config['provider'] ?? 'bridge')));
 
         if (! in_array($provider, self::PROVIDERS, true)) {
             return [
@@ -279,12 +279,12 @@ class WhatsAppRunner implements DescribesConfig, HasOutboundEffect, StepRunnerIn
                 'key' => 'provider',
                 'label' => 'Transport',
                 'type' => 'select',
-                'default' => 'cloud',
+                'default' => 'bridge',
                 'options' => [
-                    ['value' => 'cloud', 'label' => 'Cloud API (Meta, officiel)'],
                     ['value' => 'bridge', 'label' => 'Bridge HTTP auto-hébergé (non officiel)'],
+                    ['value' => 'cloud', 'label' => 'Cloud API (Meta, officiel)'],
                 ],
-                'help' => 'Cloud : compte Meta + numéro professionnel, gratuit dans le quota, stable. Bridge : pas de compte ni de clé, mais WhatsApp peut restreindre le numéro — c\'est à vous d\'assumer.',
+                'help' => 'Bridge : pas de compte ni de clé, mais WhatsApp peut restreindre le numéro — c\'est à vous d\'assumer. Cloud : compte Meta + numéro professionnel, gratuit dans le quota, stable.',
             ],
             [
                 'key' => 'phone_number_id',

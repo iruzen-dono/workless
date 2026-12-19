@@ -287,6 +287,11 @@ Sends a WhatsApp message. Two transports, two different trades:
   an **unofficial** client: WhatsApp can restrict the number that uses it. That decision
   belongs to whoever runs the bridge.
 
+**Our default is `bridge`.** Workless is self-hosted, and the Cloud API asks every member
+for a Meta Business app, a number that is not already on WhatsApp, and template approval —
+a wall for a homelab. The bridge only asks for a URL. `cloud` stays fully supported: set
+`provider: cloud` on the step.
+
 | Key | Required | Default |
 |---|---|---|
 | `to` | **yes** | — E.164 without the plus (`22890000000`); may be interpolated (`{{phone}}`) |
@@ -294,7 +299,7 @@ Sends a WhatsApp message. Two transports, two different trades:
 is refused unless the instance sets `WORKLESS_HTTP_ALLOW_PRIVATE=true` — a bridge next
 to the app is exactly that case.
 
-| `provider` | no | `cloud` — `bridge` |
+| `provider` | no | `bridge` — `cloud` |
 | `phone_number_id`, `token` | `cloud` | — (or `WHATSAPP_TOKEN`) |
 | `base_url`, `secret` | `bridge` | — (`secret` optional, sent as `Bearer`) |
 | `mode` | no | `text` — `template` (cloud only) |

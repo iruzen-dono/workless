@@ -9,6 +9,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+### Changed
+- **The WhatsApp step now defaults to the self-hosted bridge.** Workless is self-hosted, and the
+  Cloud API asks every member for a Meta Business app, a number that is not already on WhatsApp
+  and template approval — a wall for a homelab. The bridge only asks for a URL (a gateway you
+  run: whatsmeow, Baileys, your own). `cloud` is unchanged and still supported: set
+  `provider: cloud` on the step. The builder select lists the bridge first, default included.
+
 ## [0.17.1] - 2026-12-18
 
 ### Fixed

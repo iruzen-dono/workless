@@ -259,7 +259,7 @@ healthy with `/up` answering 200.
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in the `sandbox` service (Node vm, container with no network route, read-only, capped) — opt-in via `WORKLESS_CODE_STEP_ENABLED` |
-| `email`, `slack_message`, `discord_message`, `telegram_message`, `whatsapp_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key. WhatsApp has two transports: the Meta Cloud API (official, needs a business number) or a self-hosted bridge |
+| `email`, `slack_message`, `discord_message`, `telegram_message`, `whatsapp_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key. WhatsApp defaults to the self-hosted bridge (a gateway you run, no Meta account); the Meta Cloud API (official, needs a business number) is `provider: cloud` |
 | `delay`, `error_handler` | Pacing — up to 30 s the worker sleeps, above that the run is parked and re-queued for the wake time (max 30 days) — and failure handling |
 
 Templating `{{path.to.field}}` / `{{input}}` works in HTTP calls, email fields,

@@ -121,6 +121,23 @@ class WhatsAppStepTest extends TestCase
         });
     }
 
+    public function test_the_default_transport_is_the_self_hosted_bridge(): void
+    {
+        Http::fake(['*' => Http::response(['id' => 'bridge-msg-1'], 200)]);
+
+        $result = (new WhatsAppRunner)->run([], [
+            'base_url' => 'http://bridge.test',
+            'to' => '22890000000',
+            'text' => 'hello',
+        ]);
+
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+        $this->assertSame('bridge', $result['data']['provider']);
+        $this->assertSame('bridge-msg-1', $result['data']['message_id']);
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'http://bridge.test/message');
+    }
+
     public function test_a_template_on_a_bridge_is_refused_with_a_reason(): void
     {
         Http::fake();
