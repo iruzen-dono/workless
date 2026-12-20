@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.18.0] - 2026-12-20
+
+### Added
 - **The Assistant is no longer one transport.** A workspace picks its own engine from the
   dashboard: an agent (Hermes or Claude Code CLI, or an HTTP bridge) or a provider key —
   Claude, GPT, Gemini, or any OpenAI-compatible endpoint. The instance's

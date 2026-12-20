@@ -476,10 +476,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-18 (mesuré, pas estimé) :** 581 tests / 2 441 assertions
-(tous passés sur PostgreSQL en CI), **72 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **52 migrations**, 11 commandes `workless:*`, **49 tests vitest**
-côté frontend (16 fichiers, dans la CI), 29 tests Playwright sur 14 specs, CI à 7 checks
+**État au 2026-12-20 (mesuré, pas estimé) :** 597 tests / 2 494 assertions
+(tous passés sur PostgreSQL en CI), **75 routes `/api`**, 22 types de steps servis par
+`/api/steps/types`, 8 templates, **53 migrations**, 11 commandes `workless:*`, **54 tests vitest**
+côté frontend (17 fichiers, dans la CI), 30 tests Playwright sur 15 specs, CI à 7 checks
 (backend Postgres, frontend, e2e, images Docker, analyse PHP, analyse TS, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
 procédure et les portes à franchir.
