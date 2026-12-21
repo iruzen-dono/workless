@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { assistantApi } from "@/lib/api";
 import type { AssistantSettings } from "@/types";
@@ -60,6 +60,30 @@ describe("AssistantSettingsPanel", () => {
       expect(assistantApi.saveSettings).toHaveBeenCalledWith({
         backend: "api",
         api: { provider: "openai", api_key: "sk-openai-123", model: "gpt-4o-mini", base_url: "" },
+      })
+    );
+  });
+
+  it("propose Gemini dans la liste et envoie son fournisseur au serveur", async () => {
+    vi.mocked(assistantApi.settings).mockResolvedValue({ data: base });
+
+    renderPanel();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Clé API" }));
+
+    const provider = screen.getByLabelText("Fournisseur");
+    expect(within(provider).getByRole("option", { name: "Gemini — Google" })).toBeInTheDocument();
+
+    fireEvent.change(provider, { target: { value: "gemini" } });
+    expect(screen.getByLabelText("Modèle")).toHaveAttribute("placeholder", "gemini-2.5-flash");
+
+    fireEvent.change(screen.getByLabelText("Clé API"), { target: { value: "***" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() =>
+      expect(assistantApi.saveSettings).toHaveBeenCalledWith({
+        backend: "api",
+        api: { provider: "gemini", api_key: "***", model: "", base_url: "" },
       })
     );
   });
