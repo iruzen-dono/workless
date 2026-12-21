@@ -103,6 +103,12 @@ Only one step result: the `schedule` node was used as an entry point and never
 executed. That is the documented behaviour, and it is asserted in
 `TemplateTest::test_a_schedule_trigger_does_not_execute_as_a_step`.
 
+The run input is a JSON object of fields the first step reads — send it as
+`input` or `input_data`, the two names are the same field. A bare string is
+taken as the payload itself and passed under `text`
+(`{"input":"une phrase"}` → `{"text":"une phrase"}`), and a list is refused
+with a `422` on `input` instead of being guessed at.
+
 ### The audit pack
 
 ```bash

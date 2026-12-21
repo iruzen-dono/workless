@@ -9,6 +9,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+### Fixed
+- **A manual run takes a bare string as input instead of crashing.** `POST /api/workflows/{id}/execute`
+  with `{"input": "une phrase"}` handed a string to `ExecutionStarter::start()` and answered a
+  `500 TypeError`. A scalar is now the payload itself, passed under `text` — the key the templates
+  read — and a list is refused with a `422` on `input`. The contract is written in `docs/api.md`.
+
 ## [0.18.0] - 2026-12-20
 
 ### Added

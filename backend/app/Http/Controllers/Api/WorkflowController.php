@@ -225,9 +225,29 @@ class WorkflowController extends Controller
             ? $request->input('priority', 'high')
             : 'high';
 
+        // The run's input is an array all the way down (the column is cast to
+        // one), so a caller sending `{"input": "a sentence"}` used to reach
+        // ExecutionStarter as a string and blow up as a 500. A scalar is the
+        // payload itself: wrap it under `text`, the key the templates read,
+        // and refuse a list rather than inventing a meaning for it.
+        $rawInput = $request->input('input_data', $request->input('input', []));
+
+        if (is_scalar($rawInput)) {
+            $rawInput = ['text' => $rawInput];
+        }
+
+        // An empty body arrives as `[]`, which is a list by PHP's own rule but
+        // means "no input at all" — only a non-empty list is ambiguous.
+        if (! is_array($rawInput) || ($rawInput !== [] && array_is_list($rawInput))) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => ['input' => ['The input must be a JSON object of fields to pass to the first step.']],
+            ], 422);
+        }
+
         $execution = app(ExecutionStarter::class)->start(
             $workflow,
-            $request->input('input_data', $request->input('input', [])),
+            $rawInput,
             'manual',
             $priority,
         );
