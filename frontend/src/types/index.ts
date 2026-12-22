@@ -393,6 +393,9 @@ export type AssistantMessage = {
   transport: string | null;
   duration_ms: number | null;
   error: string | null;
+  /** Tokens the provider billed for this answer; null when the transport reports none. */
+  tokens_in: number | null;
+  tokens_out: number | null;
   created_at: string;
 };
 

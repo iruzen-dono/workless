@@ -34,6 +34,7 @@ export default function AssistantPage() {
 
   const messages = data?.data ?? [];
   const enabled = data?.meta.enabled ?? false;
+  const usage = data?.meta.usage;
 
   const send = useMutation({
     mutationFn: (content: string) => assistantApi.send(content),
@@ -82,6 +83,14 @@ export default function AssistantPage() {
         description="Branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
         meta={
           <div className="flex items-center gap-2">
+            {usage && usage.measured > 0 && (
+              <span
+                className="text-[11px] text-faint"
+                title={`Total de ce workspace, ${usage.measured} réponse(s) mesurée(s)`}
+              >
+                {usage.tokens_in.toLocaleString("fr-FR")} + {usage.tokens_out.toLocaleString("fr-FR")} tokens
+              </span>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -342,6 +351,9 @@ function Bubble({ message }: { message: AssistantMessage }) {
           <p className="mt-1 text-[11px] text-faint">
             {message.transport ? `${message.transport} · ` : ""}
             {message.duration_ms !== null ? `${(message.duration_ms / 1000).toFixed(1)} s` : ""}
+            {message.tokens_in != null && message.tokens_out != null
+              ? ` · ${message.tokens_in} + ${message.tokens_out} tokens`
+              : ""}
           </p>
         )}
       </div>

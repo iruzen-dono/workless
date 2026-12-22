@@ -173,6 +173,9 @@ class AssistantService
             'success' => true,
             'text' => (string) ($result['data']['response'] ?? ''),
             'transport' => $provider,
+            // The provider already reports what the question cost; it used to be
+            // dropped here, leaving no way to see what a workspace consumes.
+            'usage' => $result['data']['usage'] ?? null,
         ];
     }
 
@@ -233,6 +236,10 @@ class AssistantService
             'transport' => $result['transport'] ?? null,
             'duration_ms' => (int) round((microtime(true) - $started) * 1000),
             'error' => $result['success'] ? null : ($result['error'] ?? null),
+            // NULL when the transport does not report usage (an agent CLI), which
+            // is not the same as zero.
+            'tokens_in' => isset($result['usage']['prompt_tokens']) ? (int) $result['usage']['prompt_tokens'] : null,
+            'tokens_out' => isset($result['usage']['completion_tokens']) ? (int) $result['usage']['completion_tokens'] : null,
         ]);
 
         $messages = [$question, $answer];

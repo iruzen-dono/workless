@@ -192,4 +192,62 @@ class AssistantTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('content');
     }
+
+    public function test_an_answer_records_what_it_cost_and_the_workspace_totals_it(): void
+    {
+        // The provider reports usage and the Assistant used to drop it: a
+        // question had a duration and a transport, never a price.
+        config([
+            'workless.agent.enabled' => false,
+            'workless.assistant.enabled' => true,
+            'workless.http.allow_private' => true,
+        ]);
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'model' => 'claude-sonnet-4-5',
+                'content' => [['type' => 'text', 'text' => 'Deux workflows sont actifs.']],
+                'usage' => ['input_tokens' => 120, 'output_tokens' => 30],
+            ]),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-key', 'model' => 'claude-sonnet-4-5'],
+        ])->assertOk();
+
+        $this->postJson('/api/assistant/messages', ['content' => 'combien de workflows ?'])
+            ->assertCreated()
+            ->assertJsonPath('data.1.tokens_in', 120)
+            ->assertJsonPath('data.1.tokens_out', 30);
+
+        $this->getJson('/api/assistant/messages')
+            ->assertOk()
+            ->assertJsonPath('meta.usage.tokens_in', 120)
+            ->assertJsonPath('meta.usage.tokens_out', 30)
+            ->assertJsonPath('meta.usage.measured', 1);
+    }
+
+    public function test_an_agent_answer_reports_no_usage_instead_of_zero(): void
+    {
+        // An agent CLI does not report tokens. NULL means "not measured", which is
+        // not the same as a free question — and the total must not count it.
+        $this->useFakeAgent();
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->postJson('/api/assistant/messages', ['content' => 'bonjour'])
+            ->assertCreated()
+            ->assertJsonPath('data.1.tokens_in', null)
+            ->assertJsonPath('data.1.tokens_out', null);
+
+        $this->getJson('/api/assistant/messages')
+            ->assertOk()
+            ->assertJsonPath('meta.usage.measured', 0)
+            ->assertJsonPath('meta.usage.tokens_in', 0);
+    }
 }

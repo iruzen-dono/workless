@@ -7,7 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **The Assistant says what a question cost.** The provider already answered with `usage` and the
+  Assistant dropped it: a message had a duration and a transport, never a price. `tokens_in` /
+  `tokens_out` are now stored per answer and totalled per workspace in
+  `meta.usage` of `GET /api/assistant/messages` — the page shows the total beside **Moteur** and
+  each answer carries its own count. NULL means "not measured" (an agent CLI reports no usage),
+  which is not the same as a free question, and the total counts only what was measured.
 
 ## [0.19.0] - 2026-12-22
 

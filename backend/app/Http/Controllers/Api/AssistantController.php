@@ -34,6 +34,15 @@ class AssistantController extends Controller
             'meta' => [
                 'enabled' => app(AssistantService::class)->enabled($workspace),
                 'count' => $messages->count(),
+                // What the workspace has spent on questions, across every member:
+                // the page can show a price instead of leaving a provider key as a
+                // blank cheque. `measured` counts the answers whose transport
+                // reported usage — an agent CLI reports none, and NULL is not zero.
+                'usage' => [
+                    'tokens_in' => (int) AssistantMessage::query()->where('workspace_id', $workspace->id)->sum('tokens_in'),
+                    'tokens_out' => (int) AssistantMessage::query()->where('workspace_id', $workspace->id)->sum('tokens_out'),
+                    'measured' => AssistantMessage::query()->where('workspace_id', $workspace->id)->whereNotNull('tokens_in')->count(),
+                ],
             ],
         ]);
     }
