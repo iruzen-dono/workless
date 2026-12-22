@@ -10,6 +10,12 @@ const API = "http://127.0.0.1:8001";
  * the first 20. This drives the prev/next controls and checks the edges.
  */
 test("the executions list paginates and the filter resets the page", async ({ page }) => {
+  // This one creates 21 runs through a `QUEUE_CONNECTION=sync` backend, so each
+  // POST also executes the workflow. Measured at ~40 s alone — close enough to
+  // the 60 s default that a loaded machine tipped it over once in two full-suite
+  // runs. The subject is pagination, not speed.
+  test.setTimeout(120_000);
+
   const api = await playwrightRequest.newContext({ baseURL: API });
 
   const email = `e2e-exec-${Date.now()}@workless.test`;
