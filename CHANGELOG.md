@@ -9,6 +9,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ### Added
 - _Nothing yet._
 
+## [0.18.1] - 2026-12-22
+
+### Added
+- _Nothing yet._
+
 ### Fixed
 - **A manual run takes a bare string as input instead of crashing.** `POST /api/workflows/{id}/execute`
   with `{"input": "une phrase"}` handed a string to `ExecutionStarter::start()` and answered a
