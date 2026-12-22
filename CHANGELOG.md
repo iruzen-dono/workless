@@ -6,6 +6,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.20.0] - 2026-12-22
+
 ### Added
 - **The Assistant says what a question cost.** The provider already answered with `usage` and the
   Assistant dropped it: a message had a duration and a transport, never a price. `tokens_in` /
@@ -19,6 +23,20 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   25 s reply stops being a frozen screen. An agent transport cannot stream — it answers once, so
   the deltas never come and the page keeps its "réfléchit" bubble. `nginx.conf` disables fastcgi
   buffering on that path for the same reason as the execution stream.
+
+### Fixed
+- **The pagination spec no longer flakes.** `executions.spec.ts` creates 21 runs against a
+  `QUEUE_CONNECTION=sync` backend, so every POST also executes the workflow: measured at 39.9 s
+  alone against a 60 s default it failed once in two full-suite runs and passed alone every time.
+  `test.setTimeout(120_000)` with the reason written beside it. Full suite after: 30 passed in
+  4.0 min.
+- **Logout and the 401 redirect have browser tests.** `e2e/auth.spec.ts` now drives the logout
+  button (token cleared, `/login` back, the dashboard refuses to reopen) and a token the API
+  refuses (401 clears it and returns to the form). The page's reaction to a live SSE frame —
+  the "en direct" badge set by a snapshot, cleared by the final one — is held by
+  `executions/[id]/page.test.tsx`. The browser-level live refresh stays out of e2e: `php artisan
+  serve` is one process on Windows (`PHP_CLI_SERVER_WORKERS` does not fork there — measured: two
+  2 s requests took 4.2 s), so an open stream blocks every request the test needs to send.
 
 ## [0.19.0] - 2026-12-22
 
@@ -51,13 +69,6 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   alert that can see a dead scheduler. Each command now carries a window just above its real
   runtime (2 min for the two per-minute ones). Measured after the fix: heartbeat written within one
   tick, `time() - workless_heartbeat_timestamp` at 23 s.
-- **Logout and the 401 redirect have browser tests.** `e2e/auth.spec.ts` now drives the logout
-  button (token cleared, `/login` back, the dashboard refuses to reopen) and a token the API
-  refuses (401 clears it and returns to the form). The page's reaction to a live SSE frame —
-  the "en direct" badge set by a snapshot, cleared by the final one — is held by
-  `executions/[id]/page.test.tsx`. The browser-level live refresh stays out of e2e: `php artisan
-  serve` is one process on Windows (`PHP_CLI_SERVER_WORKERS` does not fork there — measured: two
-  2 s requests took 4.2 s), so an open stream blocks every request the test needs to send.
 
 ## [0.18.1] - 2026-12-22
 
