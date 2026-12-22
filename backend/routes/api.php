@@ -112,6 +112,10 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     Route::post('/executions/{execution}/cancel', [ExecutionController::class, 'cancel']);
     Route::post('/executions/{execution}/retry', [ExecutionController::class, 'retry'])->middleware('throttle:api-write');
     Route::post('/executions/{execution}/replay', [ExecutionController::class, 'replay'])->middleware('throttle:api-write');
+    // Pinning protects a run from the retention purge: it is the only way the
+    // promise "this run can be proven later" survives a scheduled DELETE.
+    Route::post('/executions/{execution}/pin', [ExecutionController::class, 'pin'])->middleware('throttle:api-write');
+    Route::delete('/executions/{execution}/pin', [ExecutionController::class, 'unpin'])->middleware('throttle:api-write');
 
     // Integrations
     Route::get('/integrations', [IntegrationController::class, 'index']);

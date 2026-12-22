@@ -309,6 +309,18 @@ export const executionsApi = {
       { method: 'POST' }
     ),
 
+  // Keep this run past the retention window, or let retention take it again.
+  pin: (id: number, note?: string) =>
+    request<{ message: string; data: Execution }>(`/executions/${id}/pin`, {
+      method: 'POST',
+      body: JSON.stringify(note ? { note } : {}),
+    }),
+
+  unpin: (id: number) =>
+    request<{ message: string; data: Execution }>(`/executions/${id}/pin`, {
+      method: 'DELETE',
+    }),
+
   // Two runs side by side: status, attempts, duration per step, and the first
   // place they stopped agreeing.
   compare: (id: number, withId?: number) =>

@@ -164,6 +164,12 @@ export interface Execution {
   created_at: string;
   /** True while a signed share link exists for this run (the secret is hidden). */
   share_active?: boolean;
+  /**
+   * Set when someone pinned the run: retention no longer purges it, which is the
+   * only way "this run can be proven later" survives the scheduled delete.
+   */
+  pinned_at?: string | null;
+  pin_note?: string | null;
   /** Present on `GET /executions/{id}` responses. */
   step_results?: ExecutionStepResult[];
   logs?: ExecutionLog[];

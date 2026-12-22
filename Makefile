@@ -4,7 +4,7 @@
 # pdo_sqlite/pdo_pgsql extensions, Node and a database without installing any of
 # them. Every target below assumes `docker compose up -d` has been run once.
 
-.PHONY: help up down ps logs migrate demo test test-backend test-frontend e2e fmt fmt-check
+.PHONY: help up down ps logs migrate demo backup restore test test-backend test-frontend e2e fmt fmt-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -26,6 +26,13 @@ migrate: ## Run the pending migrations
 
 demo: ## Seed a demo workspace (demo@workless.test / demo-workless)
 	docker compose exec backend php artisan workless:demo
+
+backup: ## Dump the database and the APP_KEY it was encrypted with into ./backups
+	./scripts/backup.sh
+
+restore: ## Restore a dump: make restore FILE=backups/workless-....dump
+	@test -n "$(FILE)" || { echo "usage: make restore FILE=backups/workless-....dump"; exit 1; }
+	./scripts/restore.sh "$(FILE)"
 
 test-backend: ## Backend suite
 	docker compose exec -T backend php artisan test

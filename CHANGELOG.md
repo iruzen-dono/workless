@@ -7,7 +7,34 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
-- _Nothing yet._
+- **A backup that is actually restorable.** `make backup` writes a `pg_dump -Fc` **and the
+  `APP_KEY` the row was encrypted with**, in a `0600` file beside it, rotated; `make restore`
+  stops the writers, refuses anything `pg_restore -l` cannot read, restores, migrates and
+  restarts. A dump alone was a trap nothing warned about: integration credentials and Assistant
+  provider keys restore as unreadable blobs under a different key, and nothing says so until an
+  integration fails. Verified end to end — 111 043 bytes, 248 TOC entries, restored into a
+  throwaway database with 29 tables and the same 11 workflows / 33 executions / 3 users /
+  3 integrations as the source.
+- **The scrape ships.** `docker-compose.ops.yml` runs Prometheus and Alertmanager on the stack's
+  network, scraping `nginx:80/api/metrics`, with the five rules of `docs/operations.md` as code
+  (`ops/prometheus/alerts.yml`) plus one for "Prometheus cannot reach the API at all". Alertmanager
+  starts with a receiver that has no integration: the alerts are visible on :9093 and nothing is
+  pushed until a webhook is named — it refuses to boot on an empty `url`, which is why none is
+  guessed.
+- **A pinned execution survives retention.** `POST /executions/{id}/pin` (optional `note`),
+  `DELETE` to release it, and a button on the execution page. Retention is scheduled, silent and
+  irreversible; the engine promises a run can be proven later, and a cron job was deleting exactly
+  what it promised to keep. `--dry-run` now says how many pinned runs it would keep.
+
+### Fixed
+- **A schedule mutex could silence the scheduler for a day.** Every `withoutOverlapping()` in
+  `routes/console.php` used Laravel's default window of 1440 minutes. A mutex is only released by a
+  clean exit, so a container recreated mid-run left one behind and the command silently never ran
+  again. Observed on the shipped stack: `workless:heartbeat` had last run 19 hours earlier, its
+  mutex still had 4 h 48 to live, and `workless_heartbeat_timestamp` read `0` — blinding the one
+  alert that can see a dead scheduler. Each command now carries a window just above its real
+  runtime (2 min for the two per-minute ones). Measured after the fix: heartbeat written within one
+  tick, `time() - workless_heartbeat_timestamp` at 23 s.
 
 ## [0.18.1] - 2026-12-22
 

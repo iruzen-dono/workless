@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileText, GitCompare, History, Link2, Link2Off, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, GitCompare, History, Link2, Link2Off, Pin, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -99,6 +99,21 @@ export default function ExecutionDetailPage() {
     onSuccess: (result) => {
       toast.success(`Rejeu à l'identique lancé (#${result.data.id})`);
       queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  // Retention deletes finished runs on a schedule. Pinning is the answer: the run
+  // stays, and the page says so instead of letting it vanish quietly.
+  const togglePin = useMutation({
+    mutationFn: () =>
+      execution?.pinned_at
+        ? executionsApi.unpin(executionId)
+        : executionsApi.pin(executionId),
+    onSuccess: (result) => {
+      toast.success(result.message);
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+      queryClient.invalidateQueries({ queryKey: ["execution", executionId] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -281,6 +296,21 @@ export default function ExecutionDetailPage() {
                 title="Rejoue la définition de cette exécution, même si le workflow a changé"
               >
                 <History className="mr-1 h-4 w-4" /> Rejeu à l&apos;identique
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-rule-strong"
+                disabled={togglePin.isPending}
+                onClick={() => togglePin.mutate()}
+                title={
+                  execution.pinned_at
+                    ? "Rend ce run à la purge de rétention"
+                    : "Garde ce run : la purge de rétention ne le supprimera pas"
+                }
+              >
+                <Pin className="mr-1 h-4 w-4" />
+                {execution.pinned_at ? "Désépingler" : "Épingler"}
               </Button>
             </>
           )}
