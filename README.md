@@ -396,6 +396,24 @@ the other option, but it forwards to OAuth upstreams (Nous, xAI) and does chat o
 `BRIDGE_TOKEN=…` requires a bearer token on every call; without it, anyone who can reach
 the port can run your agent.
 
+**Choosing the engine.** The instance's `WORKLESS_AGENT_*` is only the default. An admin
+opens **Moteur** on the Assistant page and picks, per workspace:
+
+- `env` — the instance's own configuration, what the paragraphs above describe;
+- `agent` — Hermes or Claude Code CLI, or an HTTP bridge, with its own binary, URL and token;
+- `api` — a provider key, encrypted at rest and write-only: Claude, GPT, Gemini, or any
+  OpenAI-compatible endpoint (give it a base URL and a model name).
+
+A workspace that stores a provider key answers **without** `WORKLESS_AGENT_ENABLED`: the
+two switches cover two different things — a workflow starting an agent, versus a person
+reading an answer. Two rules make the key behave:
+
+- an empty key field keeps the stored key, but **only on the same provider** — a key
+  pasted for one vendor must not travel to another vendor's endpoint because the select
+  moved;
+- saving a backend **clears the other one**, so a key you stopped using stops existing.
+  The response lists what it dropped in `cleared`.
+
 ## Contributing
 
 Bug reports with a failing test are the most useful thing you can send. See

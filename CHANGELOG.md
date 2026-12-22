@@ -19,6 +19,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   braces, quotes and escapes the model had to see through. When `text` is the whole payload it is
   now rendered as the text it holds; once a step has merged its own data into the bag, the
   structure is kept, so a prompt about rows still receives them.
+- **A provider key no longer follows the vendor.** Saving the Assistant with a blank key field kept
+  the stored key and only looked at it through `api`, never through `api.provider`: switching the
+  select from Anthropic to Gemini carried the Anthropic key to Google's endpoint on the next
+  question. The key is now kept only when the provider is unchanged; the same rule applies to the
+  agent, where a token pasted for the CLI must not travel to a custom bridge URL.
+- **Leaving a backend leaves it for real.** `PUT` with `backend: env` wrote the backend and left the
+  previous block in the row, encrypted key included, and `has_api_key` kept reporting it. Saving a
+  backend now drops the other one and names it in `cleared`.
+- **The v0.18.0 engine panel is documented.** The README's Assistant section explains the three
+  backends and the two key rules, `WORKLESS.md` lists `/assistant/settings`, both `.env.example`
+  files carry `GEMINI_API_KEY`, and `AssistantService`'s docblock no longer claims the assistant
+  cannot act.
 
 ## [0.18.0] - 2026-12-20
 
