@@ -374,7 +374,7 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 'type' => 'textarea',
                 'required' => true,
                 'placeholder' => "Résume ce texte en 5 puces :\n{{input}}",
-                'help' => '`{{input}}` inserts everything the previous step produced; `{{response}}` the previous AI reply.',
+                'help' => '`{{input}}` inserts the text the previous step produced; `{{response}}` the previous AI reply.',
             ],
             ['key' => 'system', 'label' => 'System prompt', 'type' => 'textarea'],
             ['key' => 'temperature', 'label' => 'Temperature', 'type' => 'number', 'default' => 0.7],

@@ -275,6 +275,67 @@ class AiRunnerTest extends TestCase
         });
     }
 
+    public function test_input_prefers_the_text_key_over_the_json_wrapper(): void
+    {
+        // A manual run wraps a bare string under `text`, and a webhook body
+        // almost always carries one. Sending the model `{"text":"…"}` makes it
+        // read a wrapper it never asked for: the prompt gets the sentence.
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'ok']]],
+            ]),
+        ]);
+
+        $ticket = 'Le serveur de facturation renvoie des erreurs 500 depuis ce matin.';
+
+        (new AiRunner)->run(
+            ['text' => $ticket],
+            [
+                'provider' => 'openai',
+                'prompt' => 'Classe ce ticket :\\n{{input}}',
+                'api_key' => 'sk-test',
+            ]
+        );
+
+        Http::assertSent(function (Request $request) use ($ticket) {
+            $content = $request->data()['messages'][0]['content'];
+
+            return str_contains($content, $ticket)
+                && ! str_contains($content, '{"text"')
+                && ! str_contains($content, '{\\"text\\"');
+        });
+    }
+
+    public function test_input_keeps_the_structure_once_a_step_produced_data(): void
+    {
+        // The dispatcher merges every finished step's `data` into the same bag,
+        // so `text` is then only the run's leftover input. Rendering it alone
+        // would hide the rows the prompt is about.
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'ok']]],
+            ]),
+        ]);
+
+        $input = [
+            'text' => 'digest',
+            'rows' => [['id' => 301, 'status' => 'completed', 'duration_ms' => 2630]],
+        ];
+
+        (new AiRunner)->run($input, [
+            'provider' => 'openai',
+            'prompt' => 'Voici les exécutions : {{input}}',
+            'api_key' => 'sk-test',
+        ]);
+
+        Http::assertSent(function (Request $request) {
+            $content = $request->data()['messages'][0]['content'];
+
+            return str_contains($content, '"duration_ms":2630')
+                && str_contains($content, '"text":"digest"');
+        });
+    }
+
     public function test_gemini_speaks_the_openai_dialect_on_its_own_endpoint(): void
     {
         config(['workless.http.allow_private' => true]);
