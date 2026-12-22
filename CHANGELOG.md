@@ -51,6 +51,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   alert that can see a dead scheduler. Each command now carries a window just above its real
   runtime (2 min for the two per-minute ones). Measured after the fix: heartbeat written within one
   tick, `time() - workless_heartbeat_timestamp` at 23 s.
+- **Logout and the 401 redirect have browser tests.** `e2e/auth.spec.ts` now drives the logout
+  button (token cleared, `/login` back, the dashboard refuses to reopen) and a token the API
+  refuses (401 clears it and returns to the form). The page's reaction to a live SSE frame —
+  the "en direct" badge set by a snapshot, cleared by the final one — is held by
+  `executions/[id]/page.test.tsx`. The browser-level live refresh stays out of e2e: `php artisan
+  serve` is one process on Windows (`PHP_CLI_SERVER_WORKERS` does not fork there — measured: two
+  2 s requests took 4.2 s), so an open stream blocks every request the test needs to send.
 
 ## [0.18.1] - 2026-12-22
 
