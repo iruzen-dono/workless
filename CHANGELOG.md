@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- _Nothing yet._
+
+## [0.19.0] - 2026-12-22
+
+### Added
 - **A backup that is actually restorable.** `make backup` writes a `pg_dump -Fc` **and the
   `APP_KEY` the row was encrypted with**, in a `0600` file beside it, rotated; `make restore`
   stops the writers, refuses anything `pg_restore -l` cannot read, restores, migrates and
