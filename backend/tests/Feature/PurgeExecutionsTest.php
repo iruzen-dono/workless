@@ -109,6 +109,37 @@ class PurgeExecutionsTest extends TestCase
         $this->assertNotNull(Execution::find($old->id));
     }
 
+    public function test_a_pinned_execution_survives_the_purge(): void
+    {
+        // Retention is scheduled, silent and irreversible. Pinning is the only
+        // thing that keeps the engine's own promise — a run can be proven later —
+        // from being deleted by a cron job.
+        $pinned = $this->execution('completed', 400);
+        $pinned->update(['pinned_at' => now()->subDays(399), 'pin_note' => 'the invoice run']);
+
+        $loose = $this->execution('completed', 400);
+
+        $this->artisan('workless:purge-executions', ['--days' => 30])
+            ->expectsOutputToContain('1 pinned execution(s) were kept')
+            ->assertSuccessful();
+
+        $this->assertNotNull(Execution::find($pinned->id), 'a pinned run must not be purged');
+        $this->assertNull(Execution::find($loose->id), 'an unpinned run of the same age must be purged');
+    }
+
+    public function test_the_dry_run_says_how_many_pinned_runs_it_would_keep(): void
+    {
+        $pinned = $this->execution('completed', 40);
+        $pinned->update(['pinned_at' => now()]);
+
+        $this->artisan('workless:purge-executions', ['--days' => 30, '--dry-run' => true])
+            ->expectsOutputToContain('Would delete 0 execution')
+            ->expectsOutputToContain('1 pinned execution(s) would be kept')
+            ->assertSuccessful();
+
+        $this->assertNotNull(Execution::find($pinned->id));
+    }
+
     public function test_the_schedule_is_registered(): void
     {
         $commands = collect(Artisan::all())->keys();

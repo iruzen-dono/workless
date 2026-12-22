@@ -40,3 +40,7 @@ docker/pgdata/
 backend/database/*.sqlite
 frontend/test-results/
 frontend/playwright-report/
+
+# Backups: a dump carries every workspace's encrypted credentials, and the
+# .appkey beside it is the key that opens them. Never in git.
+backups/

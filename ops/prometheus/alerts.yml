@@ -1,0 +1,91 @@
+# The five alerts from docs/operations.md, as code.
+#
+# Each one answers a question the engine cannot answer about itself: a dead
+# scheduler, a backing-up queue, a dispatcher crashing outside its try block, an
+# instance that stopped producing runs, and an instance that still works but got
+# slower. The doc explains what to do for each; this file is what pages you.
+#
+# Tuning: an instance whose runs are naturally short will trip "Runs are
+# slowing down" on a 40 ms → 90 ms move. Raise the 30 s floor there, or delete
+# that rule — the other four are about breakage, not speed.
+
+groups:
+  - name: workless
+    rules:
+      - alert: WorklessSchedulerDead
+        expr: time() - workless_heartbeat_timestamp > 300
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Workless scheduler has not ticked for 5 minutes"
+          description: >-
+            Nothing is ticking: no cron workflow fires, no reaping, no retention.
+            The heap of missed runs is invisible until this alert.
+            Check `docker compose ps scheduler`, then `docker compose logs scheduler`.
+
+      - alert: WorklessQueueBackingUp
+        expr: workless_queue_pending > 50
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Workless queue has held more than 50 pending runs for 10 minutes"
+          description: >-
+            Runs are created faster than workers drain them, or the worker is down.
+            Check `docker compose ps queue-worker` and the per-step budgets before
+            adding workers.
+
+      - alert: WorklessJobsFailing
+        expr: increase(workless_queue_failed[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Workless dispatcher left a failed job in the last 15 minutes"
+          description: >-
+            The dispatcher crashed outside its own try block (fatal error, OOM).
+            The run is marked failed and the webhook rings, but the job left a corpse.
+            Read it in the UI (`GET /queue/failed`), then retry or forget.
+
+      - alert: WorklessNothingRunning
+        expr: >-
+          increase(workless_executions_total[24h]) == 0
+          and on() workless_workflows_total{status="active"} > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "No Workless run started in 24 hours, and active workflows exist"
+          description: >-
+            Either nobody uses it, or creation is broken: webhooks answering 401,
+            schedules disabled, scheduler stopped. Check
+            `workless_schedules_total{is_active="active"}` and run
+            `php artisan workless:schedule-health`.
+
+      - alert: WorklessRunsSlowingDown
+        expr: >-
+          histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[1h]))) > 30
+          and
+          histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[1h])))
+            > 2 * histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[24h] offset 1d)))
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "Workless p95 duration is twice what it was yesterday at the same hour"
+          description: >-
+            The engine still finishes runs, but slowly — a slow provider, a heavier
+            graph, a saturated database. Every other rule asks "is it broken"; this
+            one asks "is it worse". Compare the workflow that grew with its last
+            definitions before touching the worker pool.
+
+      - alert: WorklessMetricsUnreachable
+        expr: up{job="workless"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape Workless"
+          description: >-
+            Either the API is down or /api/metrics moved. This is the alert that
+            covers the case the engine's own gauges cannot: nobody is reporting.

@@ -9,6 +9,24 @@ scheduler, an empty queue worker, a database that stopped answering. That is the
 
 ## Scrape
 
+The five alerts below are shipped, not described: `docker-compose.ops.yml` runs
+Prometheus and Alertmanager against the stack's own network.
+
+```bash
+docker compose -f docker-compose.ops.yml up -d      # Prometheus :9090, Alertmanager :9093
+docker compose -f docker-compose.ops.yml down
+```
+
+Prometheus scrapes `nginx:80/api/metrics` every 30 s and loads `ops/prometheus/alerts.yml`;
+its **Status → Targets** page must show `workless` UP, and **Alerts** shows the five rules
+with their state. Both UIs bind to `127.0.0.1` only.
+
+Nothing is pushed anywhere until you say where: `ops/alertmanager/alertmanager.yml` ships a
+receiver with no integration, so the alerts are visible in Alertmanager and nowhere else.
+Replace its body with a `webhook_configs` entry pointing at your relay and restart — the file
+has the exact block to paste. Alertmanager refuses to boot on an empty `url`, which is why it
+is not pre-filled with a guess.
+
 ```
 GET /api/metrics          # Prometheus text, no token, throttled per IP
 ```
@@ -65,6 +83,62 @@ first call on an instance you do not know yet.
 A `running` execution that is *not* reaped is doing work: the cutoff is `WORKLESS_REAP_MINUTES`
 (30), above the 540 s step budget, so a slow step is never killed. If it looks stuck for longer than
 that, the worker is the suspect — check the job's own logs before raising the cutoff.
+
+## Backup and restore
+
+Two commands, and one trap they exist to close.
+
+```bash
+make backup                                   # ./backups/workless-<utc>.dump + .appkey + .manifest
+make restore FILE=backups/workless-<utc>.dump # stops the writers, restores, migrates, restarts
+```
+
+`BACKUP_DIR` and `BACKUP_KEEP` (default 7) are read from the environment — point
+`BACKUP_DIR` at another disk, because a backup on the volume it protects is not a backup:
+
+```bash
+BACKUP_DIR=/mnt/nas/workless BACKUP_KEEP=30 ./scripts/backup.sh
+```
+
+**The trap: a dump alone is not a backup.** Integration credentials and Assistant
+provider keys are encrypted with `APP_KEY`. Restore the database under a different key
+and every credential comes back as a blob the application cannot read — the rows are
+there, the secrets are not, and nothing says so until an integration fails. So
+`backup.sh` writes `workless-<stamp>.appkey` beside the dump, read from the **running
+backend** (the key the rows were actually encrypted with, which is not always the one in
+a `.env` somebody edited). `restore.sh` compares it to the key the stack is running and
+prints the difference before you confirm.
+
+Guard that file. It is written `0600`, but POSIX mode bits are advisory on NTFS: on
+Windows `chmod` reports success and changes nothing, so restrict the folder's
+permissions by hand. `backups/` is gitignored — a dump carries every workspace's
+credentials.
+
+Restoring is destructive and says so: it prints the file, refuses anything
+`pg_restore -l` cannot read, asks for the word `restore`, stops the queue worker and the
+scheduler first (a restore under a running writer produces rows nobody can explain),
+restores with `--clean --if-exists`, runs the migrations the dump may predate, and
+starts the writers again.
+
+Verified end to end on a live instance: dump of 111 043 bytes, 248 TOC entries,
+restored into a throwaway database — 29 tables, 11 workflows, 33 executions, 3 users,
+3 integrations, identical to the source.
+
+## Retention, and the runs it must not touch
+
+`workless:purge-executions` deletes finished runs older than `WORKLESS_RETENTION_DAYS`
+(30 by default, `0` disables) every day at 03:15. It also deletes the Assistant messages and
+the effect claims from the same window.
+
+That schedule is how the engine's own promise was being broken: a definition is pinned per
+execution, two runs compare field by field, a replay re-executes the pinned definition — and
+then a cron job removed the run, silently, a month later. A **pinned** execution is exempt:
+`POST /api/executions/{id}/pin` (an optional `{"note": "..."}`), `DELETE` on the same path to
+let retention take it again. The button is on the execution page, next to *Rejouer*.
+
+Only a finished run can be pinned — there is nothing to keep about a run still writing its own
+history — and pinning twice keeps the first date instead of moving it. `--dry-run` says how many
+pinned runs it would keep, so a count that looks wrong is explained rather than mysterious.
 
 ## When a run waits for an approval that never comes
 

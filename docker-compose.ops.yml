@@ -1,0 +1,60 @@
+# The scrape, next to the stack it watches.
+#
+# Kept out of docker-compose.yml on purpose: an instance that does not want
+# Prometheus should not have to think about it, and `docker compose up -d` must
+# stay the four-command path in the README. This file joins the main stack's
+# network instead of publishing a port into it.
+#
+#   ALERT_WEBHOOK_URL=https://… docker compose -f docker-compose.ops.yml up -d
+#   docker compose -f docker-compose.ops.yml down
+#
+# Prometheus : http://127.0.0.1:9090  (Status → Targets must show workless UP)
+# Alertmanager: http://127.0.0.1:9093 (the alerts, even with no webhook)
+
+name: workless-ops
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: workless-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # A month of 30 s scrapes of a dozen gauges is a few megabytes; keeping the
+      # history is what makes "twice what it was yesterday" comparable.
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+    networks:
+      - workless
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: workless-alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./ops/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertdata:/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    restart: unless-stopped
+    networks:
+      - workless
+
+volumes:
+  promdata:
+  alertdata:
+
+networks:
+  # Created by the main stack (`workless_default`); this file never creates it.
+  workless:
+    external: true
+    name: workless_default

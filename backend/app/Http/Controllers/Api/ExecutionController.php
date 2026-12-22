@@ -14,11 +14,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExecutionController extends Controller
 {
+    /**
+     * The statuses a run no longer moves out of. Pinning only makes sense there:
+     * a run still writing its own history is not a record yet.
+     */
+    private const TERMINAL_STATUSES = ['completed', 'failed', 'cancelled', 'completed_with_errors'];
+
     /**
      * Every execution of the workspace, newest first.
      */
@@ -815,6 +822,73 @@ class ExecutionController extends Controller
 
         return response()->json([
             'message' => 'Execution cancelled.',
+            'data' => $execution->fresh(),
+        ]);
+    }
+
+    /**
+     * Keep this run past the retention window.
+     *
+     * Retention is scheduled, silent and irreversible: a run someone needed to
+     * prove a month later is simply gone. Pinning is the member's answer to that,
+     * and it is refused for a run that has not finished — there is nothing to
+     * prove about a run still writing its own history.
+     */
+    public function pin(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        if ($execution->pinned_at !== null) {
+            return response()->json([
+                'message' => 'This execution is already pinned.',
+                'data' => $execution->fresh(),
+            ]);
+        }
+
+        if (! in_array($execution->status, self::TERMINAL_STATUSES, true)) {
+            return response()->json([
+                'message' => 'Only a finished execution can be pinned: there is nothing to keep yet.',
+            ], 422);
+        }
+
+        $execution->update([
+            'pinned_at' => now(),
+            'pin_note' => $request->input('note'),
+        ]);
+
+        return response()->json([
+            'message' => 'Execution pinned: retention will not purge it.',
+            'data' => $execution->fresh(),
+        ]);
+    }
+
+    /**
+     * Let retention take it again.
+     */
+    public function unpin(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $execution->update(['pinned_at' => null, 'pin_note' => null]);
+
+        return response()->json([
+            'message' => 'Execution unpinned: retention applies to it again.',
             'data' => $execution->fresh(),
         ]);
     }

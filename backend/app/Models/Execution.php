@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,8 @@ class Execution extends Model
         'input_data',
         'effect_scope',
         'share_secret',
+        'pinned_at',
+        'pin_note',
     ];
 
     /**
@@ -44,9 +47,23 @@ class Execution extends Model
             'resumed_at' => 'datetime',
             'duration_ms' => 'integer',
             'input_data' => 'array',
+            'pinned_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Runs retention must not touch.
+     *
+     * A pinned execution is the exception the product promises: the definition is
+     * pinned per run, two runs compare field by field, a replay re-executes the
+     * pinned definition — none of that survives a purge, so a run someone chose to
+     * keep is exempt.
+     */
+    public function scopePinned(Builder $query): Builder
+    {
+        return $query->whereNotNull('pinned_at');
     }
 
     public function workflow(): BelongsTo

@@ -39,6 +39,10 @@ class PurgeExecutions extends Command
 
         $query = Execution::query()
             ->where('created_at', '<', $cutoff)
+            // A pinned run is the one exception retention must respect: the
+            // engine promises a run can be proven later, and a scheduled DELETE
+            // is exactly how that promise was being broken.
+            ->whereNull('pinned_at')
             ->whereIn('status', self::TERMINAL_STATUSES);
 
         // The Assistant conversation is stored too, and grows with every run of
@@ -56,8 +60,19 @@ class PurgeExecutions extends Command
         $messageCount = (clone $messages)->count();
         $claimCount = (clone $claims)->count();
 
+        // A pinned run inside the window is why a count can look wrong: say how
+        // many were kept on purpose, or the operator wonders where they went.
+        $pinnedKept = Execution::query()
+            ->where('created_at', '<', $cutoff)
+            ->whereNotNull('pinned_at')
+            ->count();
+
         if ($this->option('dry-run')) {
             $this->info("Would delete {$count} execution(s), {$messageCount} assistant message(s) and {$claimCount} effect claim(s) older than {$cutoff->toIso8601String()}.");
+
+            if ($pinnedKept > 0) {
+                $this->line("{$pinnedKept} pinned execution(s) would be kept.");
+            }
 
             return self::SUCCESS;
         }
@@ -67,6 +82,10 @@ class PurgeExecutions extends Command
         $messages->delete();
 
         $this->info("Deleted {$count} execution(s), {$messageCount} assistant message(s) and {$claimCount} effect claim(s) older than {$cutoff->toIso8601String()}.");
+
+        if ($pinnedKept > 0) {
+            $this->line("{$pinnedKept} pinned execution(s) were kept.");
+        }
 
         return self::SUCCESS;
     }
