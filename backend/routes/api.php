@@ -65,6 +65,8 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // The Assistant: the agent, with this workspace in front of it.
     Route::get('/assistant/messages', [AssistantController::class, 'index']);
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:assistant');
+    // Same budget as the plain POST: one stream is one agent run, not two.
+    Route::post('/assistant/messages/stream', [AssistantController::class, 'stream'])->middleware('throttle:assistant');
     Route::delete('/assistant/messages', [AssistantController::class, 'destroy']);
 
     // How this workspace powers its Assistant: the instance env, an agent, or

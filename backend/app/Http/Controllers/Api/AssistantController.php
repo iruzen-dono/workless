@@ -7,6 +7,7 @@ use App\Models\AssistantMessage;
 use App\Services\AssistantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The Assistant section: the agent, with the workspace in front of it.
@@ -70,6 +71,75 @@ class AssistantController extends Controller
         return response()->json([
             'data' => $messages,
         ], 201);
+    }
+
+    /**
+     * The same question, answered as server-sent events.
+     *
+     * What the browser gets is the same stored exchange as the plain POST — the
+     * question, the answer, the action if any. What changes is that a provider's
+     * chunks reach it while they are produced (`delta` events) instead of after
+     * the whole answer is written: a 25 s reply stops being a frozen screen.
+     *
+     * An agent transport cannot stream — it answers once, at the end — so the
+     * `done` event carries the exchange either way, and the client renders the
+     * deltas only when they come.
+     */
+    public function stream(Request $request, AssistantService $assistant): StreamedResponse|JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if (! $assistant->enabled($workspace)) {
+            return response()->json([
+                'message' => 'The Assistant is disabled on this instance. Set WORKLESS_ASSISTANT_ENABLED=true and '
+                    .'WORKLESS_AGENT_ENABLED=true with an agent configured — or save a provider key for this '
+                    .'workspace in the Assistant settings.',
+            ], 503);
+        }
+
+        $validated = $request->validate([
+            'content' => 'required|string|max:8000',
+        ]);
+
+        $user = $request->user();
+        $content = $validated['content'];
+
+        return response()->stream(function () use ($assistant, $workspace, $user, $content): void {
+            // A browser that closes the tab mid-answer must not turn the run into
+            // a lost exchange: the provider is already being paid for it.
+            ignore_user_abort(true);
+
+            $send = static function (string $event, array $data): void {
+                echo "event: {$event}\n";
+                echo 'data: '.json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n\n";
+
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+
+                @flush();
+            };
+
+            echo "retry: 2000\n\n";
+
+            try {
+                $messages = $assistant->ask($workspace, $user, $content, function (string $delta) use ($send): void {
+                    $send('delta', ['text' => $delta]);
+                });
+            } catch (\Throwable $e) {
+                $send('error', ['message' => 'The Assistant failed: '.$e->getMessage()]);
+
+                return;
+            }
+
+            $send('done', ['data' => $messages]);
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            // The same instruction the execution stream relies on, repeated here
+            // so a proxy in front of the app does not buffer the deltas.
+            'X-Accel-Buffering' => 'no',
+        ]);
     }
 
     public function destroy(Request $request, AssistantService $assistant): JsonResponse

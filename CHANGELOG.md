@@ -13,6 +13,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `meta.usage` of `GET /api/assistant/messages` — the page shows the total beside **Moteur** and
   each answer carries its own count. NULL means "not measured" (an agent CLI reports no usage),
   which is not the same as a free question, and the total counts only what was measured.
+- **The Assistant answers as it writes.** `POST /api/assistant/messages/stream` returns the same
+  stored exchange as the plain POST, as server-sent events: a provider's chunks arrive as `delta`
+  events while the model writes, then `done` carries the question, the answer and the action. A
+  25 s reply stops being a frozen screen. An agent transport cannot stream — it answers once, so
+  the deltas never come and the page keeps its "réfléchit" bubble. `nginx.conf` disables fastcgi
+  buffering on that path for the same reason as the execution stream.
 
 ## [0.19.0] - 2026-12-22
 

@@ -247,6 +247,82 @@ export const assistantApi = {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
+
+  /**
+   * The same question, read as it is written.
+   *
+   * `delta` frames carry the provider's chunks while the model writes; `done`
+   * carries the stored exchange last — exactly the body the plain POST returns.
+   * An agent transport cannot stream: the deltas simply never come.
+   */
+  stream: (
+    content: string,
+    handlers: {
+      onDelta?: (text: string) => void;
+      onDone?: (messages: AssistantMessage[]) => void;
+      onError?: (message: string) => void;
+    }
+  ): (() => void) => {
+    const controller = new AbortController();
+
+    void (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/assistant/messages/stream`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...authHeader() },
+          body: JSON.stringify({ content }),
+          signal: controller.signal,
+        });
+
+        if (!res.ok || !res.body) {
+          // 503 (disabled), 429 (rate limit), 422 (validation) arrive as JSON.
+          const payload = (await res.json().catch(() => null)) as { message?: string } | null;
+          handlers.onError?.(payload?.message ?? `API Error: ${res.status}`);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() ?? '';
+
+          for (const frame of frames) {
+            const lines = frame.split('\n');
+            const eventLine = lines.find((line) => line.startsWith('event:'));
+            const dataLine = lines.find((line) => line.startsWith('data:'));
+            if (!dataLine) continue;
+
+            const event = eventLine?.slice(6).trim() ?? 'message';
+
+            try {
+              const parsed = JSON.parse(dataLine.slice(5).trim()) as {
+                text?: string;
+                data?: AssistantMessage[];
+                message?: string;
+              };
+
+              if (event === 'delta' && typeof parsed.text === 'string') handlers.onDelta?.(parsed.text);
+              if (event === 'done' && Array.isArray(parsed.data)) handlers.onDone?.(parsed.data);
+              if (event === 'error') handlers.onError?.(parsed.message ?? 'The Assistant failed.');
+            } catch {
+              // A frame split across chunks; the next read completes it.
+            }
+          }
+        }
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') handlers.onError?.((e as Error).message);
+      }
+    })();
+
+    return () => controller.abort();
+  },
   clear: () =>
     request<{ message: string; deleted: number }>('/assistant/messages', { method: 'DELETE' }),
   /** How this workspace powers the Assistant (keys are never returned). */

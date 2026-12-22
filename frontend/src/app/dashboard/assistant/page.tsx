@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { assistantApi, ApiError } from "@/lib/api";
+import { assistantApi } from "@/lib/api";
 import type { AssistantMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Masthead } from "@/components/shell/masthead";
@@ -36,20 +36,35 @@ export default function AssistantPage() {
   const enabled = data?.meta.enabled ?? false;
   const usage = data?.meta.usage;
 
-  const send = useMutation({
-    mutationFn: (content: string) => assistantApi.send(content),
-    onSuccess: () => {
-      setDraft("");
-      queryClient.invalidateQueries({ queryKey: ["assistant"] });
-    },
-    onError: (err: Error) => {
-      toast.error(
-        err instanceof ApiError && err.status === 503
-          ? "Assistant désactivé sur cette instance."
-          : "Erreur: " + err.message
-      );
-    },
-  });
+  // The answer as it is written. Empty until the first delta — an agent
+  // transport never sends one, so the "réfléchit" bubble stays for it.
+  const [streamText, setStreamText] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const abortRef = useRef<(() => void) | null>(null);
+
+  const ask = (content: string) => {
+    if (content.trim() === "" || streaming) return;
+
+    setDraft("");
+    setStreamText("");
+    setStreaming(true);
+
+    abortRef.current = assistantApi.stream(content, {
+      onDelta: (text) => setStreamText((previous) => previous + text),
+      onDone: () => {
+        setStreaming(false);
+        setStreamText("");
+        queryClient.invalidateQueries({ queryKey: ["assistant"] });
+      },
+      onError: (message) => {
+        setStreaming(false);
+        setStreamText("");
+        toast.error("Erreur: " + message);
+      },
+    });
+  };
+
+  useEffect(() => () => abortRef.current?.(), []);
 
   const clear = useMutation({
     mutationFn: () => assistantApi.clear(),
@@ -61,12 +76,12 @@ export default function AssistantPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, send.isPending]);
+  }, [messages.length, streaming, streamText]);
 
   const submit = () => {
     const content = draft.trim();
-    if (content === "" || send.isPending) return;
-    send.mutate(content);
+    if (content === "" || streaming) return;
+    ask(content);
   };
 
   const suggestions = [
@@ -189,7 +204,7 @@ export default function AssistantPage() {
               {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
-                  onClick={() => send.mutate(suggestion)}
+                  onClick={() => ask(suggestion)}
                   className="rounded-none border border-rule-strong px-3 py-1.5 text-xs text-paper hover:border-signal/60 hover:text-paper"
                 >
                   {suggestion}
@@ -208,15 +223,21 @@ export default function AssistantPage() {
             )
           )}
 
-          {send.isPending && (
+          {streaming && (
             <div className="flex items-start gap-3">
               <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-none bg-signal/15">
                 <Bot className="h-4 w-4 text-signal-text" />
               </div>
-              <div className="flex items-center gap-2 rounded-none border border-rule bg-surface px-4 py-3 text-sm text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                L&apos;agent réfléchit…
-              </div>
+              {streamText ? (
+                <div className="whitespace-pre-wrap rounded-none border border-rule bg-surface px-4 py-3 text-sm leading-relaxed text-paper">
+                  {streamText}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-none border border-rule bg-surface px-4 py-3 text-sm text-muted">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  L&apos;agent réfléchit…
+                </div>
+              )}
             </div>
           )}
 
@@ -232,7 +253,7 @@ export default function AssistantPage() {
               enabled ? "Écris ta question… (Entrée pour envoyer)" : "Assistant désactivé"
             }
             value={draft}
-            disabled={!enabled || send.isPending}
+            disabled={!enabled || streaming}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -242,8 +263,8 @@ export default function AssistantPage() {
             }}
             rows={1}
           />
-          <Button onClick={submit} disabled={!enabled || send.isPending || draft.trim() === ""}>
-            {send.isPending ? (
+          <Button onClick={submit} disabled={!enabled || streaming || draft.trim() === ""}>
+            {streaming ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Send className="h-4 w-4" />
