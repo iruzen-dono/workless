@@ -51,9 +51,19 @@ class AssistantSettingsController extends Controller
         ]);
 
         $setting = AssistantSetting::query()->where('workspace_id', $workspace->id)->first();
-        $existing = $setting->config ?? [];
+        $existing = $this->configOf($setting);
         $config = $existing;
         $backend = $validated['backend'];
+
+        // Only the backend being saved keeps a block. A key left behind by the
+        // other one is still a secret in the row, and `has_api_key` kept
+        // reporting it long after the workspace stopped using provider keys.
+        $cleared = array_values(array_filter(
+            ['agent', 'api'],
+            fn (string $key) => $key !== $backend && array_key_exists($key, $config),
+        ));
+
+        unset($config['agent'], $config['api']);
 
         if ($backend === 'agent') {
             $incoming = $validated['agent'] ?? [];
@@ -64,7 +74,10 @@ class AssistantSettingsController extends Controller
                 'binary' => trim((string) ($incoming['binary'] ?? '')),
                 'base_url' => trim((string) ($incoming['base_url'] ?? '')),
                 'model' => trim((string) ($incoming['model'] ?? '')),
-                'api_key' => $this->secret($incoming['api_key'] ?? null, $previous['api_key'] ?? null),
+                'api_key' => $this->secret(
+                    $incoming['api_key'] ?? null,
+                    $this->sameAgentTransport($previous, $incoming) ? ($previous['api_key'] ?? null) : null,
+                ),
             ];
         }
 
@@ -76,7 +89,10 @@ class AssistantSettingsController extends Controller
                 'provider' => $incoming['provider'],
                 'model' => trim((string) ($incoming['model'] ?? '')),
                 'base_url' => trim((string) ($incoming['base_url'] ?? '')),
-                'api_key' => $this->secret($incoming['api_key'] ?? null, $previous['api_key'] ?? null),
+                'api_key' => $this->secret(
+                    $incoming['api_key'] ?? null,
+                    ($previous['provider'] ?? null) === $incoming['provider'] ? ($previous['api_key'] ?? null) : null,
+                ),
             ];
         }
 
@@ -88,7 +104,47 @@ class AssistantSettingsController extends Controller
         return response()->json([
             'message' => 'Assistant settings saved.',
             'data' => $this->payload($setting),
+            // What this save dropped, so the panel can say it instead of
+            // leaving the admin to discover a key that quietly vanished.
+            'cleared' => $cleared,
         ]);
+    }
+
+    /**
+     * Is this the same door the stored key was pasted for?
+     *
+     * The key belongs to an endpoint, not to the Assistant: a key pasted for a
+     * local Hermes binary must not travel to a custom bridge URL, and an
+     * Anthropic key must not travel to Google's endpoint because the provider
+     * select moved.
+     *
+     * @param  array<string, mixed>  $previous
+     * @param  array<string, mixed>  $incoming
+     */
+    private function sameAgentTransport(array $previous, array $incoming): bool
+    {
+        return ($previous['kind'] ?? null) === ($incoming['kind'] ?? null)
+            && trim((string) ($previous['base_url'] ?? '')) === trim((string) ($incoming['base_url'] ?? ''));
+    }
+
+    /**
+     * The stored config as an array.
+     *
+     * The cast answers `array|string`: a row written by hand (or by a migration)
+     * can hold raw JSON, and unsetting a key on a string would be a fatal error
+     * rather than a reset.
+     *
+     * @return array<string, mixed>
+     */
+    private function configOf(?AssistantSetting $setting): array
+    {
+        if ($setting === null) {
+            return [];
+        }
+
+        $config = $setting->config;
+
+        return is_array($config) ? $config : [];
     }
 
     public function destroy(Request $request): JsonResponse

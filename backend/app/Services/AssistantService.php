@@ -23,9 +23,11 @@ use Illuminate\Support\Collection;
  *   anything;
  * - the conversation is stored, so the next question knows the previous ones.
  *
- * What it cannot do yet is act: it reads. Saying so in the prompt is not
- * politeness — an agent that claims it cancelled a run when it only talked about
- * it is worse than one that answers "I cannot".
+ * What it can do is act, within one closed list: the agent ends its answer with a
+ * structured block, `AssistantService` checks the workspace, runs it, and reports
+ * the real outcome. Everything outside that list is a read. Saying so in the
+ * prompt is not politeness — an agent that claims it cancelled a run when it only
+ * talked about it is worse than one that answers "I cannot".
  */
 class AssistantService
 {

@@ -163,6 +163,7 @@ Steps           GET /steps/types
 Analytics       GET /analytics/summary?days=N
 Approbations    GET /approvals · GET /approvals/pending · POST /approvals/{id}/respond (admin)
 Assistant       GET /assistant/messages · POST /assistant/messages (6/min) · DELETE
+                GET|PUT|DELETE /assistant/settings          (admin, par workspace)
 Intégrations    GET /integrations · POST /integrations/{type}/connect
 Clés d'API      GET|POST /keys · POST /keys/{id}/rotate · DELETE /keys/{id}
 Schedules       apiResource /schedules · POST …/pause · POST …/resume

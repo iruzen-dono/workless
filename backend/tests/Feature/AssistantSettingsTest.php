@@ -94,6 +94,79 @@ class AssistantSettingsTest extends TestCase
         $this->assertSame('claude-sonnet-4-5', $config['api']['model']);
     }
 
+    public function test_switching_provider_with_a_blank_field_does_not_carry_the_old_key(): void
+    {
+        // #208: the form never gets the key back, so changing the provider
+        // leaves the field blank — and the previous vendor's key was kept and
+        // then sent to the new vendor's endpoint on the next question.
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-secret'],
+        ])->assertOk();
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'gemini', 'api_key' => ''],
+        ])->assertOk()->assertJsonPath('data.api.has_api_key', false);
+
+        $config = AssistantSetting::query()->where('workspace_id', $workspace->id)->first()->config;
+
+        $this->assertSame('gemini', $config['api']['provider']);
+        $this->assertSame('', $config['api']['api_key']);
+    }
+
+    public function test_switching_back_to_env_drops_the_stored_provider_key(): void
+    {
+        // #207: the key stayed in the row after the workspace stopped using
+        // provider keys, and `has_api_key` kept reporting it.
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-secret'],
+        ])->assertOk();
+
+        $this->putJson('/api/assistant/settings', ['backend' => 'env'])
+            ->assertOk()
+            ->assertJsonPath('data.api.has_api_key', false)
+            ->assertJsonPath('cleared', ['api']);
+
+        $config = AssistantSetting::query()->where('workspace_id', $workspace->id)->first()->config;
+
+        $this->assertArrayNotHasKey('api', $config);
+    }
+
+    public function test_an_agent_keeps_its_token_only_on_the_same_transport(): void
+    {
+        // The same rule as #208 for the agent: a token pasted for Hermes must
+        // not travel to a custom bridge URL, and the other way round.
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'agent',
+            'agent' => ['kind' => 'hermes', 'api_key' => 'hermes-token'],
+        ])->assertOk();
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'agent',
+            'agent' => ['kind' => 'hermes', 'api_key' => ''],
+        ])->assertOk()->assertJsonPath('data.agent.has_api_key', true);
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'agent',
+            'agent' => ['kind' => 'http', 'base_url' => 'http://bridge.test/v1', 'api_key' => ''],
+        ])->assertOk()->assertJsonPath('data.agent.has_api_key', false);
+
+        $config = AssistantSetting::query()->where('workspace_id', $workspace->id)->first()->config;
+
+        $this->assertSame('', $config['agent']['api_key']);
+    }
+
     public function test_a_member_cannot_change_the_settings(): void
     {
         $workspace = Workspace::factory()->create();
