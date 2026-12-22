@@ -81,8 +81,15 @@ Stated up front so nobody discovers them at 2am:
   step, the comparison of two runs, the run ribbon with its audit document, a step
   type registered outside the built-in list, and a schedule that fires: the e2e
   environment has no scheduler ticking, so that spec runs one `php artisan
-  schedule:check` itself against the same database. What is still hand-checked:
-  logout, the 401 redirect, and the live SSE refresh.
+  schedule:check` itself against the same database. Logout and the 401 redirect
+  have their own browser tests. One flow is still **not** covered in a browser:
+  the live SSE refresh. `php artisan serve` is one process on Windows
+  (`PHP_CLI_SERVER_WORKERS` does not fork there — measured: two 2 s requests took
+  4.2 s), so an open stream would block every other request the test needs to
+  send. The stream's contract is held by `ExecutionStreamTest` (snapshot,
+  cross-workspace 404, token required) and the page's reaction by
+  `executions/[id]/page.test.tsx` (a frame sets the "en direct" badge, the final
+  one clears it and the status follows).
 - **Live view is SSE, not WebSocket.** The execution detail page subscribes to
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.

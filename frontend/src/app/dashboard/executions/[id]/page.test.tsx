@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ExecutionDetailPage from "./page";
 import { executionsApi } from "@/lib/api";
@@ -70,5 +70,33 @@ describe("ExecutionDetailPage", () => {
     renderPage();
 
     expect(await screen.findByText("Désépingler")).toBeInTheDocument();
+  });
+
+  it("suit le flux : un run en pause vit, le snapshot le termine, la page suit sans recharger", async () => {
+    // The live view is the one thing a reload cannot prove: the page holds an
+    // SSE stream and must render whatever frame arrives. This is the shape the
+    // hand-check used to cover.
+    const paused = { data: { ...finishedRun({ pinned_at: null }).data, status: "paused", completed_at: null } };
+    vi.mocked(executionsApi.get).mockResolvedValueOnce(paused as never);
+
+    let push: ((snapshot: never) => void) | null = null;
+    vi.mocked(executionsApi.stream).mockImplementation((_id, onSnapshot) => {
+      push = onSnapshot as never;
+      return () => {};
+    });
+
+    renderPage();
+
+    expect(await screen.findByText("paused")).toBeInTheDocument();
+    expect(executionsApi.stream).toHaveBeenCalledWith(999, expect.any(Function), expect.any(Function));
+
+    // First frame: the stream is alive.
+    act(() => push!(paused.data as never));
+    expect(await screen.findByText("en direct")).toBeInTheDocument();
+
+    // Last frame: the run is over, the badge goes, the status follows.
+    act(() => push!(finishedRun({ pinned_at: null }).data as never));
+    expect(await screen.findByText("completed")).toBeInTheDocument();
+    expect(screen.queryByText("en direct")).not.toBeInTheDocument();
   });
 });

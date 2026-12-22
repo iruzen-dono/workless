@@ -90,3 +90,38 @@ test("the register form signs a new workspace in", async ({ page }) => {
   const token = await page.evaluate(() => window.localStorage.getItem("workless.token"));
   expect(token).toBeTruthy();
 });
+
+test("logging out clears the token and the dashboard is closed again", async ({ page }) => {
+  const email = `logout-${Date.now()}@workless.test`;
+  const password = "Password123!";
+  await seedUser(email, password);
+
+  await page.goto("/login");
+  await page.getByLabel(/email/i).fill(email);
+  await page.getByLabel(/mot de passe|password/i).fill(password);
+  await page.getByRole("button", { name: /connexion|connecter|sign in/i }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+
+  // The login form is back and the token is gone.
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => window.localStorage.getItem("workless.token"))).toBeNull();
+
+  // And the browser cannot walk back in with a dead session.
+  await page.goto("/dashboard/workflows");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("a token the API refuses sends the browser back to the login page", async ({ page }) => {
+  await page.goto("/login");
+  await page.evaluate(() => window.localStorage.setItem("workless.token", "not-a-real-token"));
+
+  await page.goto("/dashboard/workflows");
+
+  // A revoked or expired token must not leave the user staring at an empty
+  // page: the 401 clears it and returns to the form — a client-side redirect
+  // would keep React Query and the canvas store alive under a dead session.
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => window.localStorage.getItem("workless.token"))).toBeNull();
+});
