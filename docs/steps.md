@@ -5,8 +5,9 @@ receives the previous step's output as its **input** and returns an array that b
 the next step's input.
 
 **Interpolation.** Any string config value can reference the input with
-`{{path.to.value}}` (dot path, as in `data_get()`) and `{{input}}` (the whole input as
-JSON). Example: `"url": "https://api.example.com/orders/{{id}}"`.
+`{{path.to.value}}` (dot path, as in `data_get()`) and `{{input}}` (the step's text: the
+value of its `text` key when it has one, the whole input as JSON otherwise). Example:
+`"url": "https://api.example.com/orders/{{id}}"`.
 
 **Whitespace.** Framework middleware (`TrimStrings`) trims every string input, so a
 config value keeps no leading or trailing space — `"prefix": "hello "` is stored as

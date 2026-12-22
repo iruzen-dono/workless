@@ -14,6 +14,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   with `{"input": "une phrase"}` handed a string to `ExecutionStarter::start()` and answered a
   `500 TypeError`. A scalar is now the payload itself, passed under `text` — the key the templates
   read — and a list is refused with a `422` on `input`. The contract is written in `docs/api.md`.
+- **`{{input}}` inserts the step's text, not a JSON wrapper.** A prompt reading
+  `Classe ce ticket : {{input}}` used to receive `{"text":"Le serveur renvoie des erreurs 500…"}` –
+  braces, quotes and escapes the model had to see through. When `text` is the whole payload it is
+  now rendered as the text it holds; once a step has merged its own data into the bag, the
+  structure is kept, so a prompt about rows still receives them.
 
 ## [0.18.0] - 2026-12-20
 
