@@ -376,4 +376,70 @@ class AiRunnerTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->data()['messages'][0]['content'] === 'Name: {{topic}} stays');
     }
+
+    public function test_stream_hands_the_provider_chunks_to_the_callback(): void
+    {
+        // A reply that takes 25 s used to be a frozen screen: the deltas must
+        // arrive as the provider writes them, not once at the end.
+        $sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Bon\"}}]}\n\n"
+            ."data: {\"choices\":[{\"delta\":{\"content\":\"jour\"}}]}\n\n"
+            ."data: [DONE]\n\n";
+
+        Http::fake(['api.openai.com/*' => Http::response($sse)]);
+
+        $deltas = [];
+
+        $result = (new AiRunner)->stream('salut', null, [
+            'provider' => 'openai',
+            'api_key' => 'sk-test',
+        ], function (string $delta) use (&$deltas): void {
+            $deltas[] = $delta;
+        });
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Bonjour', $result['data']['response']);
+        $this->assertSame(['Bon', 'jour'], $deltas);
+    }
+
+    public function test_stream_reads_anthropic_content_block_deltas(): void
+    {
+        $sse = "event: message_start\n"
+            ."data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":12}}}\n\n"
+            ."event: content_block_delta\n"
+            ."data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"Deux\"}}\n\n"
+            ."event: content_block_delta\n"
+            ."data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\" workflows\"}}\n\n"
+            ."event: message_delta\n"
+            ."data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":7}}\n\n";
+
+        Http::fake(['api.anthropic.com/*' => Http::response($sse)]);
+
+        $deltas = [];
+
+        $result = (new AiRunner)->stream('combien ?', null, [
+            'provider' => 'anthropic',
+            'api_key' => 'sk-ant',
+        ], function (string $delta) use (&$deltas): void {
+            $deltas[] = $delta;
+        });
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Deux workflows', $result['data']['response']);
+        $this->assertSame(['Deux', ' workflows'], $deltas);
+        $this->assertSame(12, $result['data']['usage']['prompt_tokens']);
+        $this->assertSame(7, $result['data']['usage']['completion_tokens']);
+    }
+
+    public function test_stream_refuses_what_complete_would_refuse(): void
+    {
+        // The two paths share one validation, so the streaming one cannot become
+        // the hole through which a missing key or a private host slips by.
+        Http::fake();
+
+        $result = (new AiRunner)->stream('salut', null, ['provider' => 'openai', 'api_key' => ''], fn () => null);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('Missing API key', $result['error']);
+        Http::assertNothingSent();
+    }
 }

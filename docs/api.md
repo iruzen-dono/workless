@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 77 routes
+cd backend && php artisan route:list --path=api      # 78 routes
 ```
 
 ## A real session
@@ -372,6 +372,7 @@ method and path.
 | GET | `/api/approvals/pending` |
 | GET | `/api/assistant/messages` |
 | POST | `/api/assistant/messages` |
+| POST | `/api/assistant/messages/stream` |
 | DELETE | `/api/assistant/messages` |
 | GET | `/api/assistant/settings` |
 | PUT | `/api/assistant/settings` |

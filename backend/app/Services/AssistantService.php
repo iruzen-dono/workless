@@ -180,10 +180,46 @@ class AssistantService
     }
 
     /**
+     * Same call, but the provider's chunks are handed to $onDelta as they arrive.
+     *
+     * @param  array<string, mixed>  $api
+     * @param  callable(string): void  $onDelta
+     * @return array<string, mixed>
+     */
+    private function askProviderStream(string $prompt, array $api, int $timeout, callable $onDelta): array
+    {
+        $provider = (string) ($api['provider'] ?? 'anthropic');
+
+        $result = app(AiRunner::class)->stream($prompt, null, [
+            'provider' => $provider,
+            'api_key' => (string) ($api['api_key'] ?? ''),
+            'model' => (string) ($api['model'] ?? ''),
+            'base_url' => (string) ($api['base_url'] ?? ''),
+            'max_tokens' => 2048,
+            'timeout' => $timeout,
+        ], $onDelta);
+
+        if (($result['success'] ?? false) !== true) {
+            return [
+                'success' => false,
+                'error' => (string) ($result['error'] ?? 'The provider returned no answer.'),
+            ];
+        }
+
+        return [
+            'success' => true,
+            'text' => (string) ($result['data']['response'] ?? ''),
+            'transport' => $provider,
+            'usage' => $result['data']['usage'] ?? null,
+        ];
+    }
+
+    /**
+     * @param  (callable(string): void)|null  $onDelta  receive the provider's chunks as they arrive
      * @return list<AssistantMessage> the question, the answer, and the action
      *                                the answer asked for, if any
      */
-    public function ask(Workspace $workspace, User $user, string $content): array
+    public function ask(Workspace $workspace, User $user, string $content, ?callable $onDelta = null): array
     {
         $question = AssistantMessage::create([
             'workspace_id' => $workspace->id,
@@ -212,7 +248,11 @@ class AssistantService
         $backend = $this->backend($workspace);
 
         $result = match ($backend['type']) {
-            'api' => $this->askProvider($prompt, $backend['api'] ?? [], $timeout),
+            // A provider key is the one transport that can stream: an agent CLI
+            // answers once, at the end. With no callback the plain call is used.
+            'api' => $onDelta !== null
+                ? $this->askProviderStream($prompt, $backend['api'] ?? [], $timeout, $onDelta)
+                : $this->askProvider($prompt, $backend['api'] ?? [], $timeout),
             'agent' => $this->askAgent($prompt, $backend['agent'] ?? [], $timeout),
             default => $this->client->run($prompt, [
                 'provider' => config('workless.agent.provider', 'hermes'),

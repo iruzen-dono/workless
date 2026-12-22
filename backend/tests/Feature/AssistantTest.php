@@ -250,4 +250,50 @@ class AssistantTest extends TestCase
             ->assertJsonPath('meta.usage.measured', 0)
             ->assertJsonPath('meta.usage.tokens_in', 0);
     }
+
+    public function test_the_stream_endpoint_sends_deltas_and_then_the_stored_exchange(): void
+    {
+        config([
+            'workless.agent.enabled' => false,
+            'workless.assistant.enabled' => true,
+            'workless.http.allow_private' => true,
+        ]);
+
+        $sse = "event: message_start\n"
+            ."data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":10}}}\n\n"
+            ."event: content_block_delta\n"
+            ."data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"Deux\"}}\n\n"
+            ."event: content_block_delta\n"
+            ."data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\" workflows.\"}}\n\n"
+            ."event: message_delta\n"
+            ."data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":5}}\n\n";
+
+        Http::fake(['api.anthropic.com/*' => Http::response($sse)]);
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-key', 'model' => 'claude-sonnet-4-5'],
+        ])->assertOk();
+
+        $response = $this->postJson('/api/assistant/messages/stream', ['content' => 'combien ?']);
+
+        $response->assertOk();
+        $this->assertStringContainsString('text/event-stream', (string) $response->headers->get('Content-Type'));
+
+        $body = $response->streamedContent();
+
+        $this->assertStringContainsString("event: delta\n", $body);
+        $this->assertStringContainsString('"text":"Deux"', $body);
+        $this->assertStringContainsString("event: done\n", $body);
+        $this->assertStringContainsString('Deux workflows.', $body);
+
+        // The exchange is stored exactly like the plain POST stores it.
+        $this->getJson('/api/assistant/messages')
+            ->assertOk()
+            ->assertJsonPath('data.1.role', 'assistant')
+            ->assertJsonPath('data.1.content', 'Deux workflows.');
+    }
 }
