@@ -16,6 +16,8 @@ class AssistantMessage extends Model
         'transport',
         'duration_ms',
         'error',
+        'tokens_in',
+        'tokens_out',
     ];
 
     protected function casts(): array
@@ -23,6 +25,8 @@ class AssistantMessage extends Model
         return [
             'data' => 'array',
             'duration_ms' => 'integer',
+            'tokens_in' => 'integer',
+            'tokens_out' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

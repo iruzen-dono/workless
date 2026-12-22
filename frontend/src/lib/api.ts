@@ -239,7 +239,7 @@ export interface WorkflowTemplateSummary {
 /** The Assistant: the agent, with this workspace in front of it. */
 export const assistantApi = {
   list: () =>
-    request<{ data: AssistantMessage[]; meta: { enabled: boolean; count: number } }>(
+    request<{ data: AssistantMessage[]; meta: { enabled: boolean; count: number; usage: { tokens_in: number; tokens_out: number; measured: number } } }>(
       '/assistant/messages'
     ),
   send: (content: string) =>
