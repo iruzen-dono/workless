@@ -1,0 +1,48 @@
+/*
+ * Workless Desktop — tokens.
+ *
+ * The web client is a night desk: warm paper on near-black. The desktop app is
+ * the daylight side of the same workshop — ink on paper, one accent (encre
+ * bleue), hairline rules, no gradient, no blur, no theme switch.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Grounds */
+  --ground: #e7e0d0;
+  --surface: #f4efe2;
+  --raised: #fbf7ec;
+  --paper: #1b1a15;
+
+  /* Ink steps */
+  --muted: #575247;
+  --faint: #7c7666;
+
+  /* Hairlines */
+  --rule: rgba(27, 26, 21, 0.14);
+  --rule-strong: rgba(27, 26, 21, 0.32);
+
+  /* Accent: encre bleue */
+  --signal: #1d4e89;
+  --signal-ink: #f7f4ec;
+  --signal-soft: rgba(29, 78, 137, 0.1);
+
+  /* Status */
+  --ok: #2f6b3a;
+  --ok-soft: rgba(47, 107, 58, 0.12);
+  --brick: #a83c32;
+  --brick-soft: rgba(168, 60, 50, 0.12);
+  --ochre: #8a6412;
+  --ochre-soft: rgba(138, 100, 18, 0.12);
+  --idle: #7c7666;
+
+  /* Type */
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "IBM Plex Mono", Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* Rhythm */
+  --radius: 0px; /* squared off on purpose: this is a workbench, not a dashboard of pills */
+  --sidebar-w: 208px;
+  --topbar-h: 44px;
+}
