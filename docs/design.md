@@ -63,7 +63,7 @@ Measured against `--color-ground` (#09090b) with the WCAG formula.
 | `--color-raised` | `#18181b` | — | Hover, quiet fills (zinc-900) |
 | `--color-paper` | `#fafafa` | 19.06 | Titles, actions, body (zinc-50) |
 | `--color-muted` | `#a1a1aa` | 7.76 | Descriptions (zinc-400) |
-| `--color-faint` | `#71717a` | 4.12 | Labels, metadata, table heads (zinc-500) |
+| `--color-faint` | `#82828b` | 5.22 | Labels, metadata, table heads (one step above zinc-500) |
 | `--color-rule` | `rgba(255,255,255,.08)` | — | 1px hairlines, resting border |
 | `--color-rule-strong` | `rgba(255,255,255,.18)` | — | Focus/active border, input border |
 | `--color-signal` | `#fafafa` | — | CTA fill, active item, focus ring |
@@ -73,11 +73,13 @@ Measured against `--color-ground` (#09090b) with the WCAG formula.
 | `--color-ochre` | `#fbbf24` | 11.92 | running, paused, partial |
 | `--color-brick` | `#f87171` | 7.19 | failed, destructive text |
 | `--color-brick-deep` | `#dc2626` | — | Destructive button fill |
-| `--color-idle` | `#71717a` | 4.12 | pending, cancelled |
+| `--color-idle` | `#82828b` | 5.22 | pending, cancelled |
 
-`--color-faint` (#71717a, zinc-500) sits at 4.12:1 on the ground — fine for the
-uppercase micro-labels and metadata it is reserved for, not for paragraphs; a
-sentence stays `--color-muted` or `--color-paper`.
+The brief lists `#71717a` (zinc-500) for labels; measured on the ground it is
+4.12:1 — under AA for text, and the browser axe pass fails on the builder page.
+`--color-faint` therefore sits one step higher, `#82828b` (5.22:1 on the ground,
+4.95:1 on a surface, 4.65:1 on a raised row). A sentence stays `--color-muted`
+or `--color-paper`.
 
 ## Components
 

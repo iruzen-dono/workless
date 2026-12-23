@@ -26,7 +26,7 @@
 
   --color-paper: #fafafa;
   --color-muted: #a1a1aa;
-  --color-faint: #71717a;
+  --color-faint: #82828b;
   --color-rule: rgba(255, 255, 255, 0.08);
   --color-rule-strong: rgba(255, 255, 255, 0.18);
 
@@ -40,7 +40,7 @@
   --color-brick: #f87171;
   --color-brick-deep: #dc2626;
   --color-ochre: #fbbf24;
-  --color-idle: #71717a;
+  --color-idle: #82828b;
 
   /* Compatibility mappings: existing components use these names. */
   --color-background: var(--color-ground);
