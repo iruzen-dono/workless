@@ -159,7 +159,7 @@ export default function IntegrationsPage() {
               >
                 <div className="flex items-start justify-between mb-3">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-none border ${def.color}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-md border ${def.color}`}
                   >
                     <Icon className="h-5 w-5" />
                   </div>

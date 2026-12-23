@@ -34,7 +34,7 @@ function duration(ms: number | null): string {
 
 function Side({ label, side }: { label: string; side: ComparisonSummary }) {
   return (
-    <div className="rounded-none border border-rule bg-surface/40 p-4">
+    <div className="rounded-md border border-rule bg-surface/40 p-4">
       <div className="flex items-baseline justify-between">
         <span className="text-xs uppercase tracking-wide text-faint">{label}</span>
         <Link href={`/dashboard/executions/${side.id}`} className="text-xs text-muted hover:text-paper">
@@ -264,7 +264,7 @@ export default function CompareExecutionsPage() {
           </div>
 
           {!comparison.same_definition && (
-            <div className="space-y-2 rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
+            <div className="space-y-2 rounded-md border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
               <p>
                 Le workflow a changé entre les deux exécutions : les définitions diffèrent, la
                 comparaison porte sur les étapes encore présentes.
@@ -282,14 +282,14 @@ export default function CompareExecutionsPage() {
           )}
 
           {comparison.first_divergence ? (
-            <div className="rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
+            <div className="rounded-md border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
               Première divergence à l&apos;étape{" "}
               <span className="font-medium">{comparison.first_divergence.label ?? comparison.first_divergence.step_id}</span>{" "}
               — {comparison.first_divergence.left_status ?? "non atteinte"} ici,{" "}
               {comparison.first_divergence.right_status ?? "non atteinte"} dans l&apos;autre.
             </div>
           ) : (
-            <div className="rounded-none border border-ok/40 bg-ok/10 p-3 text-sm text-ok">
+            <div className="rounded-md border border-ok/40 bg-ok/10 p-3 text-sm text-ok">
               Aucune divergence de statut : les deux exécutions se sont comportées pareil.
             </div>
           )}

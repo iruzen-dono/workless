@@ -88,7 +88,7 @@ export default function ApprovalsPage() {
             Pending Approvals
           </h2>
           {pendingApprovals.length > 0 && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-none bg-ochre/12 text-ochre border border-ochre/40">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-ochre/12 text-ochre border border-ochre/40">
               {pendingApprovals.length}
             </span>
           )}
@@ -118,7 +118,7 @@ export default function ApprovalsPage() {
         {pendingApprovals.map((approval) => (
           <div
             key={approval.id}
-            className="rounded-none border border-rule bg-surface mb-3 overflow-hidden"
+            className="rounded-md border border-rule bg-surface mb-3 overflow-hidden"
           >
             <div className="p-4">
               <div className="flex items-start justify-between gap-4">
@@ -162,7 +162,7 @@ export default function ApprovalsPage() {
                   <div className="flex flex-col gap-1.5">
                     <textarea
                       placeholder="Note (optional)..."
-                      className="w-40 h-16 rounded-none border border-rule-strong bg-raised px-2 py-1 text-xs text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-none"
+                      className="w-40 h-16 rounded-md border border-rule-strong bg-raised px-2 py-1 text-xs text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-none"
                       value={notes[approval.id] || ""}
                       onChange={(e) =>
                         setNotes((prev) => ({
@@ -276,7 +276,7 @@ export default function ApprovalsPage() {
                           Cancelled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-ochre bg-ochre/8 px-2 py-0.5 rounded-none border border-ochre/40">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-ochre bg-ochre/8 px-2 py-0.5 rounded-md border border-ochre/40">
                           <Clock className="h-3 w-3" />
                           Pending
                         </span>

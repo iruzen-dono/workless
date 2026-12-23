@@ -52,9 +52,9 @@ function ProgressBar({ value, max, color }: { value: number; max: number; color:
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-2 bg-raised rounded-none overflow-hidden">
+      <div className="flex-1 h-2 bg-raised rounded-md overflow-hidden">
         <div
-          className={`h-full rounded-none transition-all duration-500 ${color}`}
+          className={`h-full rounded-md transition-all duration-500 ${color}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -80,7 +80,7 @@ function PriorityQueueCard({
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className={`w-2.5 h-2.5 rounded-none ${colors.bar}`} />
+            <div className={`w-2.5 h-2.5 rounded-md ${colors.bar}`} />
             <h3 className={`font-semibold text-sm ${colors.text}`}>{name}</h3>
           </div>
           <Badge

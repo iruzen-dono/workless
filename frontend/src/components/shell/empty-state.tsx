@@ -22,7 +22,7 @@ export function EmptyState({
   return (
     <div
       className={
-        "border border-rule bg-surface text-center " +
+        "rounded-lg border border-rule bg-surface text-center " +
         (compact ? "px-6 py-8" : "px-8 py-12")
       }
     >

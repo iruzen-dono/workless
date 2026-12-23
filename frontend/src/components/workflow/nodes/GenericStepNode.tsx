@@ -37,7 +37,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
 
   return (
     <div
-      className="relative px-5 py-3 rounded-none bg-raised text-paper border-2 border-dashed transition-shadow"
+      className="relative px-5 py-3 rounded-md bg-raised text-paper border border-dashed transition-shadow"
       style={{
         borderColor,
         boxShadow: selected ? `0 0 0 2px ${borderColor}` : undefined,
@@ -50,7 +50,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
       />
       <div className="flex items-center gap-2">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
+          className="flex items-center justify-center w-7 h-7 rounded-md"
           style={{ backgroundColor: nodeTint(execStatus) }}
         >
           <Puzzle className="h-4 w-4" style={{ color: "#a1a1aa" }} />
@@ -64,7 +64,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
           </span>
         </div>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
+          <span className="w-2 h-2 rounded-md bg-current animate-ping" />
         )}
       </div>
       <Handle

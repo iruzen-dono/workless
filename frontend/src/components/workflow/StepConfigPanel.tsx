@@ -328,7 +328,7 @@ export default function StepConfigPanel({
       {/* Fields */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {connectedIntegration && (
-          <div className="rounded-none border border-ok/30 bg-ok/12 px-3 py-2 text-xs text-ok">
+          <div className="rounded-md border border-ok/30 bg-ok/12 px-3 py-2 text-xs text-ok">
             Intégration <span className="font-semibold">{connectedIntegration.type}</span> connectée —
             laisse les champs d&apos;identifiants vides pour l&apos;utiliser.
           </div>
@@ -364,7 +364,7 @@ export default function StepConfigPanel({
             {field.type === "select" ? (
               <div className="relative">
                 <select
-                  className="w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
+                  className="w-full h-9 rounded-md border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
                   value={(config[field.key] as string) || ""}
                   onChange={(e) => updateConfig(field.key, e.target.value)}
                 >
@@ -379,7 +379,7 @@ export default function StepConfigPanel({
               </div>
             ) : field.type === "textarea" ? (
               <textarea
-                className={`w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y ${
+                className={`w-full rounded-md border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y ${
                   field.key === "code" ? "font-mono min-h-[300px]" : "min-h-[80px]"
                 }`}
                 rows={field.key === "code" ? 15 : undefined}
@@ -452,7 +452,7 @@ export default function StepConfigPanel({
               Config (JSON)
             </label>
             <textarea
-              className="w-full min-h-[140px] rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm font-mono text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y"
+              className="w-full min-h-[140px] rounded-md border border-rule-strong bg-raised px-3 py-2 text-sm font-mono text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y"
               value={rawConfig}
               onChange={(e) => setRawConfig(e.target.value)}
               onBlur={commitRawConfig}
@@ -469,14 +469,14 @@ export default function StepConfigPanel({
           </div>
         )}
         {stepType === "code" && (
-          <div className="rounded-none border border-rule bg-ground/40 p-3">
+          <div className="rounded-md border border-rule bg-ground/40 p-3">
             <p className="text-xs text-muted leading-relaxed">
               The code runs in a sandboxed Node.js VM. Use <code className="text-paper font-mono text-[11px] bg-raised px-1">return</code> to output data. Input is available in <code className="text-paper font-mono text-[11px] bg-raised px-1">input</code> object.
             </p>
           </div>
         )}
         {stepType === "ai" && (
-          <div className="rounded-none border border-rule bg-ground/40 p-3">
+          <div className="rounded-md border border-rule bg-ground/40 p-3">
             <p className="text-xs text-muted leading-relaxed">
               The reply is stored as <code className="text-paper font-mono text-[11px] bg-raised px-1">response</code> for the next steps. Interpolate upstream data with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{field}}"}</code> or the whole payload with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
@@ -501,7 +501,7 @@ export default function StepConfigPanel({
               <label className="block text-xs font-medium text-muted mb-1.5">If it still fails</label>
               <div className="relative">
                 <select
-                  className="w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
+                  className="w-full h-9 rounded-md border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
                   value={(config.on_error as string) || (config.continue_on_fail ? "continue" : "stop")}
                   onChange={(e) => updateConfig("on_error", e.target.value)}
                 >
@@ -555,7 +555,7 @@ export default function StepConfigPanel({
                         URL
                       </label>
                       <div className="flex gap-1">
-                        <code className="flex-1 rounded-none border border-rule-strong bg-raised px-3 py-2 text-xs text-paper font-mono truncate">
+                        <code className="flex-1 rounded-md border border-rule-strong bg-raised px-3 py-2 text-xs text-paper font-mono truncate">
                           {webhookUrl}
                         </code>
                         <Button
@@ -675,7 +675,7 @@ export default function StepConfigPanel({
                         }`}
                       >
                         <span
-                          className={`w-2 h-2 rounded-none ${
+                          className={`w-2 h-2 rounded-md ${
                             webhook.is_active ? "bg-ok" : "bg-brick"
                           }`}
                         />
@@ -742,7 +742,7 @@ export default function StepConfigPanel({
                     )}
                   </>
                 ) : (
-                  <div className="rounded-none border border-rule bg-surface p-3">
+                  <div className="rounded-md border border-rule bg-surface p-3">
                     <p className="text-xs text-faint">
                       {webhooksData ? (
                         <>

@@ -166,7 +166,7 @@ export default function AssistantPage() {
         )}
 
         {!isLoading && !enabled && (
-          <div className="max-w-2xl rounded-none border border-ochre/40 bg-ochre/10 p-4">
+          <div className="max-w-2xl rounded-md border border-ochre/40 bg-ochre/10 p-4">
             <p className="text-sm text-ochre">
               L&apos;Assistant est désactivé sur cette instance.
             </p>
@@ -205,7 +205,7 @@ export default function AssistantPage() {
                 <button
                   key={suggestion}
                   onClick={() => ask(suggestion)}
-                  className="rounded-none border border-rule-strong px-3 py-1.5 text-xs text-paper hover:border-signal/60 hover:text-paper"
+                  className="rounded-md border border-rule-strong px-3 py-1.5 text-xs text-paper hover:border-signal/60 hover:text-paper"
                 >
                   {suggestion}
                 </button>
@@ -225,15 +225,15 @@ export default function AssistantPage() {
 
           {streaming && (
             <div className="flex items-start gap-3">
-              <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-none bg-signal/15">
+              <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-md bg-signal/15">
                 <Bot className="h-4 w-4 text-signal-text" />
               </div>
               {streamText ? (
-                <div className="whitespace-pre-wrap rounded-none border border-rule bg-surface px-4 py-3 text-sm leading-relaxed text-paper">
+                <div className="whitespace-pre-wrap rounded-md border border-rule bg-surface px-4 py-3 text-sm leading-relaxed text-paper">
                   {streamText}
                 </div>
               ) : (
-                <div className="flex items-center gap-2 rounded-none border border-rule bg-surface px-4 py-3 text-sm text-muted">
+                <div className="flex items-center gap-2 rounded-md border border-rule bg-surface px-4 py-3 text-sm text-muted">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   L&apos;agent réfléchit…
                 </div>
@@ -248,7 +248,7 @@ export default function AssistantPage() {
       <div className="border-t border-rule px-6 py-4">
         <div className="mx-auto flex max-w-3xl items-end gap-2">
           <textarea
-            className="min-h-[44px] flex-1 resize-y rounded-none border border-rule-strong bg-surface px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal disabled:opacity-50"
+            className="min-h-[44px] flex-1 resize-y rounded-md border border-rule-strong bg-surface px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal disabled:opacity-50"
             placeholder={
               enabled ? "Écris ta question… (Entrée pour envoyer)" : "Assistant désactivé"
             }
@@ -293,12 +293,12 @@ function ActionCard({ message }: { message: AssistantMessage }) {
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-none border px-4 py-3 ${
+      className={`flex items-start gap-3 rounded-md border px-4 py-3 ${
         ok ? "border-ok/30 bg-ok/8" : "border-brick/40 bg-brick/8"
       }`}
     >
       <div
-        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-none ${
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
           ok ? "bg-ok/15" : "bg-brick/12"
         }`}
       >
@@ -345,7 +345,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
   return (
     <div className={`flex items-start gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
       <div
-        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-none ${
+        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
           isUser ? "bg-raised" : "bg-signal/15"
         }`}
       >
@@ -358,7 +358,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
 
       <div className={`max-w-[85%] ${isUser ? "text-right" : ""}`}>
         <div
-          className={`whitespace-pre-wrap rounded-none border px-4 py-3 text-sm leading-relaxed ${
+          className={`whitespace-pre-wrap rounded-md border px-4 py-3 text-sm leading-relaxed ${
             isUser
               ? "border-rule-strong bg-raised text-paper"
               : message.error

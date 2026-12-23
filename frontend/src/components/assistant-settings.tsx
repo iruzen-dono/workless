@@ -37,7 +37,7 @@ const MODEL_PLACEHOLDER: Record<string, string> = {
 };
 
 const field =
-  "mt-1 block w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper placeholder:text-faint focus:outline-none focus:border-signal";
+  "mt-1 block w-full h-9 rounded-md border border-rule-strong bg-raised px-3 py-1 text-sm text-paper placeholder:text-faint focus:outline-none focus:border-signal";
 
 /**
  * How this workspace powers its Assistant: the instance's configuration, an

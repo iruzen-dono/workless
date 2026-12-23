@@ -1153,7 +1153,7 @@ export default function WorkflowBuilderPage() {
           {/* Execution indicator */}
           {isExecuting && (
             <div className="flex items-center gap-1.5 px-2 py-1 bg-ochre/15 border border-ochre/40">
-              <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
+              <span className="w-2 h-2 rounded-md bg-ochre animate-pulse" />
               <span className="text-xs text-ochre font-medium">
                 Exécution en cours...
               </span>
@@ -1226,10 +1226,10 @@ export default function WorkflowBuilderPage() {
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={(event) => activatePalette(event, item.type)}
                   onPointerDown={rememberPress}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2 rounded-md border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
-                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
+                    className={`h-2 w-2 rounded-md ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
@@ -1250,10 +1250,10 @@ export default function WorkflowBuilderPage() {
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={(event) => activatePalette(event, item.type)}
                   onPointerDown={rememberPress}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2 rounded-md border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
-                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
+                    className={`h-2 w-2 rounded-md ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
@@ -1273,10 +1273,10 @@ export default function WorkflowBuilderPage() {
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={(event) => activatePalette(event, item.type)}
                   onPointerDown={rememberPress}
-                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
+                  className="flex w-full items-center gap-2 rounded-md border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
-                  <div className="h-2 w-2 rounded-none bg-faint" />
+                  <div className="h-2 w-2 rounded-md bg-faint" />
                   {item.icon}
                   <span className="font-mono text-xs">{item.label}</span>
                 </button>
@@ -1328,25 +1328,16 @@ export default function WorkflowBuilderPage() {
                 style: { stroke: "#52525b", strokeWidth: 2 },
               }}
             >
-              <Background color="#1e293b" gap={16} />
+              <Background color="#18181b" gap={16} />
               <Controls className="bg-surface border-rule [&>button]:border-rule-strong [&>button]:bg-raised [&>button]:text-muted [&>button:hover]:bg-rule-strong" />
               {showMinimap && (
                 <MiniMap
                   className="bg-surface border-rule"
                   nodeColor={(n) => {
                     const type = n.type;
-                    if (type === "trigger") return "#22c55e";
-                    if (type === "webhook") return "#8b5cf6";
-                    if (type === "condition") return "#f59e0b";
-                    if (type === "delay") return "#3b82f6";
-                    if (type === "http_request") return "#0ea5e9";
-                    if (type === "email") return "#ec4899";
-                    if (type === "transform") return "#06b6d4";
-                    if (type === "code") return "#14b8a6";
-                    if (type === "error_handler") return "#f97316";
-                    if (type === "approval") return "#ec4899";
-                    if (type === "ai") return "#8b5cf6";
-                    return "#8b5cf6";
+                    if (type === "trigger" || type === "webhook" || type === "schedule") return "#fafafa";
+                    if (type === "condition" || type === "approval" || type === "ai") return "#a1a1aa";
+                    return "#52525b";
                   }}
                   maskColor="rgba(9,9,11,0.7)"
                 />
@@ -1374,7 +1365,7 @@ export default function WorkflowBuilderPage() {
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
             <div className="bg-surface border border-rule-strong px-4 py-3 min-w-[280px]">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
+                <span className="w-2 h-2 rounded-md bg-ochre animate-pulse" />
                 <span className="text-sm font-medium text-paper">
                   Exécution en cours...
                 </span>
@@ -1429,7 +1420,7 @@ export default function WorkflowBuilderPage() {
                 <div className="text-sm font-medium text-faint">
                   Last Output Data
                 </div>
-                <pre className="bg-ground border border-rule rounded-none p-3 text-xs text-faint font-mono overflow-auto max-h-60 whitespace-pre-wrap">
+                <pre className="bg-ground border border-rule rounded-md p-3 text-xs text-faint font-mono overflow-auto max-h-60 whitespace-pre-wrap">
                   {edgeDataDialog.data
                     ? JSON.stringify(edgeDataDialog.data, null, 2)
                     : "No data available"}

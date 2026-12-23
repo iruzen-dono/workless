@@ -1,53 +1,53 @@
 @import "tailwindcss";
 
 /*
- * Workless — design system "Ledger".
+ * Workless — design system "Noir".
  *
- * The product is about provenance: which version ran, where it diverged, what
- * the failure was. The interface reads like a printed record rather than a
- * dashboard of cards: warm paper on near-black, hairline rules instead of
- * shadows, a serif for what you read and a monospace for what you check.
+ * A monochrome dark interface: zinc ground (#09090b), surfaces a step lighter
+ * (#111113), 1px white-alpha hairlines, near-white ink for titles and actions,
+ * two greys for descriptions and metadata, and one monochrome accent — the
+ * primary action is white on black. Status is a 6px dot or a thin word, never
+ * a filled badge. Calm on purpose, in the manner of Vercel, Linear and Notion.
  *
- * Constraints, deliberate (docs/design.md):
- * - one theme, no toggle; no gradients, no blur, no glass, no shadows;
- * - corners are square (2px is a rounding error, not a style);
- * - exactly one accent (rust) and three status inks.
+ * Constraints, deliberate:
+ * - one theme, no toggle; no gradients, no diffuse shadows, no border-2;
+ * - rounded-md controls, rounded-lg panels, rounded-full only for rare pills;
+ * - the interface is 100% monochrome: colour appears on status marks only.
  */
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-ground: #0b0b0a;
-  --color-surface: #121211;
-  --color-raised: #181817;
+  --color-ground: #09090b;
+  --color-surface: #111113;
+  --color-raised: #18181b;
 
-  --color-paper: #e7e2d7;
-  --color-muted: #97917f;
-  /* Every ink below is measured against --color-surface (#121211): 4.5:1 minimum
-     for text, checked with a script rather than by eye. */
-  --color-faint: #8a8577;
-  --color-rule: rgba(231, 226, 215, 0.13);
-  --color-rule-strong: rgba(231, 226, 215, 0.28);
+  --color-paper: #fafafa;
+  --color-muted: #a1a1aa;
+  --color-faint: #82828b;
+  --color-rule: rgba(255, 255, 255, 0.08);
+  --color-rule-strong: rgba(255, 255, 255, 0.18);
 
-  /* Signal is used two ways, and they need two values: a fill (with paper ink
-     on top) and text on the dark ground. One value cannot do both at 4.5:1. */
-  --color-signal: #b4532a;
-  --color-signal-ink: #fdfaf4;
-  --color-signal-text: #c9663c;
-  --color-ok: #78996f;
-  --color-brick: #cb5f54;
-  --color-brick-deep: #9c352d;
-  --color-ochre: #b8873b;
-  --color-idle: #8a8577;
+  /* The accent is monochrome: a white fill with the ground as its ink. */
+  --color-signal: #fafafa;
+  --color-signal-ink: #09090b;
+  --color-signal-text: #fafafa;
+
+  /* Status inks: a 6px dot or a thin word — never a filled badge. */
+  --color-ok: #4ade80;
+  --color-brick: #f87171;
+  --color-brick-deep: #dc2626;
+  --color-ochre: #fbbf24;
+  --color-idle: #82828b;
 
   /* Compatibility mappings: existing components use these names. */
   --color-background: var(--color-ground);
   --color-foreground: var(--color-paper);
   --color-card: var(--color-surface);
   --color-card-foreground: var(--color-paper);
-  --color-popover: var(--color-raised);
+  --color-popover: var(--color-surface);
   --color-popover-foreground: var(--color-paper);
   --color-primary: var(--color-signal);
   --color-primary-foreground: var(--color-signal-ink);
@@ -62,7 +62,7 @@
   --color-input: var(--color-rule-strong);
   --color-ring: var(--color-signal);
 
-  --radius: 2px;
+  --radius: 6px;
 }
 
 html {
@@ -117,23 +117,24 @@ body {
   outline-offset: 3px;
 }
 
-/* Titles are read, so they are serif. Data is checked, so it is mono. */
+/* Titles are set in the UI face now: weight and space do the work. */
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 @layer components {
   .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--color-muted);
+    letter-spacing: 0.08em;
+    color: var(--color-faint);
   }
 
   .numeral {
@@ -160,15 +161,15 @@ h3 {
   }
 
   .ledger thead th {
-    font-family: var(--font-mono);
-    font-size: 10px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-muted);
-    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--color-faint);
     text-align: left;
     padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
     white-space: nowrap;
   }
 
@@ -179,23 +180,25 @@ h3 {
   }
 
   .ledger tbody tr:hover {
-    background: rgba(231, 226, 215, 0.028);
+    background: rgba(255, 255, 255, 0.03);
   }
 
-  /* A status is a printed stamp: solid square, then the word. */
+  /* A status is a 6px dot and a thin word. */
   .stamp {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.02em;
+    gap: 0.45rem;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 
   .stamp::before {
     content: "";
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
     background: currentColor;
     flex: none;
   }
@@ -203,6 +206,7 @@ h3 {
   .panel {
     border: 1px solid var(--color-rule);
     background: var(--color-surface);
+    border-radius: 8px;
   }
 
   * {
@@ -226,7 +230,7 @@ h3 {
 
 /* React Flow, on the same palette: the canvas is the drafting table. */
 .react-flow__background {
-  background-color: #0e0e0d !important;
+  background-color: #09090b !important;
 }
 
 .react-flow__controls-button {
@@ -234,7 +238,7 @@ h3 {
   border-color: var(--color-rule) !important;
   color: var(--color-muted) !important;
   fill: var(--color-muted) !important;
-  border-radius: 0 !important;
+  border-radius: 6px !important;
 }
 
 .react-flow__controls-button:hover {
@@ -244,11 +248,11 @@ h3 {
 .react-flow__minimap {
   background: var(--color-surface) !important;
   border: 1px solid var(--color-rule) !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
 }
 
 .react-flow__edge-path {
-  stroke: #4a463d !important;
+  stroke: #3f3f46 !important;
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
@@ -264,10 +268,10 @@ h3 {
 }
 
 .react-flow__handle {
-  background: #4a463d !important;
+  background: #52525b !important;
   width: 7px !important;
   height: 7px !important;
-  border-radius: 0 !important;
+  border-radius: 9999px !important;
 }
 
 /*

@@ -60,12 +60,12 @@ function DataFlowEdge({
   const status = data?.status || "pending";
   const strokeColor =
     status === "success"
-      ? "#22c55e"
+      ? "var(--color-ok)"
       : status === "error"
-        ? "#ef4444"
+        ? "var(--color-brick)"
         : status === "running"
-          ? "#3b82f6"
-          : "#3b82f6";
+          ? "var(--color-ochre)"
+          : "#52525b";
 
   const sourceLabel = data?.sourceLabel || source;
   const targetLabel = data?.targetLabel || target;
@@ -227,7 +227,7 @@ function DataFlowEdge({
           className="overflow-visible"
           style={{ pointerEvents: "none" }}
         >
-          <div className="bg-surface rounded-none border border-rule p-3 text-xs">
+          <div className="bg-surface rounded-md border border-rule p-3 text-xs">
             <div className="font-semibold text-paper mb-1 truncate">
               {sourceLabel} → {targetLabel}
             </div>

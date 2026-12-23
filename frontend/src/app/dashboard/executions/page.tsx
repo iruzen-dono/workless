@@ -156,7 +156,7 @@ export default function ExecutionsPage() {
           empty state (#92). */}
       {isError ? (
         <div className="px-6 py-10">
-          <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
+          <div className="rounded-md border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
             Impossible de charger les exécutions.
           </div>
         </div>
