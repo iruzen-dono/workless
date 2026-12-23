@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { approvalsApi, type Approval } from "@/lib/api";
+import { APPROVAL_LABELS } from "@/lib/status-styles";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
@@ -258,27 +259,27 @@ export default function ApprovalsPage() {
                       {approval.status === "approved" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-ok bg-ok/10 px-2 py-0.5 border border-ok/40">
                           <ThumbsUp className="h-3 w-3" />
-                          Approved
+                          {APPROVAL_LABELS.approved}
                         </span>
                       ) : approval.status === "rejected" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-brick bg-brick/10 px-2 py-0.5 border border-brick/40">
                           <ThumbsDown className="h-3 w-3" />
-                          Rejected
+                          {APPROVAL_LABELS.rejected}
                         </span>
                       ) : approval.status === "expired" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-faint bg-surface/40 px-2 py-0.5 border border-rule">
                           <TimerOff className="h-3 w-3" />
-                          Expired
+                          {APPROVAL_LABELS.expired}
                         </span>
                       ) : approval.status === "cancelled" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-faint bg-surface/40 px-2 py-0.5 border border-rule">
                           <Ban className="h-3 w-3" />
-                          Cancelled
+                          {APPROVAL_LABELS.cancelled}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-ochre bg-ochre/8 px-2 py-0.5 rounded-md border border-ochre/40">
                           <Clock className="h-3 w-3" />
-                          Pending
+                          {APPROVAL_LABELS.pending}
                         </span>
                       )}
                     </td>

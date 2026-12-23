@@ -71,3 +71,18 @@ export const STATUS_LABELS: Record<string, string> = {
 
 /** Status filter of the executions list: "all" first, then every status. */
 export const EXECUTION_FILTERS = ["", ...EXECUTION_STATUSES];
+
+/**
+ * Les statuts d'une demande d'approbation (`approval_requests.status`),
+ * miroir de l'enum côté API. Même règle que les exécutions : un statut sans
+ * label se voit tout de suite (`status-styles.test.ts`).
+ */
+export const APPROVAL_STATUSES = ["pending", "approved", "rejected", "expired", "cancelled"] as const;
+
+export const APPROVAL_LABELS: Record<string, string> = {
+  pending: "en attente",
+  approved: "approuvée",
+  rejected: "rejetée",
+  expired: "expirée",
+  cancelled: "annulée",
+};
