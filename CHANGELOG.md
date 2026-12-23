@@ -6,7 +6,19 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.24.0] - 2026-12-23
+
+### Added
+- **A contrast guard over ten dashboard pages.** `e2e/a11y.spec.ts` runs axe `color-contrast` on
+  every main screen of a fresh workspace — not just the builder — so a token that dips under AA
+  fails the suite (`--color-faint` is read on every page; #71717a measured 4.12:1).
+
 ### Changed
+- **The README cover and demo gif wear Noir.** `docs/cover.html` is re-tokenised and re-rendered
+  (627 tests / 78 routes, measured); `docs/demo.gif` is recaptured from the running stack — login,
+  dashboard, workflows, builder, executions, run detail, analytics — 7 frames, 430 KB (was 5.8 MB).
 - **The web client wears « Noir ».** The "Ledger" look (serif display, rust accent, square
   corners) is replaced by the monochrome dark system: zinc ground `#09090b`, surface `#111113`,
   hairlines at 8 %/18 % white, `#fafafa` ink with two greys, Geist + Geist Mono, a
