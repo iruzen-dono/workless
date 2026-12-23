@@ -1,0 +1,74 @@
+# Workless Desktop
+
+The desktop client for a Workless instance. It is **not** a second backend:
+the API is the product's public contract and the app consumes it exactly like
+the web client does. The Rust shell owns what needs the machine — the tray,
+notifications, the single-instance guard, dialogs — and the UI is a webview
+with its own design (the web stays the browser client).
+
+## Stack
+
+| | |
+|---|---|
+| Shell | Tauri 2 — Rust (`desktop/src-tauri`), tray icon + menu, single instance |
+| UI | React 19 + TypeScript + Vite (`desktop/src`), hash routing |
+| Data | `@tanstack/react-query` against `src/lib/api.ts` — the web client's API surface, ported |
+| Design | « papier & encre » — light paper ground, blue ink accent, mono for data, no gradient/blur, one theme |
+
+The API client is a port, not a copy-paste of the UI: same endpoints and types
+(`src/lib/types.ts` borrowed from the web), but `apiBase()` follows the server
+URL the session stores, and a 401 clears the session and fires
+`workless:unauthorized` (the shell shows the login screen) instead of a Next
+redirect.
+
+## Native pieces
+
+- `tauri-plugin-single-instance` — a second launch focuses the window.
+- Tray (`workless` id) — « Ouvrir Workless » / « Quitter », left click shows.
+- `tauri-plugin-notification`, `-store`, `-dialog`, `-os`, `-process`, `-opener`.
+- Capabilities: `desktop/src-tauri/capabilities/default.json`.
+
+## Dev
+
+Prerequisites on Windows: Rust (rustup, x86_64-pc-windows-msvc) and the MSVC
+C++ Build Tools (`Microsoft.VisualStudio.2022.BuildTools` + VCTools).
+
+```bash
+cd desktop
+npm install
+npm run dev              # vite alone (browser at :1420)
+npm run tauri dev        # the real window
+npx tsc --noEmit         # types
+npm run build            # tsc + vite build (webview bundle)
+npm run tauri build      # MSI/NSIS bundle (needs the icons)
+```
+
+## Layout
+
+```
+desktop/
+  src/
+    main.tsx, router.tsx        hash router + QueryClient
+    lib/api.ts                  the API client (all endpoints)
+    lib/session.ts              instance URL + token + user (localStorage until the keychain lands)
+    lib/format.ts               dates, durations, status ink
+    components/Shell.tsx        sidebar + topbar + ⌘K palette
+    components/CommandPalette.tsx
+    components/ui.tsx           StatusPill, PageHeader, ErrorCard, Empty
+    pages/…                     Cockpit, Runs, Workflows, Builder, Approvals, Schedules,
+                                Queue, Analytics, Integrations, Keys, Assistant, Settings, Login
+    styles/tokens.css, base.css paper & ink tokens and atoms
+  src-tauri/
+    Cargo.toml, tauri.conf.json, capabilities/, src/lib.rs (tray + plugins)
+```
+
+## Status
+
+Working today: login (instance + credentials), Cockpit, shell + command
+palette, the pages under `pages/`, shadowed by the plan: Builder canvas is on
+`@xyflow/react`, contexts and deeper native integration (notifications for a
+failed run, a run in its own window, keychain-backed token) come with
+`desktop/` phase work.
+
+CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, the vite build and
+`cargo check` on `windows-latest`.

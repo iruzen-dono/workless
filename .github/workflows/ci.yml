@@ -237,3 +237,49 @@ jobs:
 
       - name: Evaluate the rules against their scenarios
         run: promtool test rules ops/prometheus/alerts.test.yml
+
+  # The desktop client: a Rust shell (Tauri 2) around a webview. Windows is the
+  # target it ships for (WebView2 + MSVC already on the runner); no bundle is
+  # produced here — `cargo check` proves the shell compiles with the plugins.
+  desktop:
+    name: desktop (Tauri)
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: desktop
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      - name: Build the webview bundle
+        run: npm run build
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Cargo check
+        run: cargo check --manifest-path src-tauri/Cargo.toml

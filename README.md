@@ -324,6 +324,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 | [`docs/operations.md`](./docs/operations.md) | What to scrape, the four alerts and what each one means, the two commands that repair |
 | [`docs/steps.md`](./docs/steps.md) | Every step type: config keys, defaults, returns, failures, and how to add one |
 | [`docs/agent-integration.md`](./docs/agent-integration.md) | Calling an agent (Hermes first): transports, what the step guarantees, how to add a second agent |
+| [`docs/desktop.md`](./docs/desktop.md) | The desktop client (Tauri 2 + Rust shell + React webview): stack, native pieces, dev, layout |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 
