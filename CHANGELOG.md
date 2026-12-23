@@ -11,17 +11,22 @@ _Nothing yet._
 ## [0.22.0] - 2026-12-23
 
 ### Added
-- **Workless Noir — the desktop client's v3 design.** Black & white: near-black ground
-  (#09090b), paper-white ink (#f5f2e9), light hairlines, one encre lumineuse accent (#93b4ef),
-  a film-grain layer, a serif for the titles (Newsreader), Inter for the UI and JetBrains Mono
-  for the data. Custom titlebar (`decorations: false`): drag region, eight resize edges, window
-  controls. Split login, pill navigation with a pending-approvals badge, Ctrl K palette v2,
-  Cockpit, ledger **Runs** (status rule, one primary action + `…` menu, skeletons), **RunDetail**
-  (editorial header, clickable step ribbon, proof/share bar, steps as cards), **Workflows** +
-  detail (row action menu, tabs, versions diff, webhooks), and the remaining pages reworked:
-  Approvals, Schedules, Queue, Analytics, Integrations, Keys, Assistant, Settings, Builder
-  (dark React Flow, family-coloured nodes, inspector).
-- `desktop/DESIGN.md` — the v3 spec: tokens, atoms, composition, do/don't.
+- **Workless Noir — the desktop client's v3 monochrome design (zinc).** Shell #09090b,
+  canvas #0c0c0e, cards #111113, text #fafafa / #a1a1aa / #71717a, hairlines
+  rgba(255,255,255,.08) + zinc-800, accent = white (no colour accent), selection
+  zinc-900/80 with a 1px indicator, focus ring 1px zinc-600, inputs rounded-md, lucide
+  icons 16px strokeWidth 1.5, film-grain layer, serif titles (Newsreader), Inter UI,
+  JetBrains Mono data.
+- Custom 44px titlebar (`decorations: false`): drag region, eight resize edges, window
+  controls, `Workspace / Page` breadcrumb, Ctrl K access, **Lancer** button. Collapsible
+  sidebar (240 → 56) with the workspace block, pending-approvals badge, scheduler
+  daemon status (`daemon · Ns`) and user block.
+- Reworked pages: Cockpit, ledger **Runs** (status rule, one primary action + `…` menu,
+  skeletons), **RunDetail** (editorial header, clickable step ribbon, proof/share bar,
+  steps as cards), **Workflows** + detail (row action menu, tabs, versions diff, webhooks),
+  Approvals, Schedules, Queue, Analytics, Integrations, Keys, Assistant, Settings,
+  Builder (dark React Flow, family-coloured nodes, inspector).
+- `desktop/DESIGN.md` — the v3.1 spec: tokens, atoms, ergonomics, do/don't.
 - Bundle fonts (`@fontsource-variable/inter|newsreader|jetbrains-mono`) and `motion`.
 
 ### Changed
