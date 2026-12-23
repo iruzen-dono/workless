@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Copy,
   GitCompare,
-  History,
   KeyRound,
   RefreshCw,
   Rocket,
@@ -22,25 +21,25 @@ import type {
   Execution,
   Step,
   StepConnection,
-  Webhook,
   Workflow,
   WorkflowDiffFieldChange,
   WorkflowDiffStepChange,
   WorkflowVersionDiff,
   WorkflowVersionRow,
 } from "../lib/types";
-import { getUser } from "../lib/session";
+import { getServerUrl, getUser } from "../lib/session";
 import { Empty, ErrorCard, PageHeader, StatusPill } from "../components/ui";
 import { fmtDate, fmtDuration, fmtRelative } from "../lib/format";
 
 type WorkflowStatus = Workflow["status"];
-type Tab = "steps" | "runs" | "versions" | "webhooks";
+type Tab = "steps" | "runs" | "versions" | "webhooks" | "settings";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "steps", label: "Étapes" },
   { key: "runs", label: "Exécutions" },
   { key: "versions", label: "Versions" },
   { key: "webhooks", label: "Webhooks" },
+  { key: "settings", label: "Réglages" },
 ];
 
 const STATUS_META: Record<WorkflowStatus, { label: string; ink: "ok" | "ochre" | "idle" | "signal" }> = {
@@ -54,6 +53,318 @@ const TRIGGER_TYPES = new Set<string>(["trigger", "webhook", "schedule"]);
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "erreur inconnue";
+}
+
+/** The public URL of a webhook lives on the instance, never on the app origin:
+ *  the desktop shell is loaded from tauri://localhost. */
+function webhookUrlFor(token: string): string {
+  return `${getServerUrl()}/api/webhook/${token}`;
+}
+
+function randomSecret(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function isWebhookTrigger(step: Step): boolean {
+  return step.step_type === "webhook" || step.step_type === "trigger";
+}
+
+/** Blank means "not set"; anything non-numeric is reported as invalid. */
+function optionalInt(raw: string): number | null | "invalid" {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isInteger(value) ? value : "invalid";
+}
+
+function WorkflowSettings({
+  workflow,
+  saving,
+  saveError,
+  onSave,
+}: {
+  workflow: Workflow;
+  saving: boolean;
+  saveError: string | null;
+  onSave: (payload: Partial<Workflow>) => void;
+}) {
+  const [name, setName] = useState(workflow.name);
+  const [description, setDescription] = useState(workflow.description ?? "");
+  const [status, setStatus] = useState<Workflow["status"]>(workflow.status);
+  const [tags, setTags] = useState((workflow.tags ?? []).join(", "));
+  const [maxConcurrent, setMaxConcurrent] = useState(
+    workflow.max_concurrent != null ? String(workflow.max_concurrent) : ""
+  );
+  const [failureUrl, setFailureUrl] = useState(workflow.failure_webhook_url ?? "");
+  const [failureFormat, setFailureFormat] = useState<"generic" | "slack" | "discord">(
+    workflow.failure_webhook_format ?? "generic"
+  );
+  const [thresholdCount, setThresholdCount] = useState(
+    workflow.failure_threshold_count != null ? String(workflow.failure_threshold_count) : ""
+  );
+  const [thresholdMinutes, setThresholdMinutes] = useState(
+    workflow.failure_threshold_minutes != null ? String(workflow.failure_threshold_minutes) : ""
+  );
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLocalError(null);
+
+    const trimmedName = name.trim();
+    if (trimmedName === "") {
+      setLocalError("Le nom est obligatoire.");
+      return;
+    }
+
+    const maxConcurrentValue = optionalInt(maxConcurrent);
+    if (maxConcurrentValue === "invalid") {
+      setLocalError("La concurrence maximale doit être un entier (vide = illimitée).");
+      return;
+    }
+    if (maxConcurrentValue !== null && (maxConcurrentValue < 1 || maxConcurrentValue > 100)) {
+      setLocalError("La concurrence maximale va de 1 à 100.");
+      return;
+    }
+
+    const url = failureUrl.trim();
+    if (url !== "") {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("scheme");
+      } catch {
+        setLocalError("L'URL d'alerte doit commencer par http:// ou https://.");
+        return;
+      }
+    }
+
+    let countValue: number | null = null;
+    let minutesValue: number | null = null;
+
+    if (url !== "") {
+      const parsedCount = optionalInt(thresholdCount);
+      if (parsedCount === "invalid") {
+        setLocalError("Le nombre d'échecs du seuil doit être un entier.");
+        return;
+      }
+      if (parsedCount !== null && (parsedCount < 2 || parsedCount > 100)) {
+        setLocalError("Le nombre d'échecs du seuil va de 2 à 100.");
+        return;
+      }
+      countValue = parsedCount;
+
+      if (parsedCount !== null) {
+        const parsedMinutes = thresholdMinutes.trim() === "" ? 60 : optionalInt(thresholdMinutes);
+        if (parsedMinutes === "invalid") {
+          setLocalError("La fenêtre du seuil doit être un entier en minutes.");
+          return;
+        }
+        if (parsedMinutes !== null && (parsedMinutes < 1 || parsedMinutes > 1440)) {
+          setLocalError("La fenêtre du seuil va de 1 à 1440 minutes.");
+          return;
+        }
+        minutesValue = parsedMinutes;
+      }
+    }
+
+    const tagList = Array.from(
+      new Set(
+        tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter((tag) => tag !== "")
+      )
+    );
+
+    onSave({
+      name: trimmedName,
+      description: description.trim() || null,
+      status,
+      tags: tagList.length > 0 ? tagList : null,
+      max_concurrent: maxConcurrentValue,
+      failure_webhook_url: url === "" ? null : url,
+      failure_webhook_format: failureFormat,
+      failure_threshold_count: countValue,
+      failure_threshold_minutes: minutesValue,
+      rev: workflow.rev,
+    });
+  };
+
+  const error = localError ?? saveError;
+
+  return (
+    <form onSubmit={submit} style={{ padding: "12px 14px" }}>
+      <label className="eyebrow" htmlFor="settings-name">
+        Nom
+      </label>
+      <input
+        id="settings-name"
+        className="input"
+        style={{ marginTop: 4, marginBottom: 12 }}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        required
+      />
+
+      <label className="eyebrow" htmlFor="settings-description">
+        Description
+      </label>
+      <textarea
+        id="settings-description"
+        className="input"
+        style={{ marginTop: 4, marginBottom: 12 }}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="Ce que fait ce workflow, en une phrase."
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.4fr", gap: 10, marginBottom: 12 }}>
+        <div>
+          <label className="eyebrow" htmlFor="settings-status">
+            Statut
+          </label>
+          <select
+            id="settings-status"
+            className="input"
+            style={{ marginTop: 4 }}
+            value={status}
+            onChange={(event) => setStatus(event.target.value as Workflow["status"])}
+          >
+            <option value="draft">Brouillon</option>
+            <option value="active">Actif</option>
+            <option value="paused">En pause</option>
+            <option value="archived">Archivé</option>
+          </select>
+        </div>
+        <div>
+          <label className="eyebrow" htmlFor="settings-concurrency">
+            Concurrence max.
+          </label>
+          <input
+            id="settings-concurrency"
+            className="input"
+            style={{ marginTop: 4 }}
+            type="number"
+            min={1}
+            max={100}
+            placeholder="illimitée"
+            value={maxConcurrent}
+            onChange={(event) => setMaxConcurrent(event.target.value)}
+          />
+        </div>
+        <div>
+          <label className="eyebrow" htmlFor="settings-tags">
+            Tags (séparés par des virgules)
+          </label>
+          <input
+            id="settings-tags"
+            className="input"
+            style={{ marginTop: 4 }}
+            placeholder="facturation, quotidien"
+            value={tags}
+            onChange={(event) => setTags(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="eyebrow" style={{ marginBottom: 6 }}>
+        Alertes d&apos;échec
+      </div>
+
+      <label className="eyebrow" htmlFor="settings-failure-url" style={{ textTransform: "none", letterSpacing: 0 }}>
+        Webhook d&apos;alerte (URL)
+      </label>
+      <input
+        id="settings-failure-url"
+        className="input"
+        style={{ marginTop: 4, marginBottom: 10 }}
+        placeholder="https://hooks.slack.com/services/…"
+        value={failureUrl}
+        onChange={(event) => setFailureUrl(event.target.value)}
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 10 }}>
+        <div>
+          <label className="eyebrow" htmlFor="settings-failure-format">
+            Format
+          </label>
+          <select
+            id="settings-failure-format"
+            className="input"
+            style={{ marginTop: 4 }}
+            value={failureFormat}
+            onChange={(event) => setFailureFormat(event.target.value as "generic" | "slack" | "discord")}
+          >
+            <option value="generic">Générique (JSON)</option>
+            <option value="slack">Slack — {"{ text }"}</option>
+            <option value="discord">Discord — {"{ content }"}</option>
+          </select>
+        </div>
+        <div>
+          <label className="eyebrow" htmlFor="settings-threshold-count">
+            Seuil — échecs
+          </label>
+          <input
+            id="settings-threshold-count"
+            className="input"
+            style={{ marginTop: 4 }}
+            type="number"
+            min={2}
+            max={100}
+            placeholder="—"
+            value={thresholdCount}
+            onChange={(event) => setThresholdCount(event.target.value)}
+          />
+        </div>
+        <div>
+          <label className="eyebrow" htmlFor="settings-threshold-minutes">
+            Fenêtre (min)
+          </label>
+          <input
+            id="settings-threshold-minutes"
+            className="input"
+            style={{ marginTop: 4 }}
+            type="number"
+            min={1}
+            max={1440}
+            placeholder="60"
+            value={thresholdMinutes}
+            onChange={(event) => setThresholdMinutes(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div style={{ color: "var(--faint)", fontSize: 11, marginTop: 6 }}>
+        Un webhook annonce chaque run échoué. Le seuil (N échecs en M minutes) ajoute un seul événement
+        <span className="mono"> workflow.failure_threshold</span> par fenêtre. Vider l&apos;URL retire le canal
+        et le seuil.
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          style={{
+            marginTop: 10,
+            padding: "7px 9px",
+            border: "1px solid var(--brick)",
+            background: "var(--brick-soft)",
+            color: "var(--brick)",
+            fontSize: 12,
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+        <button type="submit" className="btn primary" disabled={saving}>
+          {saving ? "Enregistrement…" : "Enregistrer les réglages"}
+        </button>
+      </div>
+    </form>
+  );
 }
 
 function stepName(step: Step): string {
@@ -84,11 +395,17 @@ function StepFields({ change }: { change: WorkflowDiffStepChange }) {
   const extra: { key: string; value: unknown }[] = [];
 
   for (const [key, value] of Object.entries(change.fields)) {
-    if (isFieldChange(value)) {
+    if (key === "config" && typeof value === "object" && value !== null) {
+      // `config` is a nested map of config key -> change, even when a config
+      // key happens to be named `from` or `to`.
+      for (const [sub, inner] of Object.entries(value as Record<string, WorkflowDiffFieldChange>)) {
+        rows.push({ key: `config.${sub}`, from: inner?.from, to: inner?.to });
+      }
+    } else if (isFieldChange(value)) {
       rows.push({ key, from: value.from, to: value.to });
     } else if (typeof value === "object" && value !== null) {
       for (const [sub, inner] of Object.entries(value as Record<string, WorkflowDiffFieldChange>)) {
-        rows.push({ key: `config.${sub}`, from: inner?.from, to: inner?.to });
+        rows.push({ key: `${key}.${sub}`, from: inner?.from, to: inner?.to });
       }
     } else {
       extra.push({ key, value });
@@ -143,7 +460,7 @@ function DiffView({ diff, steps }: { diff: WorkflowVersionDiff; steps: Step[] })
         </div>
         <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
           {summary.steps_added} + · {summary.steps_removed} − · {summary.steps_changed} ~ ·{" "}
-          {summary.connections_added} liens+
+          {summary.connections_added} liens+ · {summary.connections_removed} liens−
         </span>
       </div>
 
@@ -248,8 +565,7 @@ export default function WorkflowDetail() {
   const [diffFrom, setDiffFrom] = useState<number | null>(null);
   const [diffTo, setDiffTo] = useState<number | null>(null);
   const [webhookStepId, setWebhookStepId] = useState<number | null>(null);
-  const [secretId, setSecretId] = useState<number | null>(null);
-  const [secretValue, setSecretValue] = useState("");
+  const [revealedSecret, setRevealedSecret] = useState<{ id: number; value: string } | null>(null);
 
   const workflowQuery = useQuery({
     queryKey: ["workflow", workflowId],
@@ -309,9 +625,20 @@ export default function WorkflowDetail() {
     mutationFn: () => workflowsApi.execute(workflowId),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["runs"] });
+      void qc.invalidateQueries({ queryKey: ["workflow-executions", workflowId] });
       navigate(`/runs/${res.data.id}`);
     },
     onError: (err) => setNotice({ kind: "brick", text: `Lancement impossible : ${errorMessage(err)}` }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<Workflow>) => workflowsApi.update(workflowId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["workflow", workflowId] });
+      void qc.invalidateQueries({ queryKey: ["workflows"] });
+      setNotice({ kind: "ok", text: "Réglages enregistrés." });
+    },
+    onError: (err) => setNotice({ kind: "brick", text: `Enregistrement impossible : ${errorMessage(err)}` }),
   });
 
   const restoreMutation = useMutation({
@@ -342,6 +669,7 @@ export default function WorkflowDetail() {
     mutationFn: (stepId: number) => webhooksApi.create(workflowId, stepId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] });
+      setWebhookStepId(null);
       setNotice({ kind: "ok", text: "Webhook créé : POSTez sur l'URL pour démarrer un run." });
     },
     onError: (err) => setNotice({ kind: "brick", text: `Création du webhook impossible : ${errorMessage(err)}` }),
@@ -349,7 +677,10 @@ export default function WorkflowDetail() {
 
   const toggleWebhookMutation = useMutation({
     mutationFn: (id: number) => webhooksApi.toggle(id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] }),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] });
+      setNotice({ kind: "ok", text: res.data.is_active ? "Webhook activé." : "Webhook désactivé." });
+    },
     onError: (err) => setNotice({ kind: "brick", text: `Mise à jour impossible : ${errorMessage(err)}` }),
   });
 
@@ -357,9 +688,10 @@ export default function WorkflowDetail() {
     mutationFn: (id: number) => webhooksApi.regenerate(id),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] });
+      if (res.data.secret) setRevealedSecret({ id: res.data.id, value: res.data.secret });
       setNotice({
         kind: "ok",
-        text: `URL et secret régénérés. Nouveau secret : ${res.data.secret ?? "(non renvoyé)"}`,
+        text: "URL et secret régénérés : la signature est désormais requise. Copiez le secret, il ne sera plus affiché ensuite.",
       });
     },
     onError: (err) => setNotice({ kind: "brick", text: `Régénération impossible : ${errorMessage(err)}` }),
@@ -367,8 +699,9 @@ export default function WorkflowDetail() {
 
   const deleteWebhookMutation = useMutation({
     mutationFn: (id: number) => webhooksApi.delete(id),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] });
+      setRevealedSecret((current) => (current?.id === id ? null : current));
       setNotice({ kind: "ok", text: "Webhook supprimé." });
     },
     onError: (err) => setNotice({ kind: "brick", text: `Suppression impossible : ${errorMessage(err)}` }),
@@ -378,20 +711,37 @@ export default function WorkflowDetail() {
     mutationFn: ({ id, secret }: { id: number; secret: string | null }) => webhooksApi.setSecret(id, secret),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["workflow-webhooks", workflowId] });
-      setSecretId(null);
-      setSecretValue("");
-      setNotice({
-        kind: "ok",
-        text: res.data.secret
-          ? `Signature activée. Secret (affiché une seule fois) : ${res.data.secret}`
-          : "Signature retirée : l'URL seule suffit à démarrer un run.",
-      });
+      if (res.data.secret) {
+        setRevealedSecret({ id: res.data.id, value: res.data.secret });
+        setNotice({ kind: "ok", text: "Signature activée : chaque appel doit porter l'en-tête HMAC." });
+      } else {
+        setRevealedSecret((current) => (current?.id === res.data.id ? null : current));
+        setNotice({ kind: "ok", text: "Signature retirée : l'URL seule suffit à démarrer un run." });
+      }
     },
     onError: (err) => setNotice({ kind: "brick", text: `Signature impossible : ${errorMessage(err)}` }),
   });
 
+  // Pick the first trigger step that has no webhook yet once the tab opens.
+  useEffect(() => {
+    if (tab !== "webhooks" || !stepsQuery.data || !webhooksQuery.data || webhooksQuery.isFetching) return;
+    const available = stepsQuery.data.data.filter(
+      (step) =>
+        isWebhookTrigger(step) &&
+        !webhooksQuery.data.data.some((webhook) => webhook.step_id === step.id)
+    );
+    if (webhookStepId === null || !available.some((step) => step.id === webhookStepId)) {
+      setWebhookStepId(available.length > 0 ? available[0].id : null);
+    }
+  }, [tab, webhookStepId, stepsQuery.data, webhooksQuery.data, webhooksQuery.isFetching]);
+
   if (!validId) {
-    return <ErrorCard message="Identifiant de workflow invalide." />;
+    return (
+      <div>
+        <PageHeader eyebrow="02 — atelier" title="Workflow" />
+        <ErrorCard message="Identifiant de workflow invalide." />
+      </div>
+    );
   }
 
   const workflow = workflowQuery.data?.data;
@@ -405,22 +755,19 @@ export default function WorkflowDetail() {
     void navigator.clipboard
       ?.writeText(text)
       .then(() => setNotice({ kind: "ok", text: `${what} copié.` }))
-      .catch(() => setNotice({ kind: "brick", text: `Copie impossible : clipboard refusé.` }));
+      .catch(() => setNotice({ kind: "brick", text: "Copie impossible : clipboard refusé." }));
   };
 
-  const submitSecret = (event: FormEvent, webhook: Webhook) => {
-    event.preventDefault();
-    const value = secretValue.trim();
-    if (value.length < 16) {
-      setNotice({ kind: "brick", text: "Le secret doit faire au moins 16 caractères." });
-      return;
-    }
-    setNotice(null);
-    secretMutation.mutate({ id: webhook.id, secret: value });
-  };
+  const webhookTriggerSteps = steps.filter(isWebhookTrigger);
+  const availableWebhookSteps = webhookTriggerSteps.filter(
+    (step) => !webhooks.some((webhook) => webhook.step_id === step.id)
+  );
+  const targetWebhookStep = availableWebhookSteps.find((step) => step.id === webhookStepId) ?? null;
 
-  const selectedWebhookStep =
-    webhookStepId !== null && steps.some((step) => step.id === webhookStepId) ? webhookStepId : null;
+  const firstWebhook = webhooks[0] ?? null;
+  const curlCommand = firstWebhook
+    ? `curl -X POST ${webhookUrlFor(firstWebhook.token)} -H "Content-Type: application/json" -d '{"text": "bonjour"}'`
+    : "";
 
   const runDiff = (from: number, to: number) => {
     if (from === to) {
@@ -943,41 +1290,53 @@ export default function WorkflowDetail() {
                     Un webhook entrant démarre un run à chaque POST sur son URL. Le corps JSON devient
                     l&apos;entrée de la première étape.
                   </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <label className="eyebrow" htmlFor="webhook-step">
-                      Étape du trigger
-                    </label>
-                    <select
-                      id="webhook-step"
-                      className="input"
-                      style={{ width: 240 }}
-                      value={webhookStepId === null ? "" : String(webhookStepId)}
-                      onChange={(event) =>
-                        setWebhookStepId(event.target.value === "" ? null : Number(event.target.value))
-                      }
-                    >
-                      <option value="">— aucune (trigger du workflow) —</option>
-                      {steps.map((step) => (
-                        <option key={step.id} value={step.id}>
-                          #{step.id} · {stepName(step)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className="btn"
-                      disabled={createWebhookMutation.isPending || selectedWebhookStep === null}
-                      onClick={() => {
-                        if (selectedWebhookStep !== null) createWebhookMutation.mutate(selectedWebhookStep);
-                      }}
-                      title={
-                        selectedWebhookStep === null
-                          ? "Choisissez l'étape trigger (webhook) à laquelle attacher l'URL"
-                          : "Créer un webhook pour cette étape"
-                      }
-                    >
-                      Créer le webhook
-                    </button>
-                  </div>
+                  {webhookTriggerSteps.length === 0 ? (
+                    <div style={{ color: "var(--muted)", fontSize: 12 }}>
+                      Aucune étape de type <span className="mono">webhook</span> dans ce workflow. Ajoutez-en une
+                      dans le <Link to={`/workflows/${workflowId}/build`}>builder</Link> pour obtenir une URL
+                      d&apos;entrée.
+                    </div>
+                  ) : availableWebhookSteps.length === 0 ? (
+                    <div style={{ color: "var(--muted)", fontSize: 12 }}>
+                      Toutes les étapes de type trigger ont déjà un webhook.
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <label className="eyebrow" htmlFor="webhook-step">
+                        Étape trigger
+                      </label>
+                      <select
+                        id="webhook-step"
+                        className="input"
+                        style={{ width: 240 }}
+                        value={targetWebhookStep === null ? "" : String(targetWebhookStep.id)}
+                        onChange={(event) =>
+                          setWebhookStepId(event.target.value === "" ? null : Number(event.target.value))
+                        }
+                      >
+                        <option value="">— choisir —</option>
+                        {availableWebhookSteps.map((step) => (
+                          <option key={step.id} value={step.id}>
+                            #{step.id} · {stepName(step)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="btn"
+                        disabled={
+                          createWebhookMutation.isPending ||
+                          webhooksQuery.isFetching ||
+                          targetWebhookStep === null
+                        }
+                        onClick={() => {
+                          if (targetWebhookStep !== null) createWebhookMutation.mutate(targetWebhookStep.id);
+                        }}
+                        title="Créer un webhook pour cette étape"
+                      >
+                        Créer le webhook
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="card">
@@ -990,11 +1349,18 @@ export default function WorkflowDetail() {
                   {webhooksQuery.data && webhooks.length === 0 && (
                     <Empty>Aucun webhook pour ce workflow.</Empty>
                   )}
-                  {webhooks.map((webhook) => {
-                    const url = `${window.location.origin}/api/webhook/${webhook.token}`;
-                    const editingSecret = secretId === webhook.id;
+                  {webhooks.map((webhook, index) => {
+                    const url = webhookUrlFor(webhook.token);
+                    const step = steps.find((candidate) => candidate.id === webhook.step_id);
+                    const secretHere = revealedSecret?.id === webhook.id ? revealedSecret.value : null;
                     return (
-                      <div key={webhook.id} style={{ padding: "10px 12px", borderBottom: "1px solid var(--rule)" }}>
+                      <div
+                        key={webhook.id}
+                        style={{
+                          padding: "10px 12px",
+                          borderBottom: index < webhooks.length - 1 ? "1px solid var(--rule)" : "none",
+                        }}
+                      >
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                             <span className={`pill ${webhook.is_active ? "ok" : "idle"}`}>
@@ -1003,8 +1369,8 @@ export default function WorkflowDetail() {
                             <span className={`pill ${webhook.signature_enabled ? "signal" : "idle"}`}>
                               {webhook.signature_enabled ? "signature HMAC" : "sans signature"}
                             </span>
-                            <span className="mono" style={{ color: "var(--faint)", fontSize: 11 }}>
-                              étape #{webhook.step_id}
+                            <span style={{ color: "var(--muted)", fontSize: 11 }}>
+                              {step ? stepName(step) : `étape #${webhook.step_id}`}
                             </span>
                           </div>
                           <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -1031,23 +1397,31 @@ export default function WorkflowDetail() {
                             >
                               <KeyRound size={11} /> Régénérer
                             </button>
-                            <button
-                              className="btn sm ghost"
-                              disabled={!isAdmin}
-                              onClick={() => {
-                                setSecretValue("");
-                                setSecretId(editingSecret ? null : webhook.id);
-                              }}
-                              title={
-                                !isAdmin
-                                  ? "Réservé aux administrateurs"
-                                  : webhook.signature_enabled
-                                    ? "Retirer la signature"
-                                    : "Protéger par signature HMAC"
-                              }
-                            >
-                              {webhook.signature_enabled ? "Retirer signature" : "Signature"}
-                            </button>
+                            {webhook.signature_enabled ? (
+                              <button
+                                className="btn sm ghost"
+                                disabled={!isAdmin || secretMutation.isPending}
+                                onClick={() => secretMutation.mutate({ id: webhook.id, secret: null })}
+                                title={isAdmin ? "Retirer la signature : l'URL seule suffira" : "Réservé aux administrateurs"}
+                              >
+                                Retirer la signature
+                              </button>
+                            ) : (
+                              <button
+                                className="btn sm ghost"
+                                disabled={!isAdmin || secretMutation.isPending}
+                                onClick={() =>
+                                  secretMutation.mutate({ id: webhook.id, secret: randomSecret() })
+                                }
+                                title={
+                                  isAdmin
+                                    ? "Générer un secret et exiger la signature HMAC"
+                                    : "Réservé aux administrateurs"
+                                }
+                              >
+                                Générer un secret
+                              </button>
+                            )}
                             <button
                               className="btn sm danger"
                               disabled={!isAdmin || deleteWebhookMutation.isPending}
@@ -1075,43 +1449,45 @@ export default function WorkflowDetail() {
                           {url}
                         </div>
 
-                        {editingSecret && (
-                          <form onSubmit={(event) => submitSecret(event, webhook)} style={{ marginTop: 8 }}>
-                            <label className="eyebrow" htmlFor={`secret-${webhook.id}`}>
-                              Secret HMAC (16 caractères minimum)
-                            </label>
-                            <div style={{ display: "flex", gap: 6, marginTop: 4, alignItems: "center" }}>
-                              <input
-                                id={`secret-${webhook.id}`}
-                                className="input"
-                                style={{ flex: 1 }}
-                                value={secretValue}
-                                onChange={(event) => setSecretValue(event.target.value)}
-                                placeholder="secret de signature"
-                                autoComplete="off"
-                              />
+                        {secretHere && (
+                          <div
+                            style={{
+                              marginTop: 8,
+                              padding: "7px 9px",
+                              border: "1px solid var(--signal)",
+                              background: "var(--signal-soft)",
+                            }}
+                          >
+                            <div className="eyebrow" style={{ color: "var(--signal)" }}>
+                              Secret affiché une seule fois — copiez-le maintenant
+                            </div>
+                            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+                              <code className="mono" style={{ fontSize: 11, flex: 1, wordBreak: "break-all" }}>
+                                {secretHere}
+                              </code>
                               <button
-                                type="submit"
-                                className="btn primary"
-                                disabled={secretMutation.isPending || secretValue.trim().length < 16}
+                                className="btn sm"
+                                onClick={() => copy(secretHere, "Secret HMAC")}
+                                title="Copier le secret"
                               >
-                                Enregistrer
+                                <Copy size={11} /> Copier
                               </button>
-                              {webhook.signature_enabled && (
-                                <button
-                                  type="button"
-                                  className="btn ghost"
-                                  disabled={secretMutation.isPending}
-                                  onClick={() => secretMutation.mutate({ id: webhook.id, secret: null })}
-                                >
-                                  Retirer
-                                </button>
-                              )}
-                              <button type="button" className="btn ghost" onClick={() => setSecretId(null)}>
-                                Annuler
+                              <button
+                                className="btn ghost sm"
+                                onClick={() => setRevealedSecret(null)}
+                                title="Masquer le secret"
+                              >
+                                Masquer
                               </button>
                             </div>
-                          </form>
+                            <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 4 }}>
+                              Chaque appel doit alors porter{" "}
+                              <code className="mono">
+                                X-Workless-Signature: sha256=HMAC(corps brut, secret)
+                              </code>
+                              . Sans elle, le webhook répond 401.
+                            </div>
+                          </div>
                         )}
                       </div>
                     );
@@ -1119,31 +1495,26 @@ export default function WorkflowDetail() {
                 </div>
               </Section>
 
-              <Section title="Commandes prêtes">
+              <Section title="Commande prête">
                 <div className="card" style={{ padding: "10px 12px" }}>
-                  <div className="eyebrow" style={{ marginBottom: 4 }}>
-                    Curl (premier webhook)
-                  </div>
-                  {webhooks.length === 0 ? (
+                  {firstWebhook === null ? (
                     <Empty>Créez un webhook pour obtenir une commande curl prête.</Empty>
                   ) : (
                     <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                      <code
+                      <pre
                         className="mono"
-                        style={{ fontSize: 11, flex: 1, wordBreak: "break-all", color: "var(--muted)" }}
+                        style={{
+                          fontSize: 11,
+                          flex: 1,
+                          margin: 0,
+                          whiteSpace: "pre-wrap",
+                          wordBreak: "break-all",
+                          color: "var(--muted)",
+                        }}
                       >
-                        curl -X POST {window.location.origin}/api/webhook/{webhooks[0].token} -H &apos;Content-Type:
-                        application/json&apos; -d &apos;{"{"} &quot;text&quot;: &quot;bonjour&quot; {"}"}&apos;
-                      </code>
-                      <button
-                        className="btn sm"
-                        onClick={() =>
-                          copy(
-                            `curl -X POST ${window.location.origin}/api/webhook/${webhooks[0].token} -H 'Content-Type: application/json' -d '{"text":"bonjour"}'`,
-                            "Commande curl"
-                          )
-                        }
-                      >
+                        {curlCommand}
+                      </pre>
+                      <button className="btn sm" onClick={() => copy(curlCommand, "Commande curl")}>
                         <Copy size={11} /> Copier
                       </button>
                     </div>
@@ -1152,14 +1523,21 @@ export default function WorkflowDetail() {
               </Section>
             </>
           )}
-        </>
-      )}
 
-      {!workflow && !workflowQuery.isLoading && !workflowQuery.isError && (
-        <Empty>
-          <History size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          Workflow introuvable.
-        </Empty>
+          {tab === "settings" && (
+            <Section title="Réglages">
+              <div className="card">
+                <WorkflowSettings
+                  key={workflow.rev ?? workflow.updated_at}
+                  workflow={workflow}
+                  saving={updateMutation.isPending}
+                  saveError={updateMutation.isError ? errorMessage(updateMutation.error) : null}
+                  onSave={(payload) => updateMutation.mutate(payload)}
+                />
+              </div>
+            </Section>
+          )}
+        </>
       )}
     </div>
   );
