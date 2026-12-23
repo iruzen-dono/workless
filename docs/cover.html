@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Workless — cover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  /* Ledger: one look, no theme. Tokens read from frontend/src/app/globals.css. */
+  /* Noir: one look, no theme. Tokens read from frontend/src/app/globals.css. */
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1280px; height: 640px; overflow: hidden; }
   body {
-    background: #0b0b0a;
-    color: #e7e2d7;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #09090b;
+    color: #fafafa;
+    font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: grid;
     grid-template-columns: 1fr 520px;
     align-items: center;
@@ -19,74 +22,76 @@
   }
   .rule {
     position: absolute; left: 0; top: 0; width: 1280px; height: 4px;
-    background: #b4532a;
+    background: #fafafa;
   }
 
   .left { padding-top: 6px; }
 
   .eyebrow {
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
     font-size: 12px;
-    letter-spacing: 0.16em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #8a8577;
+    color: #82828b;
   }
 
   .wordmark {
     margin-top: 18px;
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 104px;
     font-weight: 600;
     letter-spacing: -4px;
     line-height: 1;
+    color: #fafafa;
   }
 
   .tagline {
     margin-top: 20px;
     font-size: 27px;
     line-height: 1.34;
-    color: #97917f;
+    color: #a1a1aa;
     max-width: 600px;
     letter-spacing: -0.3px;
   }
-  .tagline b { color: #e7e2d7; font-weight: 600; }
+  .tagline b { color: #fafafa; font-weight: 600; }
 
   .chips { margin-top: 34px; display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
     font-size: 14px;
-    color: #97917f;
-    border: 1px solid rgba(231,226,215,.28);
-    border-radius: 2px;
+    color: #a1a1aa;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 6px;
     padding: 7px 12px;
-    background: #121211;
+    background: #111113;
   }
-  .chip.accent { color: #c9663c; border-color: #b4532a; }
+  .chip.accent { color: #09090b; border-color: #fafafa; background: #fafafa; font-weight: 500; }
 
   .stack {
     margin-top: 30px;
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
     font-size: 14px;
-    color: #8a8577;
+    color: #82828b;
     letter-spacing: 0.2px;
   }
 
   .right { position: relative; height: 640px; }
 
-  /* graph motif: flat strokes, solid fills, 2px corners, no shadow */
+  /* graph motif: flat strokes, solid fills, rounded-md nodes, no shadow */
   svg { position: absolute; right: 40px; top: 92px; }
-  .edge { stroke: rgba(231,226,215,.30); stroke-width: 1.5; fill: none; }
-  .edge.live { stroke: #b4532a; stroke-width: 2; }
-  .node { rx: 2; stroke-width: 1.5; }
-  .node-n { fill: #121211; stroke: rgba(231,226,215,.28); }
+  .edge { stroke: rgba(255,255,255,.22); stroke-width: 1.5; fill: none; }
+  .edge.live { stroke: #fafafa; stroke-width: 2; }
+  .node { rx: 6; stroke-width: 1.5; }
+  .node-n { fill: #111113; stroke: rgba(255,255,255,.18); }
   .label {
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
-    font-size: 13px; fill: #e7e2d7;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 13px; fill: #fafafa;
   }
-  .label.dim { fill: #8a8577; font-size: 12px; }
+  .label.dim { fill: #a1a1aa; font-size: 12px; }
   .stamp-word {
-    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
-    font-size: 12px; letter-spacing: 0.02em;
+    font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px; font-weight: 500;
   }
 </style>
 </head>
@@ -104,8 +109,8 @@
     </div>
 
     <div class="chips">
-      <div class="chip accent">379 tests</div>
-      <div class="chip">69 routes</div>
+      <div class="chip accent">627 tests</div>
+      <div class="chip">78 routes</div>
       <div class="chip">audit pack</div>
       <div class="chip">replay</div>
     </div>
@@ -146,12 +151,12 @@
       <rect class="node node-n" x="360" y="240" width="100" height="60" />
       <text class="label" x="376" y="275">slack</text>
 
-      <!-- status stamps: a 7px square and a word, never a pill -->
-      <rect x="40" y="232" width="7" height="7" fill="#b8873b" />
-      <text class="stamp-word" x="56" y="240" fill="#b8873b">running</text>
+      <!-- status marks: a 6px dot and a word, never a filled badge -->
+      <circle cx="43.5" cy="235.5" r="3" fill="#fbbf24" />
+      <text class="stamp-word" x="56" y="240" fill="#fbbf24">running</text>
 
-      <rect x="90" y="396" width="7" height="7" fill="#78996f" />
-      <text class="stamp-word" x="106" y="404" fill="#78996f">completed</text>
+      <circle cx="93.5" cy="399.5" r="3" fill="#4ade80" />
+      <text class="stamp-word" x="106" y="404" fill="#4ade80">completed</text>
     </svg>
   </div>
 </body>
