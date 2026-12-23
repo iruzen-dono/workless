@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { getServerUrl } from "../lib/session";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Play, Search } from "lucide-react";
+import { getServerUrl, getUser } from "../lib/session";
 import { Mark } from "./Mark";
 import {
   closeWindow,
@@ -29,13 +31,39 @@ const EDGES: { dir: ResizeEdge; style: React.CSSProperties }[] = [
   { dir: "SouthEast", style: { bottom: 0, right: 0, width: 10, height: 10, cursor: "nwse-resize" } },
 ];
 
+const PAGE_LABELS: Record<string, string> = {
+  workflows: "Workflows",
+  runs: "Exécutions",
+  approvals: "Approbations",
+  assistant: "Assistant",
+  schedules: "Schedules",
+  queue: "Queue",
+  analytics: "Analytics",
+  integrations: "Intégrations",
+  keys: "Clés API",
+  settings: "Instance",
+};
+
+/** Le breadcrumb : au premier niveau le cockpit, sinon la page (et Builder). */
+function pageLabel(pathname: string): string {
+  const seg = pathname.split("/").filter(Boolean);
+  if (seg.length === 0) return "Cockpit";
+  const root = PAGE_LABELS[seg[0]] ?? seg[0];
+  if (seg[0] === "workflows" && seg[2] === "builder") return `${root} / Builder`;
+  if (seg.length > 1) return root;
+  return root;
+}
+
 /**
  * La barre de titre de l'app — la fenêtre est dessinée sans cadre natif
  * (`decorations: false`), donc c'est ici que se font le glissement, les huit
- * bords de redimensionnement et les trois boutons.
+ * bords de redimensionnement, les trois boutons, le breadcrumb et l'accès ⌘K.
  */
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const user = getUser();
 
   useEffect(() => {
     let alive = true;
@@ -59,6 +87,9 @@ export function TitleBar() {
     // keep the raw value
   }
 
+  const ws = user?.workspace?.name ?? null;
+  const crumb = pageLabel(location.pathname);
+
   return (
     <>
       <header
@@ -69,7 +100,7 @@ export function TitleBar() {
           display: "flex",
           alignItems: "center",
           gap: 8,
-          padding: "0 4px 0 14px",
+          padding: "0 4px 0 12px",
           background: "var(--ground)",
           borderBottom: "1px solid var(--rule)",
           userSelect: "none",
@@ -94,10 +125,63 @@ export function TitleBar() {
             Workless
           </span>
         </span>
-        <span style={{ color: "var(--rule-strong)" }}>·</span>
-        <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--faint)" }}>{host}</span>
+
+        {/* Le breadcrumb : Workspace / Page */}
+        <span data-tauri-drag-region="" style={{ display: "inline-flex", alignItems: "center", gap: 7, marginLeft: 4 }}>
+          <span style={{ color: "var(--rule-strong)" }}>/</span>
+          {ws ? (
+            <>
+              <span
+                style={{
+                  fontSize: 12.5,
+                  color: "var(--muted)",
+                  maxWidth: 160,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {ws}
+              </span>
+              <span style={{ color: "var(--rule-strong)" }}>/</span>
+              <span style={{ fontSize: 12.5, color: "var(--paper)", fontWeight: 500 }}>{crumb}</span>
+            </>
+          ) : (
+            <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--faint)" }}>{host}</span>
+          )}
+        </span>
 
         <div style={{ flex: 1 }} data-tauri-drag-region="" />
+
+        {/* Accès rapide ⌘K */}
+        <button
+          onClick={() => window.dispatchEvent(new Event("workless:palette"))}
+          title="Palette de commandes"
+          aria-label="Palette de commandes"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            height: 24,
+            padding: "0 7px",
+            background: "transparent",
+            border: "1px solid var(--rule)",
+            borderRadius: "var(--r-xs)",
+            color: "var(--faint)",
+            cursor: "pointer",
+          }}
+        >
+          <Search size={13} strokeWidth={1.5} />
+          <kbd style={{ border: 0, background: "transparent", padding: 0, lineHeight: "18px" }}>Ctrl K</kbd>
+        </button>
+
+        {/* Le bouton Run contrasté */}
+        <button className="btn sm primary" onClick={() => navigate("/workflows")} title="Lancer un workflow">
+          <Play size={12} strokeWidth={1.5} />
+          Lancer
+        </button>
+
+        <div style={{ width: 2 }} />
 
         <button className="winbtn" onClick={() => void minimizeWindow()} aria-label="Réduire" title="Réduire">
           <Glyph d="M2.5 6h7" />

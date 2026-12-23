@@ -6,10 +6,10 @@ import { Mark } from "../components/Mark";
 import { TitleBar } from "../components/TitleBar";
 
 const INK_BG = "#060607";
-const INK_TEXT = "#f5f2e9";
-const INK_MUTED = "rgba(245, 242, 233, 0.62)";
-const INK_FAINT = "rgba(245, 242, 233, 0.4)";
-const INK_ACCENT = "#93b4ef";
+const INK_TEXT = "#fafafa";
+const INK_MUTED = "rgba(250, 250, 250, 0.62)";
+const INK_FAINT = "rgba(250, 250, 250, 0.4)";
+const INK_ACCENT = "#fafafa";
 
 export default function Login() {
   const navigate = useNavigate();

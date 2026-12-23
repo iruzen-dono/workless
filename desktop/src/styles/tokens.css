@@ -1,54 +1,60 @@
 /*
- * Workless Desktop — tokens, v3 « Workless Noir ».
+ * Workless Desktop — tokens, v3.1 « zinc ».
  *
- * Noir & blanc : la nuit montre l'encre. Fond presque noir, blanc papier,
- * hairlines clairs, un seul accent (encre lumineuse) et un grain rampant.
- * Toujours : pas de dégradé décoratif, pas de flou, un seul mode.
+ * ADN monochrome sombre (Vercel / Linear / Notion) calibré pour l'usage
+ * continu : shell #09090b, canvas #0c0c0e, cartes #111113, texte #fafafa,
+ * #a1a1aa, #71717a ; accent = le blanc ; sélection zinc-900/80 + indicateur
+ * fin ; focus ring 1px zinc-600. Pas de dégradé, pas de flou, pas de glow.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Noir & blanc — la face nuit */
+  /* Shell / canvas / surfaces */
   --ground: #09090b;
-  --surface: #101013;
+  --canvas: #0c0c0e;
+  --surface: #111113;
   --raised: #17171b;
-  --paper: #f5f2e9;
+  --paper: #fafafa;
 
-  /* Encre, par pas */
-  --muted: #a8a498;
-  --faint: #807b6c;
+  /* Encre */
+  --muted: #a1a1aa;
+  --faint: #71717a;
 
   /* Filets */
-  --rule: rgba(245, 242, 233, 0.1);
-  --rule-strong: rgba(245, 242, 233, 0.22);
+  --rule: rgba(255, 255, 255, 0.08);
+  --rule-strong: #27272a;
 
-  /* Accent : encre lumineuse sur la nuit */
-  --signal: #93b4ef;
-  --signal-hi: #b1c8f5;
-  --signal-ink: #0a0a0b;
-  --signal-soft: rgba(147, 180, 239, 0.14);
+  /* Clavier */
+  --zinc-600: #52525b;
+  --zinc-900: rgba(24, 24, 27, 0.8);
+  --ring: 0 0 0 1px var(--zinc-600);
 
-  /* Statuts */
+  /* Accent monochrome : le blanc */
+  --signal: #fafafa;
+  --signal-hi: #ffffff;
+  --signal-ink: #09090b;
+  --signal-soft: rgba(255, 255, 255, 0.06);
+
+  /* Statuts — pastel, jamais criards */
   --ok: #82c292;
-  --ok-soft: rgba(130, 194, 146, 0.14);
+  --ok-soft: rgba(130, 194, 146, 0.12);
   --brick: #e88273;
-  --brick-soft: rgba(232, 130, 115, 0.13);
+  --brick-soft: rgba(232, 130, 115, 0.12);
   --ochre: #ddb066;
-  --ochre-soft: rgba(221, 176, 102, 0.13);
-  --idle: #807b6c;
+  --ochre-soft: rgba(221, 176, 102, 0.12);
+  --idle: #71717a;
 
   /* Élévation — des ombres noires, jamais un halo */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.55), 0 14px 34px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.5);
-  --ring: 0 0 0 3px rgba(147, 180, 239, 0.28);
 
   /* Radius */
   --r-xs: 6px;
-  --r-sm: 9px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
   --r-pill: 999px;
 
   /* Type */
@@ -57,11 +63,11 @@
   --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
 
   /* Rythme */
-  --sidebar-w: 218px;
-  --titlebar-h: 38px;
+  --sidebar-w: 240px;
+  --titlebar-h: 44px;
 
-  /* Mouvement */
+  /* Mouvement — hover/active immédiats */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --fast: 120ms;
-  --med: 220ms;
+  --fast: 90ms;
+  --med: 200ms;
 }
