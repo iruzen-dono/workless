@@ -6,6 +6,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.25.0] - 2026-12-23
+
 ### Added
 - **The desktop token lives in the Windows Credential Manager.** `keyring` (windows-native)
   backs three Rust commands (`keychain_set`/`keychain_get`/`keychain_delete`, service
