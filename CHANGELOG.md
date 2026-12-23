@@ -8,6 +8,25 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [0.21.0] - 2026-12-23
+
+### Added
+- **Workless Desktop — the Tauri 2 client (v0.1.0, first release).** `desktop/`: a Rust shell
+  (tray Ouvrir/Quitter, single instance, native notifications, app icon) around a React 19
+  webview that speaks the same API as the web client — the desktop app is the main client, the
+  web stays the browser one. Its own design (« papier & encre »: ink on paper, one encre bleue
+  accent, hairlines, mono for data — no gradient, no blur, no theme switch). Every screen:
+  Login (any instance), Cockpit, Runs + RunDetail (SSE live, cancel/retry/replay, pin, audit
+  pack, share, compare, a run in its own window), Workflows + WorkflowDetail (steps, deploy,
+  versions, diff, restore, export/import, templates, webhooks), Builder (React Flow canvas,
+  inspector, reconcile save), Approvals, Schedules, Queue, Analytics, Integrations, Keys,
+  Assistant (stream), Settings. Ctrl K palette; a native notice on a new failed run or a
+  pending approval (30 s tick).
+- **The desktop job in CI** (`windows-latest`): npm ci, tsc, vitest (13 tests), vite build,
+  `cargo check` on the shell with its 7 plugins.
+- **`docs/desktop.md`** and the desktop README.
+- Attached to this release: `Workless_0.1.0_x64_en-US.msi` and `Workless_0.1.0_x64-setup.exe`.
+
 ## [0.20.1] - 2026-12-23
 
 ### Added
