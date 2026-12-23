@@ -266,6 +266,9 @@ jobs:
       - name: Types
         run: npx tsc --noEmit
 
+      - name: Tests
+        run: npm test
+
       - name: Build the webview bundle
         run: npm run build
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { executionsApi } from "../lib/api";
+import { openRunWindow } from "../lib/windows";
 import { Empty, ErrorCard, PageHeader, StatusPill } from "../components/ui";
 import { fmtDate, fmtDuration, fmtRelative, isTerminal, statusInk, statusLabel } from "../lib/format";
 import type { ExecutionStepResult, JsonObject } from "../lib/types";
@@ -379,6 +380,18 @@ export default function RunDetail() {
                 Annuler
               </button>
             )}
+            <button
+              className="btn sm"
+              onClick={() =>
+                void openRunWindow(
+                  execution.id,
+                  `${execution.workflow?.name ?? `Workflow #${execution.workflow_id}`} — run #${execution.id}`
+                )
+              }
+              title="Ouvre ce run dans sa propre fenêtre"
+            >
+              Fenêtre
+            </button>
           </>
         }
       >

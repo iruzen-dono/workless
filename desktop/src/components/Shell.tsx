@@ -18,6 +18,7 @@ import {
 import { clearSession, getServerUrl, getUser } from "../lib/session";
 import { authApi } from "../lib/api";
 import { CommandPalette } from "./CommandPalette";
+import { NoticeWatcher } from "./NoticeWatcher";
 
 const SECTIONS: { label: string; items: { to: string; label: string; icon: typeof Gauge; end?: boolean }[] }[] = [
   {
@@ -180,6 +181,7 @@ export function Shell() {
       </div>
 
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      <NoticeWatcher />
     </div>
   );
 }
