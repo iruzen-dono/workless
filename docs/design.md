@@ -1,9 +1,9 @@
-# Design — "Ledger"
+# Design — « Noir »
 
-Workless argues one thing: an execution can be traced. Its interface should look
-like the artefact that claim implies — a printed record, not a dashboard of
-cards. Warm ink on near-black, hairline rules instead of shadows, a serif where
-you read and a monospace where you check.
+A monochrome dark interface: zinc ground, a step-lighter surfaces, 1px
+white-alpha hairlines, near-white ink for titles and actions, two greys for
+descriptions and metadata, and one monochrome accent — the primary action is
+white on black. Calm on purpose, in the manner of Vercel, Linear and Notion.
 
 This is not a theme. There is one look, no toggle, and the rules below are what
 keep it coherent as pages are added.
@@ -12,114 +12,103 @@ keep it coherent as pages are added.
 
 1. **One theme, no switch.** No `dark:` variants, no preference, no second
    palette. If a colour is needed, it is defined once in `globals.css`.
-2. **Nothing floats.** No drop shadows, no blur, no glass, no gradients. A panel
-   is separated by a 1px rule or one step of background, never by elevation.
-3. **Square corners.** `--radius: 2px`. A 2px radius is a rounding error, not a
-   style; `rounded-lg` and friends no longer exist in the codebase.
-4. **One accent.** Rust (`--color-signal`). It marks the section you are in, the
-   primary action, and a link's underline. If two things on a screen are rust,
-   one of them is wrong.
-5. **Statuses are ink stamps, not pills.** A 7px solid square and the word
-   (`.stamp`). Filled badges read as decoration; a stamp reads as a state.
-6. **Tables are ledgers.** `.ledger`: mono uppercase headers, one hairline under
-   the header, hairlines between rows, never zebra striping. Always wrapped in
-   `overflow-x-auto` so a dense table scrolls inside its block instead of pushing
-   the page wide.
-7. **Every page opens with a masthead.** An index number that matches the rail
-   (`04 — moteur`), a serif title, one line of description, and the provenance of
-   what is shown on the right (counts, page, time read).
-8. **Numbers are set, not printed raw.** `.numeral` uses tabular lining figures
-   in the display face, so a column of durations aligns.
-9. **No invented data.** An empty instance shows `—` or `0`, never a plausible
+2. **Nothing floats.** No diffuse shadows (`shadow-lg`, `shadow-xl`), no neon or
+   rainbow gradients, no `border-2`. A panel is separated by a 1px rule or one
+   step of background, never by elevation. `backdrop-blur-md` is allowed only
+   behind an overlay (modal, drawer, palette), never on a resting surface.
+3. **One accent, and it is monochrome.** `--color-signal` is `#fafafa` — the
+   primary CTA is white on black (`bg-signal text-signal-ink`). Links, focus and
+   the active item reuse the same near-white. Saturated colour appears on status
+   marks only.
+4. **Statuses are a 6px dot or a thin word — never a filled badge.** `.stamp`
+   renders the dot and the word; `STATUS_STYLES` is text-only. Colour alone is
+   never the label: the word is always there.
+5. **Tables are ledgers.** `.ledger`: uppercase headers in `text-xs`, tracking
+   0.06em, `--color-faint`, one hairline under the header, hairline separators
+   (`border-zinc-800/60` ≈ `--color-rule`), never zebra striping. Always wrapped
+   in `overflow-x-auto` so a dense table scrolls inside its block.
+6. **Every page opens with a masthead.** An index number that matches the rail,
+   a title, one line of description, and the provenance of what is shown on the
+   right (counts, page, time read).
+7. **Numbers are set, not printed raw.** `.numeral` uses tabular figures so a
+   column of durations aligns.
+8. **No invented data.** An empty instance shows `—` or `0`, never a plausible
    placeholder. The dashboard reads the API; it does not guess.
+9. **4px grid.** Spacing comes from `4, 8, 12, 16, 24, 32, 48, 64`; marketing and
+   auth pages are airy, application pages (dashboard, editor, logs) are compact
+   and aligned to the same grid.
 
 ## Type
 
 | Role | Face | Use |
 |---|---|---|
-| Display | `--font-display` — Iowan Old Style, Palatino, Georgia | Page titles, figures, anything you read |
-| UI | `--font-sans` — system sans (Inter when next/font provides it) | Body, labels, buttons |
-| Data | `--font-mono` — SF Mono, Cascadia, Consolas | ids, durations, statuses, eyebrows, table headers |
+| UI | `--font-sans` — Geist (`next/font/google`, variable `--font-geist-sans`) | Body, labels, buttons, titles |
+| Display | `--font-display` — same Geist stack | Page titles, figures |
+| Data | `--font-mono` — Geist Mono (`--font-geist-mono`) | ids, durations, logs, CLI, keys, timestamps |
 
-`.eyebrow` is the small mono label: 10px, uppercase, 0.16em tracking, muted.
+No serif. Hierarchy comes from weight (400/500/600) and space: titles are set at
+weight 600, tracking -0.02em; body 14px; descriptions 13px.
+
+`.eyebrow` is the small section label: sans, 11px, weight 500, uppercase, 0.08em
+tracking, `--color-faint`.
 
 ## Palette
 
-Measured against `--color-surface` (#121211). Every text value is at or above
-4.5:1 — checked with a script in the browser, not by eye.
+Measured against `--color-ground` (#09090b) with the WCAG formula.
 
 | Token | Value | Contrast | Use |
 |---|---|---|---|
-| `--color-ground` | `#0b0b0a` | — | Page background |
-| `--color-surface` | `#121211` | — | Panels, rail |
-| `--color-raised` | `#181817` | — | Hover, quiet fills |
-| `--color-paper` | `#e7e2d7` | 14.5 | Body text |
-| `--color-muted` | `#97917f` | 5.96 | Secondary text |
-| `--color-faint` | `#8a8577` | 5.09 | Metadata, timestamps |
-| `--color-rule` | `rgba(231,226,215,.13)` | — | Hairlines |
-| `--color-rule-strong` | `rgba(231,226,215,.28)` | — | Input borders, header rules |
-| `--color-signal` | `#b4532a` | — | Fills: primary button, active bar, focus |
-| `--color-signal-ink` | `#fdfaf4` | 4.79 on signal | Text **on** a signal fill |
-| `--color-signal-text` | `#c9663c` | 5.11 | Links and hover text on dark |
-| `--color-ok` | `#78996f` | 5.88 | completed |
-| `--color-ochre` | `#b8873b` | 6.16 | running, paused, partial |
-| `--color-brick` | `#cb5f54` | 4.73 | failed, destructive text |
-| `--color-brick-deep` | `#9c352d` | — | Destructive button fill |
-| `--color-idle` | `#8a8577` | 5.09 | pending, cancelled |
+| `--color-ground` | `#09090b` | — | Page background (zinc-950) |
+| `--color-surface` | `#111113` | — | Panels, cards, tables (≈ `bg-zinc-900/50`) |
+| `--color-raised` | `#18181b` | — | Hover, quiet fills (zinc-900) |
+| `--color-paper` | `#fafafa` | 19.06 | Titles, actions, body (zinc-50) |
+| `--color-muted` | `#a1a1aa` | 7.76 | Descriptions (zinc-400) |
+| `--color-faint` | `#71717a` | 4.12 | Labels, metadata, table heads (zinc-500) |
+| `--color-rule` | `rgba(255,255,255,.08)` | — | 1px hairlines, resting border |
+| `--color-rule-strong` | `rgba(255,255,255,.18)` | — | Focus/active border, input border |
+| `--color-signal` | `#fafafa` | — | CTA fill, active item, focus ring |
+| `--color-signal-ink` | `#09090b` | 19.06 on signal | Ink **on** a signal fill |
+| `--color-signal-text` | `#fafafa` | 19.06 | Links and hover text |
+| `--color-ok` | `#4ade80` | 11.42 | completed |
+| `--color-ochre` | `#fbbf24` | 11.92 | running, paused, partial |
+| `--color-brick` | `#f87171` | 7.19 | failed, destructive text |
+| `--color-brick-deep` | `#dc2626` | — | Destructive button fill |
+| `--color-idle` | `#71717a` | 4.12 | pending, cancelled |
 
-Why two rust values: a fill needs paper ink on top, a link needs to be legible
-against the dark ground. One value cannot satisfy both at 4.5:1 — the first
-version of this palette failed the button at 4.25 and the link at 3.76.
-
-## Structure
-
-```
-┌────────────┬──────────────────────────────────────────────┐
-│ Workless   │ 01 — sommaire                    workflows 6 │  ← masthead
-│            │ État du moteur                    exécutions │
-├────────────┼──────────────────────────────────────────────┤
-│ sommaire   │ workflows │ exécutions │ taux │ durée médiane│  ← statement
-│ 01 Tableau │    ───────┴────────────┴──────┴──────────────│
-│ 02 Assist. │ # │ workflow │ statut  │ durée    │ quand     │  ← ledger
-│ moteur     │ 113│ Rapport… │ ▪ done  │ 615 ms   │ il y a 1h │
-│ 03 Workfl. │    …                                          │
-│ 04 Exécut. │                                              │
-└────────────┴──────────────────────────────────────────────┘
-```
-
-The rail is an index, not a menu: numbered sections, grouped under lowercase
-headings (`sommaire`, `moteur`, `système`), and the only colour in it is the 2px
-rust bar on the current page. On a phone it becomes a horizontal strip that
-scrolls, rather than disappearing.
+`--color-faint` (#71717a, zinc-500) sits at 4.12:1 on the ground — fine for the
+uppercase micro-labels and metadata it is reserved for, not for paragraphs; a
+sentence stays `--color-muted` or `--color-paper`.
 
 ## Components
 
-| Class | What it does |
+| Class / component | What it does |
 |---|---|
-| `.masthead` | Page header: eyebrow, serif title, description, provenance block |
-| `.ledger` | Ruled table: mono headers, hairlines, no striping |
-| `.stamp` | Status: 7px square + word, coloured by `STATUS_INK` |
-| `.eyebrow` | Small mono label, uppercase, wide tracking |
-| `.numeral` | Display face with tabular figures |
-| `.panel` | 1px rule + surface, no shadow |
-| `RunRibbon` | The run as a strip of blocks, one per step, in order — the shape of a run before its labels. Each block is an anchor to its step. |
-| Audit document | `GET /api/executions/{id}/audit.html` — the same palette, one self-contained file, inverted to paper by `@media print`. |
+| `.masthead` + `Masthead`/`MetaItem` | Page header: eyebrow, title, description, provenance block |
+| `.ledger` | Ruled table: 12px uppercase heads, hairlines, no striping |
+| `.stamp` + `ExecutionStatus` | Status: 6px round dot + the word, coloured by `STATUS_INK` |
+| `.eyebrow` | Small uppercase label (sans) |
+| `.numeral` | Tabular figures in the display face |
+| `.panel` | 1px rule + surface, radius 8px, no shadow |
+| `Button` | `rounded-md`, sans 13px weight 500. `default` = white on black; `outline`, `secondary`, `ghost`, `destructive`, `link`. Heights 28/32/36px |
+| `Input` | `bg-ground` (#09090b), 1px `--color-rule`, `rounded-md`, focus = `ring-1 ring-zinc-600` + `border-rule-strong` |
+| `Badge` | `rounded-md`, text 11px, hairline border — never a solid colour block |
+| Overlays (modal, drawer, ⌘K) | `bg-[#111113]/90 backdrop-blur-md border border-rule`, 150ms ease-out |
+| Icons | `lucide-react`, 16px in UI, 14px in lists, `strokeWidth={1.5}` |
+| `RunRibbon` | The run as a strip of blocks, one per step, in order — the shape of a run before its labels |
+| Audit document | `GET /api/executions/{id}/audit.html` — same palette, one self-contained file, inverted to paper by `@media print` |
 
-`frontend/src/components/shell/masthead.tsx` exports `Masthead` and `MetaItem`;
-`frontend/src/components/execution-status.tsx` is the stamp bound to
-`STATUS_INK` (kept beside `STATUS_STYLES` so a new status gets one obvious place
-for its colour).
+## Surfaces
 
-## Adding a page
-
-1. Take the next number from the rail in `dashboard/layout.tsx` and use the same
-   number in the masthead (`06 — moteur`).
-2. Start with `<Masthead index title description meta>`; put counts in
-   `MetaItem`, not in the body.
-3. Lists become `.ledger` tables inside `overflow-x-auto`; a single object gets
-   a `.panel` with a ruled header.
-4. Any new colour must be added to `globals.css` **with its measured contrast**
-   and a note on which surface it was measured against.
+| Surface | Shape |
+|---|---|
+| **Landing** (`/`) | Airy: one masthead, a figure you can check (the run strip and its measured durations), the argument — no card wall |
+| **Auth / onboarding** (`/login`, `/register`) | One centred panel on the ground; a single primary button; errors inline beside the field |
+| **Dashboard** (`/dashboard`) | Compact masthead, a statement row of figures, the recent-runs ledger |
+| **Workflow catalogue** (`/dashboard/workflows`) | `.ledger` rows + search; template browser as a ruled grid |
+| **Editor / graph** (`/dashboard/workflows/[id]`) | Canvas on `#09090b`, zinc hairlines; nodes `rounded-md` `bg-raised` with a 1px border (status ink); handles as 7px dots; panels `rounded-lg` |
+| **Runs & logs** (`/dashboard/executions`, `[id]`, compare) | RunRibbon, steps ledger, raw JSON in `JsonBlock` (mono, hairline, scroll inside its block) |
+| **API keys / billing** (`/dashboard/keys`, `/dashboard/integrations`) | Ledger of keys (prefix, scopes, last used), one primary action per screen, secrets never printed |
+| **Settings** (`/dashboard/schedules`, `/dashboard/queue`, `/dashboard/analytics`, assistant) | Ledgers and panels only; charts in the two status inks (`--color-ok`, `--color-brick`) on a hairline grid |
 
 ## The strip
 
@@ -131,14 +120,26 @@ actually ask at 2am is *where it stopped being the run it was supposed to be*.
   (`STATUS_INK`), and the failing block gets an outline so it reads even in
   greyscale.
 - The header states it in words: `12 étape(s) · rupture à l'étape 9`.
-- A loop collapses to its first pass and the header says `N passages`; fifty
-  identical blocks would be noise pretending to be information.
+- A loop collapses to its first pass and the header says `N passages`.
 - Every block links to `#step-<id>`, so the strip doubles as a table of contents.
+
+## Adding a page
+
+1. Take the next number from the rail in `dashboard/layout.tsx` and use the same
+   number in the masthead.
+2. Start with `<Masthead index title description meta>`; put counts in
+   `MetaItem`, not in the body.
+3. Lists become `.ledger` tables inside `overflow-x-auto`; a single object gets
+   a `.panel` with a ruled header.
+4. Any new colour must be added to `globals.css` with its measured contrast.
+5. No `shadow-lg`/`shadow-xl`, no `border-2`, no gradient — a review of the
+   diff should catch all three with a `grep`.
 
 ## What is deliberately absent
 
 - A light theme, a density switcher, an accent-colour picker.
 - Cards inside cards, gradient washes, glass panels, floating action buttons.
+- Saturated colour outside status marks.
 - Icon-only status colours without a word (colour alone is not a label).
-- Illustrations or empty-state drawings. An empty state is one serif sentence
-  and one line of instruction.
+- Illustrations or empty-state drawings. An empty state is one title and one
+  line of instruction.

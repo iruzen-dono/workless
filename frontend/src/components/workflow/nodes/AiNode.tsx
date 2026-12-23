@@ -29,23 +29,23 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
 
   return (
     <div
-      className="relative rounded-none border-2 bg-raised px-4 py-3 transition-colors duration-200"
+      className="relative rounded-md border bg-raised px-4 py-3 transition-colors duration-200"
       style={{ borderColor: nodeInk(status) }}
     >
       {/* Status dot */}
       <div
-        className={`absolute -top-1 -right-1 h-3 w-3 rounded-none ring-2 ring-ground ${sc.dot} ${sc.pulse}`}
+        className={`absolute -top-1 -right-1 h-3 w-3 rounded-md ring-2 ring-ground ${sc.dot} ${sc.pulse}`}
       />
 
       {/* Target handle (receives input) */}
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-current"
+        className="!h-3 !w-3 !border !border-rule-strong !bg-current"
       />
 
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-none bg-current/20">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-current/20">
           <Sparkles className="h-4 w-4 text-ok" />
         </div>
         <div>
@@ -67,7 +67,7 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-current"
+        className="!h-3 !w-3 !border !border-rule-strong !bg-current"
       />
     </div>
   );

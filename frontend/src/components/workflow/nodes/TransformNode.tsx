@@ -33,7 +33,7 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-none bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
+      className={`relative px-5 py-3 rounded-md bg-raised text-paper border transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
       style={{ borderColor: getBorderColor() }}
     >
       <Handle
@@ -43,7 +43,7 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
       />
       <div className="flex items-center gap-2">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
+          className="flex items-center justify-center w-7 h-7 rounded-md"
           style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
         >
           {execStatus === "failed" ? (
@@ -56,7 +56,7 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
           {data.label || "Transform"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
+          <span className="w-2 h-2 rounded-md bg-current animate-ping" />
         )}
         {execStatus === "completed" && (
           <span className="text-ok text-xs">✓</span>

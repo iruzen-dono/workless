@@ -51,7 +51,7 @@ export default function RegisterPage() {
       <Card className="w-full max-w-sm border-rule bg-surface p-6">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-signal">
               <Workflow className="h-5 w-5 text-paper" />
             </div>
           </div>
@@ -119,7 +119,7 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <p role="alert" className="rounded-none border border-brick/40 bg-brick/10 px-3 py-2 text-sm text-brick">
+            <p role="alert" className="rounded-md border border-brick/40 bg-brick/10 px-3 py-2 text-sm text-brick">
               {error}
             </p>
           )}

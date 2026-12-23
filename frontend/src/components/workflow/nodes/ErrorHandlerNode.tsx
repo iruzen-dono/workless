@@ -32,7 +32,7 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-2xl bg-raised text-paper border-2 border-dashed transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
+      className={`relative px-5 py-3 rounded-lg bg-raised text-paper border border-dashed transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
       style={{ borderColor: getBorderColor() }}
     >
       <Handle
@@ -42,7 +42,7 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
       />
       <div className="flex items-center gap-2">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
+          className="flex items-center justify-center w-7 h-7 rounded-md"
           style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
         >
           {execStatus === "failed" ? (
@@ -55,7 +55,7 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
           {data.label || "Error Handler"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
+          <span className="w-2 h-2 rounded-md bg-current animate-ping" />
         )}
         {execStatus === "completed" && (
           <span className="text-ok text-xs">✓</span>
@@ -68,7 +68,7 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
         className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
       <div className="absolute -top-2 -right-2">
-        <span className="text-[10px] font-bold uppercase bg-current text-paper px-1.5 py-0.5 rounded-none">
+        <span className="text-[10px] font-bold uppercase bg-current text-paper px-1.5 py-0.5 rounded-md">
           ERR
         </span>
       </div>

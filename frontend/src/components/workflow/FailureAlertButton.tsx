@@ -171,7 +171,7 @@ export function FailureAlertButton({
         <div
           role="dialog"
           aria-label="Alerte d'échec"
-          className="absolute right-0 top-full z-50 mt-1 w-80 border border-rule-strong bg-surface p-3 text-xs shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 w-80 rounded-lg border border-rule-strong bg-surface p-3 text-xs shadow-none"
         >
           <p className="text-xs uppercase tracking-wide text-faint">Alerte d&apos;échec</p>
           <p className="mt-1 text-xs text-muted">

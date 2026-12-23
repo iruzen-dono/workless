@@ -192,7 +192,7 @@ export default function ExecutionDetailPage() {
   if (isError) {
     return (
       <div className="p-10">
-        <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
+        <div className="rounded-md border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
           Impossible de charger cette exécution.
         </div>
       </div>
@@ -227,7 +227,7 @@ export default function ExecutionDetailPage() {
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
             {live && (
               <span className="inline-flex items-center gap-1 bg-ok/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-none bg-ok" /> en direct
+                <span className="h-1.5 w-1.5 animate-pulse rounded-md bg-ok" /> en direct
               </span>
             )}
           </div>
@@ -278,7 +278,7 @@ export default function ExecutionDetailPage() {
           )}
           <Link
             href={`/dashboard/executions/${executionId}/compare`}
-            className="inline-flex h-8 items-center gap-2 rounded-none border border-rule-strong px-3 text-xs text-paper transition-colors hover:bg-raised"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-rule-strong px-3 text-xs text-paper transition-colors hover:bg-raised"
           >
             <GitCompare className="h-4 w-4" /> Comparer
           </Link>
@@ -325,7 +325,7 @@ export default function ExecutionDetailPage() {
       <RunRibbon steps={steps} />
 
       {execution.error_message && (
-        <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
+        <div className="rounded-md border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
           {execution.error_message}
         </div>
       )}

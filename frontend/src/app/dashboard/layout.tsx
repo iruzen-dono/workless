@@ -123,19 +123,11 @@ export default function DashboardLayout({
                   href={item.href}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    "relative flex shrink-0 items-center gap-3 py-2 pr-4 text-sm transition-colors md:shrink",
-                    collapsed ? "justify-center px-0" : "pl-4 md:pl-5",
-                    isActive ? "text-paper" : "text-muted hover:text-paper"
+                    "relative mx-2 flex shrink-0 items-center gap-3 rounded-md py-2 pr-3 text-sm transition-colors md:shrink",
+                    collapsed ? "justify-center px-0" : "pl-3",
+                    isActive ? "bg-raised text-paper" : "text-muted hover:bg-raised/60 hover:text-paper"
                   )}
                 >
-                  {/* The only colour in the rail: a 2px rust bar on the current section */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute left-0 top-0 h-full w-[2px]",
-                      isActive ? "bg-signal" : "bg-transparent"
-                    )}
-                  />
                   <span className="font-mono text-[10px] tabular-nums text-faint">
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -150,7 +142,7 @@ export default function DashboardLayout({
         {/* Account: initials in a square, the way a ledger signs a page */}
         <div className="hidden border-t border-rule px-4 py-3 md:block">
           <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-rule-strong font-mono text-[11px] text-paper">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-rule-strong bg-raised font-mono text-[11px] text-paper">
               {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
             {!collapsed && (

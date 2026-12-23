@@ -319,7 +319,7 @@ export default function SchedulesPage() {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal/10 border border-signal/20">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-signal/10 border border-signal/20">
                       <Clock className="h-5 w-5 text-signal-text" />
                     </div>
                     <div>
@@ -458,7 +458,7 @@ export default function SchedulesPage() {
                 </label>
                 <textarea
                   id="schedule-description"
-                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal min-h-[60px] resize-y"
+                  className="w-full rounded-md border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal min-h-[60px] resize-y"
                   placeholder="Description optionnelle..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
@@ -498,7 +498,7 @@ export default function SchedulesPage() {
                 </label>
                 <select
                   id="schedule-workflow"
-                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper focus:outline-none focus:ring-1 focus:border-signal"
+                  className="w-full rounded-md border border-rule-strong bg-raised px-3 py-2 text-sm text-paper focus:outline-none focus:ring-1 focus:border-signal"
                   value={formWorkflowId}
                   onChange={(e) => setFormWorkflowId(e.target.value)}
                 >

@@ -25,14 +25,14 @@ export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
  * map, so indexing it with a step status must stay legal.
  */
 export const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-raised text-muted",
-  running: "bg-ochre/15 text-ochre",
-  paused: "bg-ochre/15 text-ochre",
-  completed: "bg-ok/15 text-ok",
-  completed_with_errors: "bg-ochre/15 text-ochre",
-  failed: "bg-brick/15 text-brick",
-  cancelled: "bg-raised text-faint",
-  skipped: "bg-raised text-faint",
+  pending: "text-muted",
+  running: "text-ochre",
+  paused: "text-ochre",
+  completed: "text-ok",
+  completed_with_errors: "text-ochre",
+  failed: "text-brick",
+  cancelled: "text-faint",
+  skipped: "text-faint",
 };
 
 /**

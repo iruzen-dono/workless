@@ -35,7 +35,7 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-none border border-rule-strong bg-surface p-3 text-sm">
+    <div className="rounded-md border border-rule-strong bg-surface p-3 text-sm">
       <p className="mb-1 text-muted">{label}</p>
       {payload.map((entry, index) => (
         <p key={index} style={{ color: entry.color }}>
@@ -112,7 +112,7 @@ export default function AnalyticsPage() {
             <button
               key={value}
               onClick={() => setDays(value)}
-              className={`rounded-none border px-2.5 py-1 text-xs ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 days === value
                   ? "border-rule-strong bg-raised text-paper"
                   : "border-rule text-faint hover:text-paper"
@@ -188,8 +188,8 @@ export default function AnalyticsPage() {
                     <XAxis dataKey="day" stroke="#71717a" fontSize={11} tickLine={false} />
                     <YAxis stroke="#71717a" fontSize={11} tickLine={false} allowDecimals={false} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "#27272a" }} />
-                    <Bar dataKey="Réussies" stackId="runs" fill="#10b981" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="Échouées" stackId="runs" fill="#f43f5e" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Réussies" stackId="runs" fill="var(--color-ok)" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Échouées" stackId="runs" fill="var(--color-brick)" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

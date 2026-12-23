@@ -55,7 +55,7 @@ export default function TemplateBrowser({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-none border border-rule bg-ground p-6">
+      <div className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-md border border-rule bg-ground p-6">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-paper">Créer à partir d&apos;un template</h2>
@@ -82,7 +82,7 @@ export default function TemplateBrowser({
                 className="flex flex-col border-rule bg-surface p-4 transition-colors hover:bg-raised/50"
               >
                 <div className="mb-3 flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-signal/20 bg-signal/10 text-signal-text">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-signal/20 bg-signal/10 text-signal-text">
                     {ICONS[template.icon] || <Workflow className="h-6 w-6" />}
                   </div>
                   <div className="min-w-0 flex-1">

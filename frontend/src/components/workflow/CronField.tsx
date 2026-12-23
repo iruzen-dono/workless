@@ -182,7 +182,7 @@ export default function CronField({ value, onChange }: Props) {
       <div className="relative">
         <select
           aria-label="Fréquence"
-          className="w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
+          className="w-full h-9 rounded-md border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
           value={draft.mode}
           onChange={(e) => apply({ mode: e.target.value as Mode })}
         >
@@ -221,7 +221,7 @@ export default function CronField({ value, onChange }: Props) {
             <div className="relative">
               <select
                 aria-label="Jour de la semaine"
-                className="h-9 rounded-none border border-rule-strong bg-raised px-3 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
+                className="h-9 rounded-md border border-rule-strong bg-raised px-3 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
                 value={draft.day}
                 onChange={(e) => apply({ day: e.target.value })}
               >
