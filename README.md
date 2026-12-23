@@ -25,7 +25,7 @@ visual builder and dashboard are a Next.js app on top of that API.
 execution, then the analytics for the week — taken from the demo workspace
 `php artisan workless:demo` creates.
 
-![Workless in use: login, dashboard, workflow list, builder, executions, run detail, approvals, analytics](./docs/demo.gif)
+![Workless in use: login, dashboard, workflow list, builder, executions, run detail, analytics](./docs/demo.gif)
 
 ---
 
@@ -72,7 +72,7 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **30 browser tests across 15 specs, not a suite.** Playwright drives the login and
+- **32 browser tests across 15 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).

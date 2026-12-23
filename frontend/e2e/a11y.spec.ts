@@ -170,3 +170,66 @@ test("the builder can be driven without a mouse", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator(".react-flow__node")).toHaveCount(4);
 });
+
+/**
+ * The contrast rule only ran on the builder. After the Noir palette (#217)
+ * that is not enough: one token (`--color-faint`) is read on every page, and a
+ * value one step too dark fails AA everywhere at once. Walk the main screens of
+ * a fresh workspace with the same rule — data present where the page needs it.
+ */
+test("text contrast holds on the dashboard pages", async ({ page }) => {
+  test.setTimeout(120_000);
+
+  const api = await playwrightRequest.newContext({ baseURL: API });
+  const register = await api.post("/api/auth/register", {
+    data: {
+      name: "E2E contrast",
+      email: `e2e-contrast-${Date.now()}@workless.test`,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "E2E contrast",
+    },
+  });
+  expect(register.status()).toBe(201);
+  const token: string = (await register.json()).data.token;
+  const template = await api.post("/api/templates/ai-triage", { headers: authHeader(token) });
+  expect(template.status()).toBe(201);
+  await api.dispose();
+
+  await page.addInitScript(([value]) => {
+    window.localStorage.setItem("workless.token", value as string);
+  }, [token]);
+
+  const paths = [
+    "/dashboard",
+    "/dashboard/workflows",
+    "/dashboard/executions",
+    "/dashboard/approvals",
+    "/dashboard/schedules",
+    "/dashboard/integrations",
+    "/dashboard/keys",
+    "/dashboard/queue",
+    "/dashboard/analytics",
+    "/dashboard/assistant",
+  ];
+
+  const failures: string[] = [];
+
+  for (const path of paths) {
+    await page.goto(path);
+    await page.waitForLoadState("domcontentloaded");
+    // The pages load their data client-side; a fixed beat is enough here and
+    // never hangs on the executions list's SSE stream.
+    await page.waitForTimeout(1200);
+
+    const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+
+    for (const violation of results.violations) {
+      for (const node of violation.nodes) {
+        failures.push(`${path} — ${violation.id} — ${node.target.join(" ")} — ${node.failureSummary?.replace(/\s+/g, " ").slice(0, 160)}`);
+      }
+    }
+  }
+
+  expect(failures, failures.join("\n")).toEqual([]);
+});
