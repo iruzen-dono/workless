@@ -84,15 +84,15 @@ test("comparing two runs names the step that diverged", async ({ page }) => {
   const banner = page.getByText(/Première divergence/);
   await expect(banner).toBeVisible();
   await expect(banner).toContainText("Probe");
-  await expect(banner).toContainText("failed");
-  await expect(banner).toContainText("completed");
+  await expect(banner).toContainText("échec");
+  await expect(banner).toContainText("terminé");
 
-  // The table shows both runs for that step. Scope to the row: "failed" also
+  // The table shows both runs for that step. Scope to the row: "échec" also
   // appears in the summary card, so an unscoped text match is ambiguous.
   const row = page.locator("tbody tr");
   await expect(row).toHaveCount(1);
-  await expect(row.first()).toContainText("failed");
-  await expect(row.first()).toContainText("completed");
+  await expect(row.first()).toContainText("échec");
+  await expect(row.first()).toContainText("terminé");
   // The step's output payloads differ; the Données column names which side moved.
   await expect(row.first()).toContainText("sortie ≠");
 
