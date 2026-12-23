@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# La sortie du script latest-json.mjs (manifeste d'update, joint à la release)
+latest.json

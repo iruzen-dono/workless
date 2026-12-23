@@ -18,6 +18,8 @@
     "store:default",
     "dialog:default",
     "os:default",
-    "process:default"
+    "process:default",
+    "process:allow-restart",
+    "updater:default"
   ]
 }

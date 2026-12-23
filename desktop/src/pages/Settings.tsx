@@ -6,6 +6,7 @@ import { authApi } from "../lib/api";
 import { DEFAULT_SERVER, clearSession, getServerUrl, getUser, setServerUrl } from "../lib/session";
 import { fmtRelative } from "../lib/format";
 import { Empty, ErrorCard, PageHeader } from "../components/ui";
+import { UpdatePanel } from "../components/UpdatePanel";
 
 type TestResult =
   | { phase: "idle" }
@@ -463,6 +464,9 @@ export default function Settings() {
           </button>
         </div>
       </div>
+
+      <SectionTitle aside={<span className="eyebrow">auto-update</span>}>Mises à jour</SectionTitle>
+      <UpdatePanel />
     </div>
   );
 }
