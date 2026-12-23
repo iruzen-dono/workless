@@ -6,6 +6,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.20.1] - 2026-12-23
+
 ### Added
 - **The alerting rules have tests, and a CI job that runs them.** `ops/prometheus/alerts.test.yml`
   holds scenarios evaluated by `promtool test rules` (the new `rules` job downloads promtool
