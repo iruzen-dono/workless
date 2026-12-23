@@ -62,13 +62,22 @@ desktop/
     Cargo.toml, tauri.conf.json, capabilities/, src/lib.rs (tray + plugins)
 ```
 
-## Status
+## What works today
 
-Working today: login (instance + credentials), Cockpit, shell + command
-palette, the pages under `pages/`, shadowed by the plan: Builder canvas is on
-`@xyflow/react`, contexts and deeper native integration (notifications for a
-failed run, a run in its own window, keychain-backed token) come with
-`desktop/` phase work.
+- login against any instance (URL + credentials), session in localStorage
+  (keychain-backed store is the next native step), 401 → login screen
+- shell: sidebar, Ctrl K palette, Cockpit (up, heartbeat, queue, approvals,
+  recent runs, launch)
+- Runs list + RunDetail: SSE live stream, cancel/retry/replay, pin, audit
+  pack, share, compare, « Fenêtre » (own window, `run-<id>`)
+- Workflows + WorkflowDetail: steps, deploy, execute, versions, diff,
+  restore, export/import, clone, templates, webhooks
+- Builder: React Flow canvas (@xyflow/react)
+- Approvals, Schedules, Queue, Analytics, Integrations, Keys, Assistant
+  (stream), Settings
+- Native: tray (Ouvrir / Quitter), single instance, notifications on a new
+  failed run / pending approval (NoticeWatcher, 30 s), app icon
+- Tests: vitest (format, session, api 401 + bearer, palette)
 
-CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, the vite build and
-`cargo check` on `windows-latest`.
+CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, `npm test`, the vite
+build and `cargo check` on `windows-latest`.
