@@ -1,48 +1,67 @@
 /*
- * Workless Desktop — tokens.
+ * Workless Desktop — tokens, v3 « Workless Noir ».
  *
- * The web client is a night desk: warm paper on near-black. The desktop app is
- * the daylight side of the same workshop — ink on paper, one accent (encre
- * bleue), hairline rules, no gradient, no blur, no theme switch.
+ * Noir & blanc : la nuit montre l'encre. Fond presque noir, blanc papier,
+ * hairlines clairs, un seul accent (encre lumineuse) et un grain rampant.
+ * Toujours : pas de dégradé décoratif, pas de flou, un seul mode.
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Grounds */
-  --ground: #e7e0d0;
-  --surface: #f4efe2;
-  --raised: #fbf7ec;
-  --paper: #1b1a15;
+  /* Noir & blanc — la face nuit */
+  --ground: #09090b;
+  --surface: #101013;
+  --raised: #17171b;
+  --paper: #f5f2e9;
 
-  /* Ink steps */
-  --muted: #575247;
-  --faint: #7c7666;
+  /* Encre, par pas */
+  --muted: #a8a498;
+  --faint: #807b6c;
 
-  /* Hairlines */
-  --rule: rgba(27, 26, 21, 0.14);
-  --rule-strong: rgba(27, 26, 21, 0.32);
+  /* Filets */
+  --rule: rgba(245, 242, 233, 0.1);
+  --rule-strong: rgba(245, 242, 233, 0.22);
 
-  /* Accent: encre bleue */
-  --signal: #1d4e89;
-  --signal-ink: #f7f4ec;
-  --signal-soft: rgba(29, 78, 137, 0.1);
+  /* Accent : encre lumineuse sur la nuit */
+  --signal: #93b4ef;
+  --signal-hi: #b1c8f5;
+  --signal-ink: #0a0a0b;
+  --signal-soft: rgba(147, 180, 239, 0.14);
 
-  /* Status */
-  --ok: #2f6b3a;
-  --ok-soft: rgba(47, 107, 58, 0.12);
-  --brick: #a83c32;
-  --brick-soft: rgba(168, 60, 50, 0.12);
-  --ochre: #8a6412;
-  --ochre-soft: rgba(138, 100, 18, 0.12);
-  --idle: #7c7666;
+  /* Statuts */
+  --ok: #82c292;
+  --ok-soft: rgba(130, 194, 146, 0.14);
+  --brick: #e88273;
+  --brick-soft: rgba(232, 130, 115, 0.13);
+  --ochre: #ddb066;
+  --ochre-soft: rgba(221, 176, 102, 0.13);
+  --idle: #807b6c;
+
+  /* Élévation — des ombres noires, jamais un halo */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.55), 0 14px 34px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.5);
+  --ring: 0 0 0 3px rgba(147, 180, 239, 0.28);
+
+  /* Radius */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
 
   /* Type */
-  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "IBM Plex Mono", Consolas, monospace;
-  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
 
-  /* Rhythm */
-  --radius: 0px; /* squared off on purpose: this is a workbench, not a dashboard of pills */
-  --sidebar-w: 208px;
-  --topbar-h: 44px;
+  /* Rythme */
+  --sidebar-w: 218px;
+  --titlebar-h: 38px;
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 120ms;
+  --med: 220ms;
 }

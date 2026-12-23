@@ -13,7 +13,7 @@ with its own design (the web stays the browser client).
 | Shell | Tauri 2 — Rust (`desktop/src-tauri`), tray icon + menu, single instance |
 | UI | React 19 + TypeScript + Vite (`desktop/src`), hash routing |
 | Data | `@tanstack/react-query` against `src/lib/api.ts` — the web client's API surface, ported |
-| Design | « papier & encre » — light paper ground, blue ink accent, mono for data, no gradient/blur, one theme |
+| Design | « Workless Noir » — black & white: near-black ground, paper-white ink, light hairlines, one encre lumineuse accent, film grain, no gradient/blur, one theme |
 
 The API client is a port, not a copy-paste of the UI: same endpoints and types
 (`src/lib/types.ts` borrowed from the web), but `apiBase()` follows the server
@@ -57,7 +57,7 @@ desktop/
     components/ui.tsx           StatusPill, PageHeader, ErrorCard, Empty
     pages/…                     Cockpit, Runs, Workflows, Builder, Approvals, Schedules,
                                 Queue, Analytics, Integrations, Keys, Assistant, Settings, Login
-    styles/tokens.css, base.css paper & ink tokens and atoms
+    styles/tokens.css, base.css Workless Noir tokens and atoms
   src-tauri/
     Cargo.toml, tauri.conf.json, capabilities/, src/lib.rs (tray + plugins)
 ```

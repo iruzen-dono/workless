@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   BadgeCheck,
@@ -15,12 +16,16 @@ import {
   Sparkles,
   Workflow as WorkflowIcon,
 } from "lucide-react";
-import { clearSession, getServerUrl, getUser } from "../lib/session";
-import { authApi } from "../lib/api";
+import { approvalsApi, authApi } from "../lib/api";
+import { clearSession, getUser } from "../lib/session";
 import { CommandPalette } from "./CommandPalette";
 import { NoticeWatcher } from "./NoticeWatcher";
+import { TitleBar } from "./TitleBar";
 
-const SECTIONS: { label: string; items: { to: string; label: string; icon: typeof Gauge; end?: boolean }[] }[] = [
+const SECTIONS: {
+  label: string;
+  items: { to: string; label: string; icon: typeof Gauge; end?: boolean }[];
+}[] = [
   {
     label: "Moteur",
     items: [
@@ -49,10 +54,27 @@ const SECTIONS: { label: string; items: { to: string; label: string; icon: typeo
   },
 ];
 
+function initials(name: string | undefined, email: string | undefined): string {
+  const source = (name ?? "").trim() || (email ?? "").trim();
+  if (!source) return "?";
+  const parts = source.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "");
+  return letters.join("") || source[0].toUpperCase();
+}
+
 export function Shell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = getUser();
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Badge de la sidebar : combien de demandes attendent une réponse.
+  const pending = useQuery({
+    queryKey: ["approvals", "pending"],
+    queryFn: () => approvalsApi.pending(),
+    refetchInterval: 30_000,
+  });
+  const pendingCount = pending.data?.data?.length ?? 0;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -75,108 +97,156 @@ export function Shell() {
     navigate("/login");
   };
 
-  let host = getServerUrl();
-  try {
-    host = new URL(getServerUrl()).host;
-  } catch {
-    // keep the raw url
-  }
-
   return (
-    <div style={{ display: "flex", height: "100%" }}>
-      <aside
-        style={{
-          width: "var(--sidebar-w)",
-          minWidth: "var(--sidebar-w)",
-          borderRight: "1px solid var(--rule)",
-          background: "var(--surface)",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <div style={{ padding: "14px 14px 10px" }}>
-          <div style={{ fontFamily: "var(--mono)", fontWeight: 700, letterSpacing: "0.06em" }}>WORKLESS</div>
-          <div className="eyebrow" style={{ marginTop: 2 }}>
-            desktop · {host}
-          </div>
-        </div>
-        <hr className="hairline" />
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <TitleBar />
 
-        <nav style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
-          {SECTIONS.map((section) => (
-            <div key={section.label} style={{ marginBottom: 10 }}>
-              <div className="eyebrow" style={{ padding: "6px 14px" }}>
-                {section.label}
-              </div>
-              {section.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  style={({ isActive }) => ({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 14px",
-                    fontSize: 12,
-                    textDecoration: "none",
-                    color: isActive ? "var(--paper)" : "var(--muted)",
-                    background: isActive ? "var(--signal-soft)" : "transparent",
-                    borderLeft: isActive ? "2px solid var(--signal)" : "2px solid transparent",
-                  })}
-                >
-                  <item.icon size={14} strokeWidth={1.8} />
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-
-        <hr className="hairline" />
-        <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {user?.name ?? "—"}
-            </div>
-            <div className="eyebrow" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {user?.email ?? ""}
-            </div>
-          </div>
-          <button className="btn ghost sm" onClick={logout} title="Se déconnecter" aria-label="Se déconnecter">
-            <LogOut size={13} />
-          </button>
-        </div>
-      </aside>
-
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        <header
+      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+        <aside
           style={{
-            height: "var(--topbar-h)",
-            minHeight: "var(--topbar-h)",
-            borderBottom: "1px solid var(--rule)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "0 14px",
+            width: "var(--sidebar-w)",
+            minWidth: "var(--sidebar-w)",
+            borderRight: "1px solid var(--rule)",
             background: "var(--surface)",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          <button
-            className="btn ghost sm"
-            onClick={() => setPaletteOpen(true)}
-            style={{ gap: 8, color: "var(--muted)" }}
-            aria-label="Ouvrir la palette de commandes"
-          >
-            <Search size={13} />
-            <span>Aller à…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <span className="eyebrow">{host}</span>
-        </header>
+          <div style={{ padding: "12px 10px 6px" }}>
+            <button
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Ouvrir la palette de commandes"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                width: "100%",
+                padding: "7px 10px",
+                borderRadius: "var(--r-sm)",
+                border: "1px solid var(--rule)",
+                background: "var(--raised)",
+                color: "var(--faint)",
+                fontSize: 12.5,
+                cursor: "pointer",
+                boxShadow: "var(--shadow-1)",
+                transition: "border-color var(--fast) var(--ease)",
+              }}
+            >
+              <Search size={13} />
+              <span>Aller à…</span>
+              <span style={{ marginLeft: "auto" }}>
+                <kbd>Ctrl K</kbd>
+              </span>
+            </button>
+          </div>
 
-        <main style={{ flex: 1, overflowY: "auto", padding: "18px 22px 40px" }}>
-          <Outlet />
+          <nav style={{ flex: 1, overflowY: "auto", padding: "2px 10px 10px" }}>
+            {SECTIONS.map((section) => (
+              <div key={section.label} style={{ marginBottom: 12 }}>
+                <div className="eyebrow" style={{ padding: "8px 10px 5px" }}>
+                  {section.label}
+                </div>
+                {section.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    style={({ isActive }) => ({
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      padding: "7px 10px",
+                      marginBottom: 1,
+                      borderRadius: "var(--r-sm)",
+                      fontSize: 13,
+                      textDecoration: "none",
+                      color: isActive ? "var(--signal)" : "var(--muted)",
+                      background: isActive ? "var(--signal-soft)" : "transparent",
+                      fontWeight: isActive ? 600 : 450,
+                      transition: "background var(--fast) var(--ease), color var(--fast) var(--ease)",
+                    })}
+                  >
+                    <item.icon size={15} strokeWidth={1.8} />
+                    <span style={{ flex: 1 }}>{item.label}</span>
+                    {item.to === "/approvals" && pendingCount > 0 && (
+                      <span
+                        style={{
+                          minWidth: 18,
+                          height: 18,
+                          padding: "0 5px",
+                          borderRadius: 999,
+                          background: "var(--ochre)",
+                          color: "var(--raised)",
+                          fontFamily: "var(--mono)",
+                          fontSize: 10,
+                          lineHeight: "18px",
+                          textAlign: "center",
+                        }}
+                      >
+                        {pendingCount}
+                      </span>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+
+          <div
+            style={{
+              borderTop: "1px solid var(--rule)",
+              padding: "10px 12px",
+              display: "flex",
+              alignItems: "center",
+              gap: 9,
+            }}
+          >
+            <div
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: "50%",
+                background: "var(--signal)",
+                color: "var(--signal-ink)",
+                display: "grid",
+                placeItems: "center",
+                fontFamily: "var(--mono)",
+                fontSize: 10.5,
+                fontWeight: 700,
+                flexShrink: 0,
+              }}
+            >
+              {initials(user?.name, user?.email)}
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {user?.name ?? "—"}
+              </div>
+              <div
+                className="eyebrow"
+                style={{ letterSpacing: 0, textTransform: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              >
+                {user?.email ?? ""}
+              </div>
+            </div>
+            <button className="btn ghost sm" onClick={logout} title="Se déconnecter" aria-label="Se déconnecter">
+              <LogOut size={13} />
+            </button>
+          </div>
+        </aside>
+
+        <main style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "24px 32px 48px" }}>
+          <div key={location.pathname} className="anim-in">
+            <Outlet />
+          </div>
         </main>
       </div>
 

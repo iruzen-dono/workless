@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { approvalsApi, executionsApi, workflowsApi } from "../lib/api";
 import { getServerUrl } from "../lib/session";
-import { Empty, ErrorCard, PageHeader, StatusPill } from "../components/ui";
+import { Empty, ErrorCard, StatusPill } from "../components/ui";
 import { fmtDuration, fmtRelative } from "../lib/format";
 
 async function fetchMetrics(): Promise<Record<string, number>> {
@@ -18,12 +18,57 @@ async function fetchMetrics(): Promise<Record<string, number>> {
   return out;
 }
 
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Tile({
+  label,
+  value,
+  hint,
+  dot,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  dot?: "ok" | "brick" | "idle";
+}) {
+  const dotColor = dot === "ok" ? "var(--ok)" : dot === "brick" ? "var(--brick)" : "var(--idle)";
   return (
-    <div className="card" style={{ padding: "10px 12px", minWidth: 0 }}>
-      <div className="eyebrow">{label}</div>
-      <div style={{ fontFamily: "var(--mono)", fontSize: 20, marginTop: 2, lineHeight: 1.2 }}>{value}</div>
-      {hint && <div style={{ color: "var(--faint)", fontSize: 11, marginTop: 2 }}>{hint}</div>}
+    <div className="card" style={{ padding: "14px 16px 13px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <span className="eyebrow">{label}</span>
+        {dot && (
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: dotColor,
+              boxShadow: dot === "ok" ? "0 0 0 3px var(--ok-soft)" : undefined,
+              animation: dot === "ok" ? "skeletonPulse 2.4s ease-in-out infinite" : undefined,
+            }}
+          />
+        )}
+      </div>
+      <div
+        style={{
+          fontFamily: "var(--mono)",
+          fontSize: 25,
+          letterSpacing: "-0.03em",
+          marginTop: 7,
+          lineHeight: 1.15,
+          color: "var(--paper)",
+        }}
+      >
+        {value}
+      </div>
+      {hint && <div style={{ color: "var(--faint)", fontSize: 11.5, marginTop: 3 }}>{hint}</div>}
+    </div>
+  );
+}
+
+function SectionTitle({ children, aside }: { children: string; aside?: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+      <h2 style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>{children}</h2>
+      {aside}
     </div>
   );
 }
@@ -33,7 +78,11 @@ export default function Cockpit() {
 
   const metrics = useQuery({ queryKey: ["metrics"], queryFn: fetchMetrics, refetchInterval: 15_000 });
   const runs = useQuery({ queryKey: ["runs", "cockpit"], queryFn: () => executionsApi.all({ per_page: "8" }) });
-  const approvals = useQuery({ queryKey: ["approvals", "pending"], queryFn: () => approvalsApi.pending(), refetchInterval: 20_000 });
+  const approvals = useQuery({
+    queryKey: ["approvals", "pending"],
+    queryFn: () => approvalsApi.pending(),
+    refetchInterval: 20_000,
+  });
   const workflows = useQuery({ queryKey: ["workflows"], queryFn: () => workflowsApi.list() });
 
   const run = useMutation({
@@ -57,41 +106,72 @@ export default function Cockpit() {
   const hbAge = heartbeat ? Math.max(0, Math.round(Date.now() / 1000 - heartbeat)) : null;
   const pending = approvals.data?.data ?? [];
 
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
   return (
     <div>
-      <PageHeader eyebrow="01 — moteur" title="Cockpit">
-        L&apos;état de l&apos;instance en un coup d&apos;œil.
-      </PageHeader>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <div>
+          <div className="eyebrow">01 — moteur</div>
+          <h1 style={{ fontSize: 38, marginTop: 2, lineHeight: 1.05 }}>Cockpit</h1>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div className="eyebrow" style={{ textTransform: "capitalize", letterSpacing: "0.08em" }}>
+            {today}
+          </div>
+        </div>
+      </div>
 
-      {metrics.isError && <ErrorCard message={`Métriques illisibles : ${(metrics.error as Error).message}`} />}
+      {metrics.isError && (
+        <div style={{ marginTop: 12 }}>
+          <ErrorCard message={`Métriques illisibles : ${(metrics.error as Error).message}`} />
+        </div>
+      )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 18 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 12,
+          margin: "20px 0 26px",
+        }}
+      >
         <Tile
           label="Instance"
           value={up === 1 ? "en ligne" : up === 0 ? "hors ligne" : "—"}
           hint={metrics.isLoading ? "…" : "workless_up"}
+          dot={up === 1 ? "ok" : up === 0 ? "brick" : "idle"}
         />
         <Tile
           label="Heartbeat"
           value={hbAge === null ? "—" : `${hbAge} s`}
           hint="dernier tick du scheduler"
+          dot={hbAge !== null && hbAge < 90 ? "ok" : hbAge !== null ? "brick" : "idle"}
         />
         <Tile
           label="Queue"
           value={`${m["workless_queue_pending"] ?? 0} / ${m["workless_queue_failed"] ?? 0}`}
           hint="en attente / en échec"
         />
-        <Tile label="Approbations" value={`${pending.length}`} hint="en attente de réponse" />
+        <Tile
+          label="Approbations"
+          value={`${pending.length}`}
+          hint="en attente de réponse"
+          dot={pending.length > 0 ? "ok" : "idle"}
+        />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.55fr 1fr", gap: 18, alignItems: "start" }}>
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 600 }}>Runs récents</h2>
-            <Link to="/runs" style={{ fontSize: 11 }}>
-              tous les runs →
-            </Link>
-          </div>
+          <SectionTitle
+            aside={
+              <Link to="/runs" style={{ fontSize: 12 }}>
+                tous les runs →
+              </Link>
+            }
+          >
+            Derniers runs
+          </SectionTitle>
           <div className="card">
             {runs.isError && <ErrorCard message={(runs.error as Error).message} />}
             {runs.isLoading && <Empty>Chargement…</Empty>}
@@ -126,62 +206,72 @@ export default function Cockpit() {
             )}
           </div>
 
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginTop: 18, marginBottom: 6 }}>Workflows</h2>
-          <div className="card">
-            {workflows.isLoading && <Empty>Chargement…</Empty>}
-            {workflows.data && workflows.data.data.length === 0 && <Empty>Aucun workflow.</Empty>}
-            {workflows.data && workflows.data.data.length > 0 && (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Nom</th>
-                    <th>Statut</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {workflows.data.data.slice(0, 12).map((w) => (
-                    <tr key={w.id}>
-                      <td>
-                        <Link to={`/workflows/${w.id}`}>{w.name}</Link>
-                      </td>
-                      <td>
-                        <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
-                          {w.status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <button
-                          className="btn sm"
-                          disabled={run.isPending}
-                          onClick={() => run.mutate(w.id)}
-                          title="Lancer une exécution"
-                        >
-                          Lancer
-                        </button>
-                      </td>
+          <div style={{ marginTop: 22 }}>
+            <SectionTitle
+              aside={
+                <Link to="/workflows" style={{ fontSize: 12 }}>
+                  tous les workflows →
+                </Link>
+              }
+            >
+              Workflows
+            </SectionTitle>
+            <div className="card">
+              {workflows.isLoading && <Empty>Chargement…</Empty>}
+              {workflows.data && workflows.data.data.length === 0 && <Empty>Aucun workflow.</Empty>}
+              {workflows.data && workflows.data.data.length > 0 && (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Nom</th>
+                      <th>Statut</th>
+                      <th />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {workflows.data.data.slice(0, 12).map((w) => (
+                      <tr key={w.id}>
+                        <td>
+                          <Link to={`/workflows/${w.id}`}>{w.name}</Link>
+                        </td>
+                        <td>
+                          <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
+                            {w.status}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: "right" }}>
+                          <button
+                            className="btn sm"
+                            disabled={run.isPending}
+                            onClick={() => run.mutate(w.id)}
+                            title="Lancer une exécution"
+                          >
+                            Lancer
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         </div>
 
         <div>
-          <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Approbations en attente</h2>
+          <SectionTitle>À toi de jouer</SectionTitle>
           <div className="card">
             {approvals.isError && <ErrorCard message={(approvals.error as Error).message} />}
             {approvals.isLoading && <Empty>Chargement…</Empty>}
             {approvals.data && pending.length === 0 && <Empty>Rien à approuver.</Empty>}
             {pending.map((a) => (
-              <div key={a.id} style={{ padding: "10px 12px", borderBottom: "1px solid var(--rule)" }}>
+              <div key={a.id} style={{ padding: "12px 14px", borderBottom: "1px solid var(--rule)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <strong style={{ fontSize: 12 }}>{a.workflow_name ?? `workflow #${a.workflow_id}`}</strong>
+                  <strong style={{ fontSize: 13 }}>{a.workflow_name ?? `workflow #${a.workflow_id}`}</strong>
                   <span className="eyebrow">{fmtRelative(a.requested_at)}</span>
                 </div>
-                <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 2 }}>{a.message ?? "—"}</p>
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                <p style={{ color: "var(--muted)", fontSize: 12.5, marginTop: 3 }}>{a.message ?? "—"}</p>
+                <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                   <button
                     className="btn sm primary"
                     disabled={respond.isPending}

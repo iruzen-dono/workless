@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 
 const DESTINATIONS = [
   { to: "/", label: "Cockpit", hint: "santé, runs récents, approbations" },
@@ -54,23 +55,39 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(27, 26, 21, 0.42)",
+        background: "rgba(25, 23, 17, 0.45)",
         display: "flex",
         justifyContent: "center",
         alignItems: "flex-start",
-        paddingTop: "12vh",
+        paddingTop: "14vh",
         zIndex: 100,
+        animation: "fadeIn 120ms var(--ease) both",
       }}
     >
       <div
         className="card-raised"
         onClick={(e) => e.stopPropagation()}
-        style={{ width: 520, maxWidth: "90vw", boxShadow: "0 18px 48px rgba(0,0,0,0.25)" }}
+        style={{
+          width: 560,
+          maxWidth: "90vw",
+          borderRadius: "var(--r-lg)",
+          boxShadow: "var(--shadow-pop)",
+          overflow: "hidden",
+          animation: "popIn 190ms var(--ease) both",
+        }}
       >
-        <div style={{ padding: 10, borderBottom: "1px solid var(--rule)" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "0 16px",
+            borderBottom: "1px solid var(--rule)",
+          }}
+        >
+          <Search size={16} color="var(--faint)" />
           <input
             ref={inputRef}
-            className="input"
             placeholder="Aller à… (workflows, runs, approbations, queue)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -89,11 +106,24 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 go(results[cursor].to);
               }
             }}
+            style={{
+              flex: 1,
+              height: 52,
+              border: 0,
+              outline: 0,
+              background: "transparent",
+              fontSize: 15,
+              color: "var(--paper)",
+            }}
           />
+          <kbd>esc</kbd>
         </div>
-        <div style={{ maxHeight: 320, overflowY: "auto" }}>
+
+        <div style={{ maxHeight: 340, overflowY: "auto", padding: 6 }}>
           {results.length === 0 && (
-            <div style={{ padding: 14, color: "var(--faint)", fontSize: 12 }}>Aucune destination.</div>
+            <div style={{ padding: "22px 12px", color: "var(--faint)", fontSize: 12.5, textAlign: "center" }}>
+              Aucune destination.
+            </div>
           )}
           {results.map((d, i) => (
             <button
@@ -103,22 +133,42 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
               style={{
                 display: "flex",
                 width: "100%",
+                alignItems: "center",
                 justifyContent: "space-between",
                 gap: 12,
-                padding: "9px 12px",
+                padding: "9px 10px",
                 background: i === cursor ? "var(--signal-soft)" : "transparent",
                 border: 0,
-                borderBottom: "1px solid var(--rule)",
+                borderRadius: "var(--r-sm)",
                 cursor: "pointer",
                 textAlign: "left",
+                color: i === cursor ? "var(--signal)" : "var(--paper)",
               }}
             >
-              <span style={{ fontSize: 13 }}>{d.label}</span>
+              <span style={{ fontSize: 13.5, fontWeight: i === cursor ? 600 : 500 }}>{d.label}</span>
               <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
                 {d.hint}
               </span>
             </button>
           ))}
+        </div>
+
+        <div
+          style={{
+            borderTop: "1px solid var(--rule)",
+            padding: "8px 14px",
+            display: "flex",
+            gap: 16,
+            color: "var(--faint)",
+            fontSize: 11,
+          }}
+        >
+          <span>
+            <kbd>↑</kbd> <kbd>↓</kbd> naviguer
+          </span>
+          <span>
+            <kbd>↵</kbd> ouvrir
+          </span>
         </div>
       </div>
     </div>
