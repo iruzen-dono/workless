@@ -81,3 +81,24 @@ desktop/
 
 CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, `npm test`, the vite
 build and `cargo check` on `windows-latest`.
+
+## Updates (tauri-plugin-updater)
+
+Same loop as the Hermes desktop app: check → notify → download → restart.
+
+- Endpoint: `https://github.com/iruzen-dono/workless/releases/latest/download/latest.json`
+  (the manifest is an asset of the **latest** release, read from `tauri.conf.json >
+  plugins.updater.endpoints`; `pubkey` is the minisign public key).
+- At launch (once per session, `sessionStorage` flag) the shell calls `check()` and fires a
+  native notification when a newer version exists. **Réglages → Mises à jour** (Settings page)
+  shows the version, *Vérifier les mises à jour*, the notes, progress, *Installer* and
+  *Redémarrer maintenant* (`relaunch()`).
+- Signing: a minisign keypair lives OUTSIDE the repo —
+  `~/.tauri/workless.key` (private) + `.pub`. Build with
+  `TAURI_SIGNING_PRIVATE_KEY=~/.tauri/workless.key npm run tauri build` →
+  `Workless_<v>_x64-setup.exe.sig` next to the NSIS bundle
+  (`bundle.createUpdaterArtifacts: true`).
+- Publishing: `node scripts/latest-json.mjs v0.23.0 [notes.md]` writes `latest.json`
+  from the signed NSIS bundle, then attach `latest.json`, the setup and its `.sig`
+  to the GitHub release. The installed app follows on its next launch.
+- Losing the private key means no more updates: keep it backed up.

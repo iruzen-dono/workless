@@ -8,6 +8,23 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [0.23.0] - 2026-12-23
+
+### Added
+- **In-app updates (`tauri-plugin-updater`)** — the same loop as the Hermes desktop app:
+  at launch (once per session) Workless checks the latest GitHub release and sends a native
+  notification when a newer version exists; **Réglages → Mises à jour** shows the current
+  version, *Vérifier les mises à jour*, the release notes, download progress, *Installer* and
+  *Redémarrer maintenant*.
+- Signed bundles (minisign key in `~/.tauri/workless.key`, never in the repo) and the
+  `latest.json` manifest published with each release — `desktop/scripts/latest-json.mjs`
+  writes it from the signed NSIS bundle.
+- Desktop **0.3.0**.
+
+### Changed
+- `@tauri-apps/plugin-updater` + `tauri-plugin-updater`, capabilities `updater:default`,
+  `process:allow-restart`; `bundle.createUpdaterArtifacts: true`.
+
 ## [0.22.0] - 2026-12-23
 
 ### Added

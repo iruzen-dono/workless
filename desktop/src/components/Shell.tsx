@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { approvalsApi, authApi } from "../lib/api";
 import { fetchMetrics, heartbeatAge } from "../lib/metrics";
+import { isDesktop, notify } from "../lib/notify";
 import { clearSession, getUser } from "../lib/session";
 import { CommandPalette } from "./CommandPalette";
 import { NoticeWatcher } from "./NoticeWatcher";
@@ -106,6 +107,24 @@ export function Shell() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("workless:palette", onPalette);
     };
+  }, []);
+
+  // Une fois par session : la dernière release GitHub est-elle plus récente ?
+  // Même boucle que l'app desktop Hermes : vérifier, prévenir, l'utilisateur décide.
+  useEffect(() => {
+    if (!isDesktop() || sessionStorage.getItem("workless.update-checked")) return;
+    sessionStorage.setItem("workless.update-checked", "1");
+    void (async () => {
+      try {
+        const { check } = await import("@tauri-apps/plugin-updater");
+        const u = await check();
+        if (u) {
+          void notify("Workless", `Mise à jour ${u.version} disponible — Réglages pour l'installer.`);
+        }
+      } catch {
+        // hors ligne, pas de manifeste : silencieux
+      }
+    })();
   }, []);
 
   const logout = async () => {
