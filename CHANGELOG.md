@@ -6,7 +6,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+- **The web client wears « Noir ».** The "Ledger" look (serif display, rust accent, square
+  corners) is replaced by the monochrome dark system: zinc ground `#09090b`, surface `#111113`,
+  hairlines at 8 %/18 % white, `#fafafa` ink with two greys, Geist + Geist Mono, a
+  white-on-black primary action, statuses as a 6px dot or a thin word, radius 6px. `--color-faint`
+  sits at `#82828b` (5.22:1) because `#71717a` measured 4.12:1 and axe refused 19 nodes on the
+  builder. `docs/design.md` is the reference. (#217)
+- **The audit document follows the same palette.** `audit.html` — the self-contained file an
+  execution exports — was still on the Ledger colours (serif, rust, 7px square stamps), so a run
+  no longer matched the screen it came from; it now uses the Noir tokens, a 6px dot for status
+  and the same table heads (the print inversion is kept).
 
 ## [0.23.0] - 2026-12-23
 
