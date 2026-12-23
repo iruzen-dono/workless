@@ -8,6 +8,24 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.0.0] - 2026-12-23
+
+**The `/api` contract is frozen.** From this tag on, a breaking change to `/api` is a major
+version (`docs/RELEASING.md`); additions keep landing in minor releases.
+
+### Fixed
+- **Les badges d'approbation parlent français.** `approvals/page.tsx` still printed the raw
+  English enum (Approved, Rejected, Expired, Cancelled, Pending) in the history table;
+  `APPROVAL_STATUSES` + `APPROVAL_LABELS` now live in `status-styles.ts`, with tests.
+- **La page Queue parle français.** Priority cards (High/Default/Low), Pending/Reserved/
+  Delayed, `Retry All` / `Forget All`, `page x of y`, the `confirm()` texts and the error
+  toasts were still English on a French-only client.
+
+### Changed
+- README: **78 routes** `/api` (measured with `route:list`, was 72).
+- WORKLESS.md: numbers re-measured — 628 tests / 2 638 assertions, 65 vitest (frontend),
+  15 vitest (desktop), 33 Playwright on 15 specs.
+
 ## [0.25.0] - 2026-12-23
 
 ### Added

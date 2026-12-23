@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 72 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 78 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -290,7 +290,7 @@ one needs: [`docs/recipes.md`](./docs/recipes.md).
 
 ## API
 
-72 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+78 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
