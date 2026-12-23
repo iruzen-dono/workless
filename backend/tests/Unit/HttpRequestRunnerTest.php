@@ -18,6 +18,9 @@ class HttpRequestRunnerTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('private or reserved', $result['error']);
         $this->assertStringContainsString('127.0.0.1', $result['error']);
+        // The refusal names its way out: http_request goes through inspect(),
+        // not hostRefusal(), and used to stop at "a step cannot reach it".
+        $this->assertStringContainsString('WORKLESS_HTTP_ALLOW_PRIVATE', $result['error']);
         Http::assertNothingSent();
     }
 

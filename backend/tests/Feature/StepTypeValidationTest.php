@@ -83,4 +83,26 @@ class StepTypeValidationTest extends TestCase
             'label' => 'Chaque matin',
         ])->assertCreated();
     }
+
+    public function test_a_step_can_be_read_back_and_a_foreign_step_is_not_found(): void
+    {
+        // apiResource registered `show` with no method behind it: the endpoint
+        // answered 500 for every caller, its own workspace included.
+        $workflow = Workflow::factory()->create(['workspace_id' => $this->workspace->id]);
+        $step = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'config' => ['delay_seconds' => 0],
+        ]);
+
+        $this->getJson("/api/workflows/{$workflow->id}/steps/{$step->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $step->id);
+
+        // A step reached through another workflow is 404 — not 200, not 500.
+        $other = Workflow::factory()->create(['workspace_id' => $this->workspace->id]);
+
+        $this->getJson("/api/workflows/{$other->id}/steps/{$step->id}")
+            ->assertStatus(404);
+    }
 }

@@ -54,6 +54,11 @@ test("the assistant answers with the workspace context", async ({ page }) => {
   // The section is in the sidebar, and it loads enabled.
   await expect(page.getByRole("heading", { name: "Assistant" })).toBeVisible();
 
+  // #216: the page said « il ne modifie rien » while the Assistant can run,
+  // cancel and re-status. The copy is asserted so it cannot drift back.
+  await expect(page.getByText(/il agit quand on le lui demande/)).toBeVisible();
+  await expect(page.getByText("il ne modifie rien")).toHaveCount(0);
+
   await page
     .getByPlaceholder("Écris ta question… (Entrée pour envoyer)")
     .fill("Quels workflows existent ici ?");

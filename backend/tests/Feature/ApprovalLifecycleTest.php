@@ -101,7 +101,7 @@ class ApprovalLifecycleTest extends TestCase
 
         $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'This request has already been responded to.');
+            ->assertJsonPath('message', 'This request was cancelled: the run stopped before anyone answered.');
 
         $this->assertSame('cancelled', $execution->refresh()->status);
         $this->assertSame('cancelled', $approval->refresh()->status);

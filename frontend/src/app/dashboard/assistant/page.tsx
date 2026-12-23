@@ -95,7 +95,7 @@ export default function AssistantPage() {
       <Masthead
         index="02 — sommaire"
         title="Assistant"
-        description="Branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
+        description="Branché sur ce workspace : il lit les workflows et les exécutions, et il agit quand on le lui demande — lancer, annuler, changer un statut — chaque action vérifiée puis montrée en carte."
         meta={
           <div className="flex items-center gap-2">
             {usage && usage.measured > 0 && (

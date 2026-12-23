@@ -27,6 +27,19 @@ class StepController extends Controller
         return response()->json(['data' => $steps]);
     }
 
+    public function show(Request $request, Workflow $workflow, Step $step): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        // `apiResource` registers the route; without this method the endpoint
+        // answered 500 for every caller, its own workspace included.
+        if ($workflow->workspace_id !== $workspace->id || $step->workflow_id !== $workflow->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        return response()->json(['data' => $step]);
+    }
+
     public function store(Request $request, Workflow $workflow): JsonResponse
     {
         $workspace = $request->attributes->get('workspace');

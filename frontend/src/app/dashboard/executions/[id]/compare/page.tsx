@@ -6,7 +6,7 @@ import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { executionsApi } from "@/lib/api";
+import { ApiError, executionsApi } from "@/lib/api";
 import type {
   ComparisonFieldChange,
   ComparisonPayload,
@@ -222,6 +222,13 @@ export default function CompareExecutionsPage() {
 
   const comparison = data?.data;
 
+  // A 422 with this phrase is not a failure: there is simply nothing to compare
+  // with yet. Shown as a sentence instead of the API's English instruction.
+  const noOtherRun =
+    error instanceof ApiError &&
+    error.status === 422 &&
+    /No other successful execution/.test(error.message);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -242,7 +249,11 @@ export default function CompareExecutionsPage() {
       {isLoading && <Card className="p-8 text-center text-faint">Chargement…</Card>}
 
       {error && (
-        <Card className="p-6 text-sm text-brick">{(error as Error).message}</Card>
+        <Card className="p-6 text-sm text-brick">
+          {noOtherRun
+            ? "Aucune autre exécution réussie de ce workflow à comparer pour l'instant — relancez-le, puis revenez ici."
+            : (error as Error).message}
+        </Card>
       )}
 
       {comparison && (

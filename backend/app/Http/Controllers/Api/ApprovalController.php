@@ -51,7 +51,15 @@ class ApprovalController extends Controller
         }
 
         if ($approvalRequest->status !== 'pending') {
-            return response()->json(['message' => 'This request has already been responded to.'], 422);
+            // A cancelled request was never answered: saying "already been
+            // responded to" pointed the reader at an answer nobody gave.
+            $message = match ($approvalRequest->status) {
+                'cancelled' => 'This request was cancelled: the run stopped before anyone answered.',
+                'expired' => 'This request has expired: the run was stopped.',
+                default => 'This request has already been responded to.',
+            };
+
+            return response()->json(['message' => $message], 422);
         }
 
         // A pending request is not enough: the run itself has to be waiting on
