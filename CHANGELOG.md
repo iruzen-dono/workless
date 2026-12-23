@@ -8,6 +8,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [0.24.1] - 2026-12-23
+
+### Fixed
+- **The approvals screen reads names that exist.** `GET /api/approvals` and `/approvals/pending`
+  now carry `workflow_id`, `workflow_name`, `step_label`, `requested_at`, `responded_by` and
+  `note`, appended by `ApprovalRequest` over the stored row's relations (`execution.workflow_id`,
+  `execution.workflow.name`, `step.label`, `created_at`, the approver's name, `response_note`).
+  History used to print `#undefined` for the workflow and `Approval` for every step (#219); the
+  desktop reads the same fields, so it is fixed at the source too.
+- **Statuses speak French.** `STATUS_LABELS` (en attente, en cours, en pause, terminé, terminé
+  avec erreurs, échec, annulé, ignoré) feeds the stamp, the executions filters, the run-detail
+  step rows, the compare page and its divergence banner — `completed with errors` in the middle
+  of a French sentence is gone.
+- **A duration with hours and days.** One `formatDuration` in `lib/format.ts` replaces four
+  copies; a run paused 72 h on an approval gate reads `4 j 17 h` instead of `6787 min 13 s`.
+
 ## [0.24.0] - 2026-12-23
 
 ### Added
