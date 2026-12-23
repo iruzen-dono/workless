@@ -6,6 +6,7 @@ import {
   getServerUrl,
   getToken,
   getUser,
+  hydrateTokenFromKeychain,
   isAuthenticated,
   setServerUrl,
   setToken,
@@ -50,5 +51,16 @@ describe("session", () => {
 
     setToken("tok-abc");
     expect(authHeader()).toEqual({ Authorization: "Bearer tok-abc" });
+  });
+
+  it("hydrateTokenFromKeychain keeps the localStorage mirror and never throws outside Tauri", async () => {
+    setToken("tok-mirror");
+    await hydrateTokenFromKeychain();
+    expect(getToken()).toBe("tok-mirror");
+  });
+
+  it("hydrateTokenFromKeychain leaves the session empty when the vault is unavailable", async () => {
+    await hydrateTokenFromKeychain();
+    expect(getToken()).toBeNull();
   });
 });
