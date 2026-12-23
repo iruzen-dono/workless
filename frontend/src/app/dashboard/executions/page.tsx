@@ -7,17 +7,11 @@ import { RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { executionsApi } from "@/lib/api";
-import { EXECUTION_FILTERS } from "@/lib/status-styles";
+import { EXECUTION_FILTERS, STATUS_LABELS } from "@/lib/status-styles";
+import { formatDuration } from "@/lib/format";
 import { ExecutionStatus } from "@/components/execution-status";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import type { Execution } from "@/types";
-
-function formatDuration(ms: number | null | undefined): string {
-  if (!ms) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
-}
 
 function isFinished(execution: Execution): boolean {
   return ["completed", "completed_with_errors", "failed", "cancelled"].includes(execution.status);
@@ -139,7 +133,7 @@ export default function ExecutionsPage() {
                 : "pb-0.5 text-muted hover:text-paper")
             }
           >
-            {value === "" ? "toutes" : value.replace(/_/g, " ")}
+            {value === "" ? "toutes" : (STATUS_LABELS[value] ?? value.replace(/_/g, " "))}
           </button>
         ))}
         {/* The count sits with the filter it belongs to: what you are looking at,

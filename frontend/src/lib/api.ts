@@ -612,21 +612,28 @@ export const queueApi = {
 };
 
 // --- Approvals ---
+/**
+ * One approval request. `workflow_id`, `workflow_name`, `step_label`,
+ * `requested_at`, `responded_by` and `note` are appended server-side by the
+ * ApprovalRequest model over `execution.workflow_id`, `step.label`,
+ * `created_at`, the approver's name and `response_note` (issue #219: the page
+ * used to read those names off a payload that never carried them).
+ */
 export interface Approval {
   id: number;
-  workflow_id: number;
-  workflow_name?: string;
+  execution_id: number;
+  workflow_id: number | null;
+  workflow_name?: string | null;
   step_id: number;
-  step_label?: string;
+  step_label?: string | null;
   message?: string;
   input_snapshot?: JsonObject;
   status: 'pending' | 'approved' | 'rejected' | 'expired' | 'cancelled';
   requested_at: string;
-  responded_at?: string;
-  expires_at?: string;
-  responded_by?: string;
-  decision?: 'approved' | 'rejected';
-  note?: string;
+  responded_at?: string | null;
+  expires_at?: string | null;
+  responded_by?: string | null;
+  note?: string | null;
 }
 
 export interface PaginatedApprovals {

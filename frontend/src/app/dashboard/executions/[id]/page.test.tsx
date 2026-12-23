@@ -87,7 +87,7 @@ describe("ExecutionDetailPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("paused")).toBeInTheDocument();
+    expect(await screen.findByText("en pause")).toBeInTheDocument();
     expect(executionsApi.stream).toHaveBeenCalledWith(999, expect.any(Function), expect.any(Function));
 
     // First frame: the stream is alive.
@@ -96,7 +96,7 @@ describe("ExecutionDetailPage", () => {
 
     // Last frame: the run is over, the badge goes, the status follows.
     act(() => push!(finishedRun({ pinned_at: null }).data as never));
-    expect(await screen.findByText("completed")).toBeInTheDocument();
+    expect(await screen.findByText("terminé")).toBeInTheDocument();
     expect(screen.queryByText("en direct")).not.toBeInTheDocument();
   });
 });

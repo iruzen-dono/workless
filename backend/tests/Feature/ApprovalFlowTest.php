@@ -78,6 +78,37 @@ class ApprovalFlowTest extends TestCase
         $this->assertSame(42, $approval->input_snapshot['invoice_id']);
     }
 
+    public function test_the_approvals_payload_carries_the_names_the_screens_read(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        Sanctum::actingAs($this->user);
+
+        $row = $this->getJson('/api/approvals')->assertOk()->json('data.0');
+
+        $this->assertSame($execution->workflow_id, $row['workflow_id']);
+        $this->assertSame($execution->workflow->name, $row['workflow_name']);
+        $this->assertSame('Ship the invoice', $row['step_label']);
+        $this->assertNotNull($row['requested_at']);
+        $this->assertNull($row['note']);
+        $this->assertNull($row['responded_by']);
+
+        $pending = $this->getJson('/api/approvals/pending')->assertOk()->json('data.0');
+
+        $this->assertSame($execution->workflow->name, $pending['workflow_name']);
+        $this->assertSame('Ship the invoice', $pending['step_label']);
+
+        $answered = $this->postJson("/api/approvals/{$approval->id}/respond", [
+            'decision' => 'approved',
+            'note' => 'Looks good',
+        ])->assertOk()->json('data');
+
+        $this->assertSame($execution->workflow->name, $answered['workflow_name']);
+        $this->assertSame('Looks good', $answered['note']);
+        $this->assertSame($this->user->name, $answered['responded_by']);
+    }
+
     public function test_approving_resumes_the_execution_and_redispatches_it(): void
     {
         $execution = $this->pausedExecution();

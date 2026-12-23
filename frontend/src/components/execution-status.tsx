@@ -1,9 +1,9 @@
-import { STATUS_INK } from "@/lib/status-styles";
+import { STATUS_INK, STATUS_LABELS } from "@/lib/status-styles";
 
 /**
- * A status as ink on paper: a 7px square and the word. No pill, no fill, no
- * icon — the colour is the only signal, so it stays legible at a glance in a
- * ruled table.
+ * A status as ink on paper: a 6px dot and the word. No pill, no fill, no icon
+ * — colour helps, the word carries it (the client is French; the API enum is
+ * not).
  */
 export function ExecutionStatus({
   status,
@@ -14,7 +14,7 @@ export function ExecutionStatus({
 }) {
   return (
     <span className={["stamp", STATUS_INK[status] ?? "text-muted"].join(" ")}>
-      {label ?? status.replace(/_/g, " ")}
+      {label ?? STATUS_LABELS[status] ?? status.replace(/_/g, " ")}
     </span>
   );
 }
