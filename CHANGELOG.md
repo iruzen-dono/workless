@@ -6,7 +6,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **The desktop token lives in the Windows Credential Manager.** `keyring` (windows-native)
+  backs three Rust commands (`keychain_set`/`keychain_get`/`keychain_delete`, service
+  `app.workless.desktop`); the webview keeps a localStorage mirror so `getToken()` stays
+  synchronous and rehydrates it from the vault before the first render. A cleared
+  localStorage no longer signs you out while Windows still holds the token.
 
 ## [0.24.1] - 2026-12-23
 
