@@ -16,6 +16,41 @@ fn show_main(app: &tauri::AppHandle) {
     }
 }
 
+// ─── le coffre Windows ──────────────────────────────────────────────────────
+//
+// Le jeton vit dans le Credential Manager (crate keyring) ; la webview n'en
+// garde qu'un miroir dans localStorage pour rester synchrone au démarrage.
+
+const KEYCHAIN_SERVICE: &str = "app.workless.desktop";
+
+#[tauri::command]
+fn keychain_set(account: String, secret: String) -> Result<(), String> {
+    keyring::Entry::new(KEYCHAIN_SERVICE, &account)
+        .map_err(|e| e.to_string())?
+        .set_password(&secret)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn keychain_get(account: String) -> Result<Option<String>, String> {
+    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, &account).map_err(|e| e.to_string())?;
+    match entry.get_password() {
+        Ok(secret) => Ok(Some(secret)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tauri::command]
+fn keychain_delete(account: String) -> Result<(), String> {
+    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, &account).map_err(|e| e.to_string())?;
+    match entry.delete_credential() {
+        Ok(()) => Ok(()),
+        Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -26,6 +61,11 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            keychain_set,
+            keychain_get,
+            keychain_delete
+        ])
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main(app);
         }))

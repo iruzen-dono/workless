@@ -8,6 +8,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import { router } from "./router";
+import { hydrateTokenFromKeychain } from "./lib/session";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,10 +20,14 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root") as HTMLElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>
-);
+// Le coffre Windows fait foi : on hydrate le miroir localStorage avant le
+// premier rendu, sinon RequireAuth verrait une session vide.
+void hydrateTokenFromKeychain().finally(() => {
+  createRoot(document.getElementById("root") as HTMLElement).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>
+  );
+});
