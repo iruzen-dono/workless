@@ -1,6 +1,7 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { Ellipsis, Plus, Search } from "lucide-react";
 import { schedulesApi, workflowsApi, type Schedule } from "../lib/api";
 import { Empty, ErrorCard, PageHeader } from "../components/ui";
 import { fmtDate, fmtRelative } from "../lib/format";
@@ -21,8 +22,166 @@ const EMPTY_FORM: FormState = {
   active: true,
 };
 
-const LABEL: CSSProperties = { display: "block", marginBottom: 4 };
-const FIELD: CSSProperties = { marginBottom: 10 };
+const LABEL: CSSProperties = { display: "block", marginBottom: 5 };
+const FIELD: CSSProperties = { marginBottom: 12 };
+
+function railInk(schedule: Schedule): string {
+  if (schedule.last_error) return "var(--brick)";
+  if (schedule.is_active) return "var(--ok)";
+  return "var(--rule-strong)";
+}
+
+function SkeletonRows({ count = 5 }: { count?: number }) {
+  return (
+    <div style={{ padding: "16px 16px 6px", display: "flex", flexDirection: "column", gap: 10 }}>
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="skeleton"
+          style={{ height: 12, width: index % 2 === 0 ? "72%" : "48%" }}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface MenuItem {
+  label: string;
+  onSelect: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+}
+
+function ActionMenu({ items, label }: { items: MenuItem[]; label: string }) {
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+
+  useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [pos]);
+
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      <button
+        type="button"
+        className="btn sm ghost"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={pos !== null}
+        onClick={(event) => {
+          if (pos) {
+            setPos(null);
+            return;
+          }
+          const rect = event.currentTarget.getBoundingClientRect();
+          setPos({ top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) });
+        }}
+        style={{ width: 28, padding: 0 }}
+      >
+        <Ellipsis size={14} />
+      </button>
+      {pos && (
+        <>
+          <div onClick={() => setPos(null)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
+          <div
+            role="menu"
+            className="card-raised anim-pop"
+            style={{
+              position: "fixed",
+              top: pos.top,
+              right: pos.right,
+              zIndex: 50,
+              minWidth: 150,
+              padding: 4,
+              display: "flex",
+              flexDirection: "column",
+              gap: 1,
+            }}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className="btn ghost sm"
+                disabled={item.disabled}
+                onClick={() => {
+                  setPos(null);
+                  item.onSelect();
+                }}
+                style={{
+                  justifyContent: "flex-start",
+                  width: "100%",
+                  color: item.danger ? "var(--brick)" : "var(--paper)",
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </span>
+  );
+}
+
+function Switch({
+  checked,
+  onChange,
+  disabled,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      style={{
+        width: 30,
+        height: 16,
+        padding: 2,
+        borderRadius: "var(--r-pill)",
+        border: `1px solid ${checked ? "transparent" : "var(--rule-strong)"}`,
+        background: checked ? "var(--ok)" : "var(--raised)",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: checked ? "flex-end" : "flex-start",
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.5 : 1,
+        transition: "background var(--fast) var(--ease)",
+      }}
+    >
+      <span
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: "var(--r-pill)",
+          background: checked ? "var(--ground)" : "var(--faint)",
+          transition: "background var(--fast) var(--ease)",
+        }}
+      />
+    </button>
+  );
+}
 
 export default function Schedules() {
   const qc = useQueryClient();
@@ -173,6 +332,7 @@ export default function Schedules() {
         title="Schedules"
         actions={
           <button className="btn primary" onClick={openNew}>
+            <Plus size={14} />
             Nouveau schedule
           </button>
         }
@@ -186,31 +346,56 @@ export default function Schedules() {
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-        <input
-          className="input"
-          style={{ maxWidth: 320 }}
-          placeholder="Rechercher un schedule…"
-          aria-label="Rechercher un schedule"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {schedules.data && (
-          <span className="eyebrow">
-            {filtered.length} / {rows.length} schedule{rows.length > 1 ? "s" : ""}
-          </span>
-        )}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "8px 12px",
+            flexWrap: "wrap",
+          }}
+        >
+          <div style={{ position: "relative", flex: "0 1 300px", minWidth: 200 }}>
+            <Search
+              size={13}
+              style={{
+                position: "absolute",
+                left: 10,
+                top: 9,
+                color: "var(--faint)",
+                pointerEvents: "none",
+              }}
+            />
+            <input
+              className="input"
+              style={{ paddingLeft: 30, height: 32 }}
+              placeholder="Rechercher un schedule…"
+              aria-label="Rechercher un schedule"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {schedules.data && (
+            <span className="eyebrow" style={{ marginLeft: "auto" }}>
+              {filtered.length} / {rows.length} schedule{rows.length > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
       </div>
 
       {schedules.isError ? (
-        <ErrorCard message={`Schedules illisibles : ${schedules.error?.message ?? "erreur inconnue"}`} />
+        <ErrorCard
+          message={`Schedules illisibles : ${schedules.error?.message ?? "erreur inconnue"}`}
+        />
       ) : (
         <div className="card">
-          {schedules.isLoading && <Empty>Chargement…</Empty>}
+          {schedules.isLoading && <SkeletonRows count={5} />}
 
           {!schedules.isLoading && rows.length === 0 && (
             <Empty>
-              Aucun schedule. Un schedule lance un workflow à heure fixe, sans que personne ne clique.
+              Aucun schedule. Un schedule lance un workflow à heure fixe, sans que personne ne
+              clique.
             </Empty>
           )}
 
@@ -219,96 +404,154 @@ export default function Schedules() {
           )}
 
           {filtered.length > 0 && (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Cron</th>
-                  <th>Workflow</th>
-                  <th>Dernier passage</th>
-                  <th>État</th>
-                  <th style={{ textAlign: "right" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((s) => (
-                  <tr key={s.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{s.name}</div>
-                      {s.description && (
-                        <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 2 }}>
-                          {s.description}
-                        </div>
-                      )}
-                      {s.last_error && (
-                        <div style={{ color: "var(--brick)", fontSize: 11, marginTop: 2 }}>
-                          {s.last_error}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <code
-                        className="mono"
-                        style={{
-                          fontSize: 11,
-                          background: "var(--raised)",
-                          border: "1px solid var(--rule)",
-                          padding: "1px 5px",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {s.cron_expression}
-                      </code>
-                    </td>
-                    <td>
-                      <Link to={`/workflows/${s.workflow_id}`}>{workflowName(s.workflow_id)}</Link>
-                    </td>
-                    <td style={{ color: "var(--faint)", whiteSpace: "nowrap" }}>
-                      {s.last_run_at ? (
-                        <>
-                          {fmtDate(s.last_run_at)}
-                          <div style={{ fontSize: 11 }}>{fmtRelative(s.last_run_at)}</div>
-                        </>
-                      ) : (
-                        "jamais"
-                      )}
-                    </td>
-                    <td>
-                      <span className={`pill ${s.is_active ? "ok" : "idle"}`}>
-                        {s.is_active ? "actif" : "inactif"}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                      <button
-                        className="btn sm"
-                        disabled={toggle.isPending}
-                        onClick={() => toggle.mutate(s)}
-                      >
-                        {toggle.isPending && toggle.variables?.id === s.id
-                          ? "…"
-                          : s.is_active
-                            ? "Désactiver"
-                            : "Activer"}
-                      </button>{" "}
-                      <button className="btn sm" onClick={() => openEdit(s)}>
-                        Modifier
-                      </button>{" "}
-                      <button
-                        className="btn sm danger"
-                        disabled={remove.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Supprimer le schedule « ${s.name} » ?`)) {
-                            remove.mutate(s.id);
-                          }
-                        }}
-                      >
-                        Supprimer
-                      </button>
-                    </td>
+            <div style={{ overflowX: "auto" }}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Cron</th>
+                    <th>Workflow</th>
+                    <th>Dernier passage</th>
+                    <th>État</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filtered.map((s) => {
+                    const toggling = toggle.isPending && toggle.variables?.id === s.id;
+                    const removing = remove.isPending && remove.variables === s.id;
+                    return (
+                      <tr key={s.id}>
+                        <td style={{ borderLeft: `2px solid ${railInk(s)}`, maxWidth: 340 }}>
+                          <div style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</div>
+                          {s.description && (
+                            <div style={{ color: "var(--muted)", fontSize: 11.5, marginTop: 3 }}>
+                              {s.description}
+                            </div>
+                          )}
+                          {s.last_error && (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "flex-start",
+                                gap: 6,
+                                marginTop: 5,
+                              }}
+                            >
+                              <span className="pill brick">erreur</span>
+                              <span
+                                title={s.last_error}
+                                style={{
+                                  color: "var(--brick)",
+                                  fontSize: 11.5,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                  maxWidth: 250,
+                                }}
+                              >
+                                {s.last_error}
+                              </span>
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <code
+                            className="mono"
+                            style={{
+                              fontSize: 11,
+                              background: "var(--raised)",
+                              border: "1px solid var(--rule)",
+                              borderRadius: "var(--r-xs)",
+                              padding: "2px 7px",
+                              whiteSpace: "nowrap",
+                              color: "var(--paper)",
+                            }}
+                          >
+                            {s.cron_expression}
+                          </code>
+                        </td>
+                        <td>
+                          <Link to={`/workflows/${s.workflow_id}`} style={{ fontSize: 12.5 }}>
+                            {workflowName(s.workflow_id)}
+                          </Link>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {s.last_run_at ? (
+                            <>
+                              <div className="mono" style={{ fontSize: 10.5, color: "var(--muted)" }}>
+                                {fmtDate(s.last_run_at)}
+                              </div>
+                              <div style={{ fontSize: 11, color: "var(--faint)" }}>
+                                {fmtRelative(s.last_run_at)}
+                              </div>
+                            </>
+                          ) : (
+                            <span style={{ color: "var(--faint)", fontSize: 11.5 }}>jamais</span>
+                          )}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <Switch
+                              checked={s.is_active}
+                              disabled={toggling}
+                              label={
+                                s.is_active
+                                  ? `Désactiver le schedule ${s.name}`
+                                  : `Activer le schedule ${s.name}`
+                              }
+                              onChange={() => toggle.mutate(s)}
+                            />
+                            <span
+                              className="mono"
+                              style={{
+                                fontSize: 10.5,
+                                color: s.is_active ? "var(--ok)" : "var(--faint)",
+                              }}
+                            >
+                              {s.is_active ? "actif" : "inactif"}
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                          <div
+                            style={{
+                              display: "inline-flex",
+                              gap: 4,
+                              alignItems: "center",
+                            }}
+                          >
+                            <button className="btn sm" onClick={() => openEdit(s)}>
+                              Modifier
+                            </button>
+                            <ActionMenu
+                              label={`Autres actions pour le schedule ${s.name}`}
+                              items={[
+                                {
+                                  label: s.is_active ? "Désactiver" : "Activer",
+                                  disabled: toggling,
+                                  onSelect: () => toggle.mutate(s),
+                                },
+                                {
+                                  label: "Supprimer",
+                                  danger: true,
+                                  disabled: removing,
+                                  onSelect: () => {
+                                    if (window.confirm(`Supprimer le schedule « ${s.name} » ?`)) {
+                                      remove.mutate(s.id);
+                                    }
+                                  },
+                                },
+                              ]}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
@@ -322,7 +565,7 @@ export default function Schedules() {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(27, 26, 21, 0.45)",
+            background: "color-mix(in srgb, var(--ground) 78%, transparent)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -331,15 +574,15 @@ export default function Schedules() {
           }}
         >
           <form
-            className="card-raised"
+            className="card-raised anim-pop"
             role="dialog"
             aria-modal="true"
             aria-label={editing ? `Modifier ${editing.name}` : "Nouveau schedule"}
             onSubmit={submit}
-            style={{ width: "100%", maxWidth: 480, padding: 16 }}
+            style={{ width: "100%", maxWidth: 480, padding: 18 }}
           >
-            <div className="eyebrow">{editing ? "Modifier" : "Créer"}</div>
-            <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>
+            <div className="eyebrow">{editing ? "modifier" : "créer"}</div>
+            <h2 className="display" style={{ fontSize: 21, marginTop: 3, marginBottom: 14 }}>
               {editing ? "Modifier le schedule" : "Nouveau schedule"}
             </h2>
 
@@ -422,12 +665,14 @@ export default function Schedules() {
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                fontSize: 12,
-                marginBottom: 12,
+                fontSize: 12.5,
+                marginBottom: 14,
+                color: "var(--muted)",
               }}
             >
               <input
                 type="checkbox"
+                style={{ accentColor: "var(--signal)", width: 14, height: 14 }}
                 checked={form.active}
                 onChange={(e) => setForm({ ...form, active: e.target.checked })}
               />
@@ -435,7 +680,7 @@ export default function Schedules() {
             </label>
 
             {(formError || save.isError) && (
-              <div style={{ marginBottom: 10 }}>
+              <div style={{ marginBottom: 12 }}>
                 <ErrorCard
                   message={formError ?? save.error?.message ?? "L’enregistrement a échoué."}
                 />

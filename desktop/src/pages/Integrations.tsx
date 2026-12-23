@@ -1,5 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bot,
+  ChevronDown,
+  Inbox,
+  Mail,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Plug,
+} from "lucide-react";
 import { integrationsApi } from "../lib/api";
 import type { Integration } from "../lib/types";
 import { getUser } from "../lib/session";
@@ -21,6 +32,7 @@ interface IntegrationDef {
   type: string;
   label: string;
   description: string;
+  icon: typeof Plug;
   fields: FieldDef[];
 }
 
@@ -31,6 +43,7 @@ const DEFS: IntegrationDef[] = [
     type: "slack",
     label: "Slack",
     description: "Messages dans un canal via webhook entrant.",
+    icon: MessageSquare,
     fields: [
       {
         key: "webhook_url",
@@ -44,6 +57,7 @@ const DEFS: IntegrationDef[] = [
     type: "discord",
     label: "Discord",
     description: "Messages dans un salon via webhook.",
+    icon: MessageSquare,
     fields: [
       {
         key: "webhook_url",
@@ -57,6 +71,7 @@ const DEFS: IntegrationDef[] = [
     type: "telegram",
     label: "Telegram",
     description: "Messages envoyés par un bot.",
+    icon: Send,
     fields: [
       { key: "bot_token", label: "Token du bot", type: "password", required: true },
       { key: "chat_id", label: "Chat ID", required: true, placeholder: "@canal ou -123456" },
@@ -66,6 +81,7 @@ const DEFS: IntegrationDef[] = [
     type: "smtp",
     label: "Email (SMTP)",
     description: "Serveur d'envoi des étapes email et email_send.",
+    icon: Mail,
     fields: [
       { key: "host", label: "Hôte", required: true, placeholder: "smtp.example.com" },
       { key: "port", label: "Port", placeholder: "587" },
@@ -80,6 +96,7 @@ const DEFS: IntegrationDef[] = [
     type: "imap",
     label: "Email (IMAP, lecture)",
     description: "Boîte lue par mail_list et mail_fetch.",
+    icon: Inbox,
     fields: [
       { key: "host", label: "Hôte", required: true, placeholder: "imap.example.com" },
       { key: "port", label: "Port", placeholder: "993" },
@@ -93,15 +110,56 @@ const DEFS: IntegrationDef[] = [
     type: "openai",
     label: "OpenAI",
     description: "Clé API pour les étapes ai dont le fournisseur est openai.",
+    icon: Sparkles,
     fields: [{ key: "api_key", label: "Clé API", type: "password", required: true }],
   },
   {
     type: "anthropic",
     label: "Anthropic",
     description: "Clé API pour les étapes ai dont le fournisseur est anthropic.",
+    icon: Bot,
     fields: [{ key: "api_key", label: "Clé API", type: "password", required: true }],
   },
 ];
+
+function SectionTitle({ children, aside }: { children: string; aside?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      <h2 style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>{children}</h2>
+      {aside}
+    </div>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <div className="card" style={{ padding: 14 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="skeleton" style={{ width: 30, height: 30, borderRadius: "var(--r-sm)" }} />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="skeleton" style={{ height: 12, width: "42%" }} />
+          <div className="skeleton" style={{ height: 10, width: "68%" }} />
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+        <div className="skeleton" style={{ height: 10, width: "92%" }} />
+        <div className="skeleton" style={{ height: 10, width: "76%" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
+        <div className="skeleton" style={{ height: 10, width: "35%" }} />
+        <div className="skeleton" style={{ height: 26, width: 92, borderRadius: "var(--r-xs)" }} />
+      </div>
+    </div>
+  );
+}
 
 export default function Integrations() {
   const qc = useQueryClient();
@@ -124,6 +182,7 @@ export default function Integrations() {
 
   const rows: IntegrationRow[] = list.data?.data ?? [];
   const orphans = rows.filter((row) => !DEFS.some((def) => def.type === row.type));
+  const connectedCount = rows.length;
 
   const connect = useMutation({
     mutationFn: ({ type, config }: { type: string; config: Record<string, string> }) =>
@@ -215,45 +274,58 @@ export default function Integrations() {
 
       {knownMember && (
         <div
+          className="card"
           style={{
-            marginBottom: 12,
-            padding: "7px 9px",
-            border: "1px solid var(--ochre)",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 16,
+            padding: "10px 14px",
+            borderColor: "var(--ochre)",
             background: "var(--ochre-soft)",
             color: "var(--ochre)",
             fontSize: 12,
           }}
         >
-          Lecture seule : connecter ou reconfigurer un identifiant demande le rôle administrateur
-          du workspace.
+          <ShieldCheck size={14} />
+          <span>
+            Lecture seule : connecter ou reconfigurer un identifiant demande le rôle administrateur
+            du workspace.
+          </span>
         </div>
       )}
 
       {list.isError && (
-        <ErrorCard message={`Intégrations illisibles : ${(list.error as Error).message}`} />
+        <div style={{ marginBottom: 14 }}>
+          <ErrorCard message={`Intégrations illisibles : ${(list.error as Error).message}`} />
+        </div>
       )}
 
       {list.isLoading && (
-        <div className="card">
-          <Empty>Chargement…</Empty>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+            gap: 12,
+          }}
+        >
+          {Array.from({ length: 6 }).map((_, index) => (
+            <CardSkeleton key={index} />
+          ))}
         </div>
       )}
 
       {list.data && (
         <>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "baseline",
-              marginBottom: 6,
-            }}
+          <SectionTitle
+            aside={
+              <span className="eyebrow">
+                {connectedCount} connecté{connectedCount === 1 ? "" : "s"}
+              </span>
+            }
           >
-            <h2 style={{ fontSize: 14, fontWeight: 600 }}>Services</h2>
-            <span className="eyebrow">
-              {rows.length} connecté{rows.length === 1 ? "" : "s"}
-            </span>
-          </div>
+            Services
+          </SectionTitle>
 
           {rows.length === 0 && (
             <div className="card" style={{ marginBottom: 12 }}>
@@ -267,7 +339,7 @@ export default function Integrations() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
               gap: 12,
               alignItems: "start",
             }}
@@ -276,24 +348,41 @@ export default function Integrations() {
               const row = rows.find((candidate) => candidate.type === def.type);
               const open = openType === def.type;
               const usedBy = row?.used_by_step_types;
+              const Icon = def.icon;
 
               return (
                 <div
                   key={def.type}
                   className="card"
-                  style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8 }}
+                  style={{
+                    padding: "14px 14px 12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                    gridColumn: open ? "1 / -1" : undefined,
+                  }}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <div
+                      aria-hidden
+                      style={{
+                        width: 30,
+                        height: 30,
+                        flexShrink: 0,
+                        display: "grid",
+                        placeItems: "center",
+                        borderRadius: "var(--r-sm)",
+                        border: "1px solid var(--rule)",
+                        background: row ? "var(--signal-soft)" : "var(--raised)",
+                        color: row ? "var(--signal)" : "var(--muted)",
+                      }}
+                    >
+                      <Icon size={15} strokeWidth={1.8} />
+                    </div>
+
+                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <strong style={{ fontSize: 13 }}>{def.label}</strong>
+                        <strong style={{ fontSize: 13.5, letterSpacing: "-0.005em" }}>{def.label}</strong>
                         <span
                           className="eyebrow"
                           style={{ textTransform: "none", letterSpacing: 0 }}
@@ -301,41 +390,66 @@ export default function Integrations() {
                           {def.type}
                         </span>
                       </div>
-                      <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 2 }}>
+                      <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 3, lineHeight: 1.5 }}>
                         {def.description}
                       </p>
                     </div>
-                    {row ? <span className="pill ok">connecté</span> : <span className="pill idle">non connecté</span>}
+
+                    <span className={row ? "pill ok" : "pill idle"}>
+                      {row ? "connecté" : "non connecté"}
+                    </span>
                   </div>
 
                   {row && (
                     <div
                       style={{
-                        fontSize: 11,
-                        color:
-                          usedBy && usedBy.length === 0 ? "var(--ochre)" : "var(--faint)",
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
+                        color: usedBy && usedBy.length === 0 ? "var(--ochre)" : "var(--faint)",
                       }}
                     >
-                      connecté {fmtRelative(row.created_at)}
-                      {usedBy === undefined
-                        ? ""
-                        : usedBy.length > 0
-                          ? ` · lu par ${usedBy.join(", ")}`
-                          : " · aucun runner ne lit ce type — vérifie le nom"}
+                      <span className="mono" style={{ fontSize: 11 }}>
+                        {usedBy === undefined
+                          ? "connecté"
+                          : usedBy.length > 0
+                            ? `lu par ${usedBy.join(", ")}`
+                            : "aucun runner ne lit ce type — vérifie le nom"}
+                      </span>
                     </div>
                   )}
 
-                  <div style={{ marginTop: "auto" }}>
+                  <div
+                    style={{
+                      marginTop: "auto",
+                      paddingTop: 10,
+                      borderTop: "1px solid var(--rule)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    <span className="eyebrow" style={{ letterSpacing: "0.08em" }}>
+                      {row ? `connecté ${fmtRelative(row.created_at)}` : "aucun identifiant"}
+                    </span>
                     <button
-                      className={row ? "btn sm" : "btn sm primary"}
+                      className={open ? "btn sm ghost" : "btn sm"}
                       type="button"
                       disabled={knownMember}
                       title={
                         knownMember ? "Réservé aux administrateurs du workspace" : undefined
                       }
+                      aria-expanded={open}
                       onClick={() => toggle(def.type)}
                     >
-                      {row ? "Reconfigurer" : "Connecter"}
+                      {open ? "Fermer" : row ? "Reconfigurer" : "Connecter"}
+                      <ChevronDown
+                        size={12}
+                        style={{
+                          transform: open ? "rotate(180deg)" : undefined,
+                          transition: "transform var(--fast) var(--ease)",
+                        }}
+                      />
                     </button>
                   </div>
 
@@ -344,42 +458,53 @@ export default function Integrations() {
                       onSubmit={(event) => submitDef(event, def)}
                       style={{
                         borderTop: "1px solid var(--rule)",
-                        paddingTop: 10,
-                        marginTop: 2,
+                        paddingTop: 12,
                       }}
                     >
-                      {def.fields.map((field) => (
-                        <div key={field.key} style={{ marginBottom: 8 }}>
-                          <label className="eyebrow" htmlFor={`int-${def.type}-${field.key}`}>
-                            {field.label}
-                            {field.required ? " *" : ""}
-                          </label>
-                          <input
-                            id={`int-${def.type}-${field.key}`}
-                            className="input"
-                            style={{ marginTop: 3 }}
-                            type={field.type ?? "text"}
-                            value={form[field.key] ?? ""}
-                            placeholder={field.placeholder}
-                            autoComplete="off"
-                            disabled={knownMember}
-                            onChange={(event) =>
-                              setForm((prev) => ({ ...prev, [field.key]: event.target.value }))
-                            }
-                          />
-                        </div>
-                      ))}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            def.fields.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr",
+                          gap: "10px 12px",
+                        }}
+                      >
+                        {def.fields.map((field) => (
+                          <div key={field.key} style={{ minWidth: 0 }}>
+                            <label
+                              className="eyebrow"
+                              htmlFor={`int-${def.type}-${field.key}`}
+                              style={{ display: "block", marginBottom: 4 }}
+                            >
+                              {field.label}
+                              {field.required ? " *" : ""}
+                            </label>
+                            <input
+                              id={`int-${def.type}-${field.key}`}
+                              className="input"
+                              type={field.type ?? "text"}
+                              value={form[field.key] ?? ""}
+                              placeholder={field.placeholder}
+                              autoComplete="off"
+                              disabled={knownMember}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, [field.key]: event.target.value }))
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
 
                       {formError && (
                         <div
                           role="alert"
-                          style={{ color: "var(--brick)", fontSize: 12, marginBottom: 8 }}
+                          style={{ color: "var(--brick)", fontSize: 12, marginTop: 10 }}
                         >
                           {formError}
                         </div>
                       )}
 
-                      <div style={{ display: "flex", gap: 6 }}>
+                      <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
                         <button
                           className="btn sm primary"
                           type="submit"
@@ -411,25 +536,30 @@ export default function Integrations() {
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
               gap: 16,
-              marginTop: 18,
+              marginTop: 26,
               alignItems: "start",
             }}
           >
             <div>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Jeton nommé</h2>
-              <form className="card" onSubmit={submitCustom} style={{ padding: "12px 14px" }}>
-                <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 10 }}>
-                  Un identifiant libre, appelé par nom depuis une étape (clé <code>integration</code>{" "}
-                  de sa config). Le jeton part en en-tête <code>Authorization: Bearer</code>.
+              <SectionTitle>Jeton nommé</SectionTitle>
+              <form className="card" onSubmit={submitCustom} style={{ padding: "14px 16px" }}>
+                <p style={{ color: "var(--muted)", fontSize: 12, lineHeight: 1.6, marginBottom: 12 }}>
+                  Un identifiant libre, appelé par nom depuis une étape (clé{" "}
+                  <code style={{ color: "var(--paper)" }}>integration</code> de sa config). Le jeton
+                  part en en-tête <code style={{ color: "var(--paper)" }}>Authorization: ***</code>
                 </p>
 
-                <label className="eyebrow" htmlFor="custom-type">
+                <label
+                  className="eyebrow"
+                  htmlFor="custom-type"
+                  style={{ display: "block", marginBottom: 4 }}
+                >
                   Nom du type
                 </label>
                 <input
                   id="custom-type"
                   className="input"
-                  style={{ marginTop: 3, marginBottom: 8 }}
+                  style={{ marginBottom: 10 }}
                   value={customType}
                   onChange={(event) => setCustomType(event.target.value)}
                   placeholder="github"
@@ -437,13 +567,17 @@ export default function Integrations() {
                   disabled={knownMember}
                 />
 
-                <label className="eyebrow" htmlFor="custom-token">
+                <label
+                  className="eyebrow"
+                  htmlFor="custom-token"
+                  style={{ display: "block", marginBottom: 4 }}
+                >
                   Jeton
                 </label>
                 <input
                   id="custom-token"
                   className="input"
-                  style={{ marginTop: 3, marginBottom: 10 }}
+                  style={{ marginBottom: 10 }}
                   type="password"
                   value={customToken}
                   onChange={(event) => setCustomToken(event.target.value)}
@@ -453,13 +587,13 @@ export default function Integrations() {
                 />
 
                 {customError && (
-                  <div role="alert" style={{ color: "var(--brick)", fontSize: 12, marginBottom: 8 }}>
+                  <div role="alert" style={{ color: "var(--brick)", fontSize: 12, marginBottom: 10 }}>
                     {customError}
                   </div>
                 )}
 
                 <button
-                  className="btn sm primary"
+                  className="btn sm"
                   type="submit"
                   disabled={connectCustom.isPending || knownMember}
                 >
@@ -469,10 +603,16 @@ export default function Integrations() {
             </div>
 
             <div>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>
+              <SectionTitle
+                aside={
+                  <span className="eyebrow">
+                    {orphans.length} hors liste
+                  </span>
+                }
+              >
                 Autres identifiants
-              </h2>
-              <div className="card">
+              </SectionTitle>
+              <div className="card" style={{ overflowX: "auto" }}>
                 {orphans.length === 0 ? (
                   <Empty>Aucun identifiant hors de la liste.</Empty>
                 ) : (

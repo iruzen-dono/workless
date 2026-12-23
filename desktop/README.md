@@ -18,6 +18,6 @@ Other scripts: `npm run build` (tsc + vite), `npm test` (vitest),
 
 ## Design
 
-« Papier & encre » — ink on paper, one accent (encre bleue), hairline rules,
-mono for data. No gradient, no blur, no theme switch. The web client is the
-night side; this is the daylight one.
+« Workless Noir » — black & white: paper-white ink on a near-black ground,
+light hairlines, one accent (encre lumineuse), a film grain, a serif for the
+titles. No gradient, no blur, no theme switch.
