@@ -96,7 +96,7 @@ final class HttpTargetGuard
         // An IP literal is judged directly: nothing to resolve, nothing to pin.
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             return TargetAddress::isPrivate($host)
-                ? self::refuse(TargetAddress::privateMessage($host))
+                ? self::refuse(self::privateRefusal($host))
                 : ['rejection' => null, 'resolve' => []];
         }
 
@@ -114,7 +114,7 @@ final class HttpTargetGuard
 
         foreach ($addresses as $address) {
             if (! filter_var($address, FILTER_VALIDATE_IP) || TargetAddress::isPrivate($address)) {
-                return self::refuse(TargetAddress::privateMessage($address));
+                return self::refuse(self::privateRefusal($address));
             }
         }
 
@@ -129,6 +129,19 @@ final class HttpTargetGuard
         }
 
         return ['rejection' => null, 'resolve' => $resolve];
+    }
+
+    /**
+     * The private-address refusal with its way out.
+     *
+     * `inspect()` is what `http_request` consults; a refusal that named no switch
+     * left the operator with nothing to act on, unlike the steps that go through
+     * hostRefusal() (ai, agent, email) which append the same sentence.
+     */
+    private static function privateRefusal(string $address): string
+    {
+        return rtrim(TargetAddress::privateMessage($address), '. ').'.'
+            .' Change the url, or set WORKLESS_HTTP_ALLOW_PRIVATE=true on an instance meant to reach its own network.';
     }
 
     /**

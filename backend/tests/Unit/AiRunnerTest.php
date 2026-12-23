@@ -442,4 +442,43 @@ class AiRunnerTest extends TestCase
         $this->assertStringContainsString('Missing API key', $result['error']);
         Http::assertNothingSent();
     }
+
+    public function test_stream_asks_for_usage_and_reports_null_not_zero_when_none_arrives(): void
+    {
+        // #212: without stream_options.include_usage the provider emits no usage
+        // chunk and the answer was stored as a measured 0 token.
+        $sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Bonjour\"}}]}\n\n"
+            ."data: [DONE]\n\n";
+
+        Http::fake(['api.openai.com/*' => Http::response($sse)]);
+
+        $result = (new AiRunner)->stream('salut', null, [
+            'provider' => 'openai',
+            'api_key' => 'sk-test',
+        ], fn () => null);
+
+        $this->assertTrue($result['success']);
+        $this->assertNull($result['data']['usage']);
+
+        Http::assertSent(fn (Request $request) => ($request->data()['stream_options']['include_usage'] ?? null) === true);
+    }
+
+    public function test_stream_keeps_the_usage_chunk_when_the_provider_sends_one(): void
+    {
+        $sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Bonjour\"}}]}\n\n"
+            ."data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3,\"total_tokens\":10}}\n\n"
+            ."data: [DONE]\n\n";
+
+        Http::fake(['api.openai.com/*' => Http::response($sse)]);
+
+        $result = (new AiRunner)->stream('salut', null, [
+            'provider' => 'openai',
+            'api_key' => 'sk-test',
+        ], fn () => null);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(7, $result['data']['usage']['prompt_tokens']);
+        $this->assertSame(3, $result['data']['usage']['completion_tokens']);
+        $this->assertSame(10, $result['data']['usage']['total_tokens']);
+    }
 }

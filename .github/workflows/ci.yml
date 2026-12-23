@@ -213,3 +213,27 @@ jobs:
           curl -fsS -X POST http://127.0.0.1:3999/run -H 'Content-Type: application/json' \
             -d '{"code":"return input.a + 1;","input":{"a":41},"timeout":2000}' | tee /dev/stderr | grep -q '"data":42'
           docker rm -f sbx
+
+  # `promtool check rules` only parses the file — it said SUCCESS on three rules
+  # that could never behave as written (a histogram_quantile fed NaN, an
+  # increase() tested per status series, a gauge read like a counter). The
+  # scenarios in alerts.test.yml evaluate the expressions; this job is what makes
+  # them run on every change.
+  rules:
+    name: ops (promtool rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install promtool
+        run: |
+          curl -sSL https://github.com/prometheus/prometheus/releases/download/v3.1.0/prometheus-3.1.0.linux-amd64.tar.gz | tar xz
+          echo "$PWD/prometheus-3.1.0.linux-amd64" >> "$GITHUB_PATH"
+
+      - name: Check rule syntax
+        run: promtool check rules ops/prometheus/alerts.yml
+
+      - name: Evaluate the rules against their scenarios
+        run: promtool test rules ops/prometheus/alerts.test.yml

@@ -1,0 +1,97 @@
+# Scenarios for the alerting rules. `promtool check rules` only parses the file;
+# `promtool test rules` evaluates the expressions — three rules were wrong for a
+# whole release while check said SUCCESS (a histogram_quantile reading NaN, an
+# increase() tested per status series, a gauge read as a counter).
+#
+# Run: promtool test rules ops/prometheus/alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # #213 — runs were 10 s for 24 h, then 60 s. At 46 h the last-hour p95 is ~57 s
+  # while yesterday's is ~10 s, so both halves of the rule hold and it must fire.
+  # Before the fix `sum(rate(bucket))` dropped the `le` label, histogram_quantile
+  # returned NaN and the alert never appeared.
+  - interval: 10m
+    input_series:
+      - series: 'workless_execution_duration_seconds_bucket{le="10"}'
+        values: '1+1x143 144x144'
+      - series: 'workless_execution_duration_seconds_bucket{le="60"}'
+        values: '1+1x287'
+      - series: 'workless_execution_duration_seconds_bucket{le="+Inf"}'
+        values: '1+1x287'
+    alert_rule_test:
+      - eval_time: 46h
+        alertname: WorklessRunsSlowingDown
+        exp_alerts:
+          - exp_labels:
+              severity: info
+            exp_annotations:
+              summary: "Workless p95 duration is twice what it was yesterday at the same hour"
+              description: >-
+                The engine still finishes runs, but slowly — a slow provider, a heavier
+                graph, a saturated database. Every other rule asks "is it broken"; this
+                one asks "is it worse". Compare the workflow that grew with its last
+                definitions before touching the worker pool.
+
+  # #214 — a healthy instance: `completed` grows by 10 a minute, an old
+  # `failed` count sits flat at 3, three active workflows. The per-status-series
+  # `increase(...) == 0` fired on the flat series while 1 200 runs completed.
+  - interval: 1m
+    input_series:
+      - series: 'workless_executions_total{status="completed"}'
+        values: '0+10x120'
+      - series: 'workless_executions_total{status="failed"}'
+        values: '3x120'
+      - series: 'workless_workflows_total{status="active"}'
+        values: '3x120'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: WorklessNothingRunning
+        exp_alerts: []
+
+  # #214 — a truly idle instance (constant counters, active workflows): one alert,
+  # without the status label the old `and on()` used to leak.
+  - interval: 1m
+    input_series:
+      - series: 'workless_executions_total{status="completed"}'
+        values: '5x1560'
+      - series: 'workless_executions_total{status="failed"}'
+        values: '3x1560'
+      - series: 'workless_workflows_total{status="active"}'
+        values: '3x1560'
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: WorklessNothingRunning
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "No Workless run started in 24 hours, and active workflows exist"
+              description: >-
+                Either nobody uses it, or creation is broken: webhooks answering 401,
+                schedules disabled, scheduler stopped. Check
+                `workless_schedules_total{is_active="active"}` and run
+                `php artisan workless:schedule-health`.
+
+  # #215 — failed_jobs is a gauge and the corpse stays until someone retries or
+  # forgets it. The alert must still be firing at 25 minutes; the old
+  # `increase(...[15m])` went silent after 15 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'workless_queue_failed'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: WorklessJobsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Workless holds failed jobs that nobody has retried or forgotten"
+              description: >-
+                The dispatcher crashed outside its own try block (fatal error, OOM).
+                The run is marked failed and the webhook rings, but the job left a corpse.
+                Read it in the UI (`GET /queue/failed`), then retry or forget.

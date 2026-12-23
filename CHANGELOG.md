@@ -6,7 +6,38 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **The alerting rules have tests, and a CI job that runs them.** `ops/prometheus/alerts.test.yml`
+  holds scenarios evaluated by `promtool test rules` (the new `rules` job downloads promtool
+  3.1.0). `promtool check rules` only parses the file — it said SUCCESS on three rules that could
+  never behave as written.
+
+### Fixed
+- **A streamed answer is recorded as "not measured", not as 0 tokens.** `streamOpenAiCompatible()`
+  never sent `stream_options.include_usage`, so OpenAI-compatible providers emitted no usage chunk
+  and the runner stored a measured `0` instead of `null`. The request now asks for the usage
+  chunk, and an answer with no usage chunk at all reports `null` — the 0.20.0 promise holds for
+  every provider, not only Anthropic.
+- **`WorklessRunsSlowingDown` could never fire.** `sum(rate(bucket))` dropped the `le` label:
+  `histogram_quantile` returned NaN and `NaN > 30` is false. Both calls are now `sum by (le)`.
+- **`WorklessNothingRunning` fired on a healthy instance.** `increase(...) == 0` was tested per
+  status series, so one flat status (an old `failed` count) rang the alert while hundreds of runs
+  completed; the LHS label also leaked into the alert. Now `sum(increase(...)) == 0` once.
+- **`WorklessJobsFailing` went quiet after 15 minutes** while the failed job was still in
+  `failed_jobs` (a gauge, read like a counter). It now alarms on the state:
+  `workless_queue_failed > 0` for 15 min.
+- **`GET /api/workflows/{workflow}/steps/{step}` answered 500 for everyone.** `apiResource`
+  registered `show` with no method behind it (and `docs/api.md` listed the route).
+  `StepController::show()` exists now, scoped to the workflow and the workspace.
+- **The `http_request` refusal names its way out.** The guard returned
+  `TargetAddress::privateMessage()` alone — no `WORKLESS_HTTP_ALLOW_PRIVATE` — while `ai`, `agent`
+  and `email` go through `hostRefusal()` which appends the sentence.
+- **The Assistant page says it can act.** « il ne modifie rien » was still on the screen where
+  `run_workflow` / `cancel_execution` / `set_workflow_status` land as cards; the copy now says it
+  reads and acts on request, and the e2e spec asserts it.
+- **Two messages that lied.** The compare page showed the API's English 422 raw when no other
+  successful run existed (now a sentence in French), and answering an approval that a cancel closed
+  said "already been responded to" (now "was cancelled: the run stopped before anyone answered").
 
 ## [0.20.0] - 2026-12-22
 

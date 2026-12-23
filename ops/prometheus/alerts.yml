@@ -37,19 +37,28 @@ groups:
             adding workers.
 
       - alert: WorklessJobsFailing
-        expr: increase(workless_queue_failed[15m]) > 0
+        # failed_jobs is a gauge and a corpse stays in the table until someone
+        # runs queue:retry or queue:flush. `increase(...[15m])` went quiet after
+        # 15 minutes while the job was still waiting; the state is what has to be
+        # alarmed on, and `for` keeps a single failure from paging.
+        expr: workless_queue_failed > 0
+        for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "Workless dispatcher left a failed job in the last 15 minutes"
+          summary: "Workless holds failed jobs that nobody has retried or forgotten"
           description: >-
             The dispatcher crashed outside its own try block (fatal error, OOM).
             The run is marked failed and the webhook rings, but the job left a corpse.
             Read it in the UI (`GET /queue/failed`), then retry or forget.
 
       - alert: WorklessNothingRunning
+        # `workless_executions_total` is a gauge per status series: testing
+        # `increase(...) == 0` per series fires on any status that did not move
+        # (a flat `failed` count) while hundreds of runs complete, and the LHS
+        # label leaked into the alert. Sum first, then compare once.
         expr: >-
-          increase(workless_executions_total[24h]) == 0
+          sum(increase(workless_executions_total[24h])) == 0
           and on() workless_workflows_total{status="active"} > 0
         for: 1h
         labels:
@@ -63,11 +72,14 @@ groups:
             `php artisan workless:schedule-health`.
 
       - alert: WorklessRunsSlowingDown
+        # `sum(...)` without `by (le)` collapses every bucket into one sample with
+        # no labels; histogram_quantile reads the buckets through `le`, returns
+        # NaN, and NaN > 30 is false — the rule could never fire.
         expr: >-
-          histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[1h]))) > 30
+          histogram_quantile(0.95, sum by (le) (rate(workless_execution_duration_seconds_bucket[1h]))) > 30
           and
-          histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[1h])))
-            > 2 * histogram_quantile(0.95, sum(rate(workless_execution_duration_seconds_bucket[24h] offset 1d)))
+          histogram_quantile(0.95, sum by (le) (rate(workless_execution_duration_seconds_bucket[1h])))
+            > 2 * histogram_quantile(0.95, sum by (le) (rate(workless_execution_duration_seconds_bucket[24h] offset 1d)))
         for: 30m
         labels:
           severity: info

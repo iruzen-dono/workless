@@ -322,7 +322,15 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
         }
         $messages[] = ['role' => 'user', 'content' => $prompt];
 
-        $payload = ['model' => $model, 'messages' => $messages, 'stream' => true];
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            'stream' => true,
+            // Without this an OpenAI-compatible provider emits no usage chunk at
+            // all: the answer was stored as a *measured* 0 token instead of "not
+            // measured", and the 0.20.0 changelog promises the opposite.
+            'stream_options' => ['include_usage' => true],
+        ];
         if ($temperature !== null) {
             $payload['temperature'] = $temperature;
         }
@@ -371,7 +379,9 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 'provider' => $provider,
                 'model' => $model,
                 'response' => $text,
-                'usage' => [
+                // No usage chunk means "not measured", never a zero: the caller
+                // stores NULL and the workspace total does not count it.
+                'usage' => $usage === [] ? null : [
                     'prompt_tokens' => (int) ($usage['prompt_tokens'] ?? 0),
                     'completion_tokens' => (int) ($usage['completion_tokens'] ?? 0),
                     'total_tokens' => (int) ($usage['total_tokens'] ?? 0),
