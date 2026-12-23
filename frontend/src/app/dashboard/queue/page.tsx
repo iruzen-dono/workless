@@ -43,9 +43,9 @@ const priorityColors: Record<string, { bg: string; text: string; bar: string; bo
 };
 
 const priorityLabels: Record<string, string> = {
-  high: "High Priority",
-  default: "Default Priority",
-  low: "Low Priority",
+  high: "Priorité haute",
+  default: "Priorité normale",
+  low: "Priorité basse",
 };
 
 function ProgressBar({ value, max, color }: { value: number; max: number; color: string }) {
@@ -87,21 +87,21 @@ function PriorityQueueCard({
             variant="outline"
             className={`${colors.bg} ${colors.text} ${colors.border} text-xs`}
           >
-            {data.total} total
+            {data.total} au total
           </Badge>
         </div>
         <div className="space-y-2">
           <ProgressBar value={data.pending} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-faint">Pending</span>
+            <span className="text-faint">En attente</span>
           </div>
           <ProgressBar value={data.reserved} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-faint">Reserved</span>
+            <span className="text-faint">Réservés</span>
           </div>
           <ProgressBar value={data.delayed} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-faint">Delayed</span>
+            <span className="text-faint">Différés</span>
           </div>
         </div>
       </CardContent>
@@ -129,10 +129,10 @@ function FailedJobsTable() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["failed-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["queue-stats"] });
-      toast.success("Job requeued");
+      toast.success("Job relancé");
     },
     onError: (err: Error) => {
-      toast.error("Failed to retry: " + err.message);
+      toast.error("Échec de la relance : " + err.message);
     },
   });
 
@@ -141,10 +141,10 @@ function FailedJobsTable() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["failed-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["queue-stats"] });
-      toast.success("Job removed");
+      toast.success("Job retiré");
     },
     onError: (err: Error) => {
-      toast.error("Failed to remove: " + err.message);
+      toast.error("Échec du retrait : " + err.message);
     },
   });
 
@@ -153,10 +153,10 @@ function FailedJobsTable() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["failed-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["queue-stats"] });
-      toast.success("All jobs requeued");
+      toast.success("Tous les jobs relancés");
     },
     onError: (err: Error) => {
-      toast.error("Failed to retry all: " + err.message);
+      toast.error("Échec de la relance globale : " + err.message);
     },
   });
 
@@ -165,10 +165,10 @@ function FailedJobsTable() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["failed-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["queue-stats"] });
-      toast.success("All failed jobs removed");
+      toast.success("Tous les jobs en échec retirés");
     },
     onError: (err: Error) => {
-      toast.error("Failed to remove all: " + err.message);
+      toast.error("Échec du retrait global : " + err.message);
     },
   });
 
@@ -185,7 +185,7 @@ function FailedJobsTable() {
           <AlertCircle className="h-5 w-5 text-brick" />
           <h2 className="text-lg font-semibold text-paper">Jobs en échec</h2>
           {meta && (
-            <span className="text-xs text-faint">({meta.total} total)</span>
+            <span className="text-xs text-faint">({meta.total} au total)</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -197,21 +197,21 @@ function FailedJobsTable() {
             disabled={retryAllMutation.isPending || jobs.length === 0}
           >
             <RotateCcw className="h-3.5 w-3.5 mr-1" />
-            Retry All
+            Tout relancer
           </Button>
           <Button
             variant="ghost"
             size="sm"
             className="text-brick hover:text-brick text-xs"
             onClick={() => {
-              if (confirm("Remove all failed jobs?")) {
+              if (confirm("Supprimer tous les jobs en échec ?")) {
                 forgetAllMutation.mutate();
               }
             }}
             disabled={forgetAllMutation.isPending || jobs.length === 0}
           >
             <Trash2 className="h-3.5 w-3.5 mr-1" />
-            Forget All
+            Tout oublier
           </Button>
         </div>
       </div>
@@ -279,7 +279,7 @@ function FailedJobsTable() {
                           className="h-7 w-7 text-faint hover:text-ok"
                           onClick={() => retryMutation.mutate(job.id)}
                           disabled={retryMutation.isPending}
-                          title="Retry"
+                          title="Relancer"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                         </Button>
@@ -288,12 +288,12 @@ function FailedJobsTable() {
                           size="icon"
                           className="h-7 w-7 text-faint hover:text-brick"
                           onClick={() => {
-                            if (confirm("Remove this failed job?")) {
+                            if (confirm("Supprimer ce job en échec ?")) {
                               forgetMutation.mutate(job.id);
                             }
                           }}
                           disabled={forgetMutation.isPending}
-                          title="Forget"
+                          title="Oublier"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -309,7 +309,7 @@ function FailedJobsTable() {
           {meta && meta.last_page > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-rule">
               <span className="text-xs text-faint">
-                Page {meta.current_page} of {meta.last_page}
+                Page {meta.current_page} sur {meta.last_page}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -397,13 +397,13 @@ export default function QueueMonitorPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-faint">Queued Jobs</p>
+              <p className="text-sm text-faint">Jobs en file</p>
               <Circle className="h-5 w-5 text-ochre" />
             </div>
             <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.total_queued ?? 0}
             </p>
-            <p className="text-xs text-faint mt-1">Total jobs in queues</p>
+            <p className="text-xs text-faint mt-1">Total des jobs en attente</p>
           </CardContent>
         </Card>
 
@@ -411,13 +411,13 @@ export default function QueueMonitorPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-600 to-teal-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-faint">Active Workers</p>
+              <p className="text-sm text-faint">Workers actifs</p>
               <Activity className="h-5 w-5 text-ok" />
             </div>
             <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.active_workers ?? 0}
             </p>
-            <p className="text-xs text-faint mt-1">Currently processing</p>
+            <p className="text-xs text-faint mt-1">En cours de traitement</p>
           </CardContent>
         </Card>
 
@@ -431,7 +431,7 @@ export default function QueueMonitorPage() {
             <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : `${stats?.failed_jobs ?? 0}${stats?.failed_truncated ? "+" : ""}`}
             </p>
-            <p className="text-xs text-faint mt-1">Requires attention</p>
+            <p className="text-xs text-faint mt-1">Demandent attention</p>
           </CardContent>
         </Card>
       </div>
@@ -439,7 +439,7 @@ export default function QueueMonitorPage() {
       {/* Priority Queue Cards */}
       <div>
         <h2 className="text-lg font-semibold text-paper mb-3">
-          Priority Queues
+          Files par priorité
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {queues && (
