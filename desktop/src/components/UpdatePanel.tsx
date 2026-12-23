@@ -104,9 +104,14 @@ export function UpdatePanel() {
         )}
 
         {state.phase === "current" && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ok)", fontSize: 12.5 }}>
-            <CheckCircle2 size={14} /> À jour.
-          </span>
+          <>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ok)", fontSize: 12.5 }}>
+              <CheckCircle2 size={14} /> À jour.
+            </span>
+            <button className="btn sm ghost" onClick={() => void doCheck()}>
+              Re-vérifier
+            </button>
+          </>
         )}
 
         {state.phase === "available" && (

@@ -18,6 +18,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   no longer matched the screen it came from; it now uses the Noir tokens, a 6px dot for status
   and the same table heads (the print inversion is kept).
 
+## [0.23.1] - 2026-12-23
+
+### Fixed
+- Réglages → Mises à jour : l'état « À jour » garde un bouton *Re-vérifier* (après
+  un premier check on restait sans bouton).
+- `desktop/src-tauri/Cargo.toml` rejoint la version de l'app (était resté à 0.2.0).
+
 ## [0.23.0] - 2026-12-23
 
 ### Added
