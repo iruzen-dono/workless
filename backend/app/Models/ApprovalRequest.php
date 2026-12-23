@@ -2,11 +2,27 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApprovalRequest extends Model
 {
+    /**
+     * The field names the approvals screens read (web and desktop): the
+     * workflow and step they belong to, when the request was raised, who
+     * answered it and the note they left. They are aliases over the stored
+     * columns and relations — see the accessors below.
+     */
+    protected $appends = [
+        'workflow_id',
+        'workflow_name',
+        'step_label',
+        'requested_at',
+        'responded_by',
+        'note',
+    ];
+
     protected $fillable = [
         'execution_id',
         'step_id',
@@ -59,5 +75,70 @@ class ApprovalRequest extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * `workflow_id` / `workflow_name`: the workflow behind the request.
+     *
+     * The pages used to read these names straight off the payload while the
+     * API only sent `execution.workflow_id` — history printed `#undefined`.
+     * They live on the model so every endpoint answering an approval request
+     * (index, pending, respond) carries the same shape. Eager-load
+     * `execution.workflow` to avoid a query per row.
+     */
+    protected function workflowId(): Attribute
+    {
+        return Attribute::make(get: function (): ?int {
+            $execution = $this->execution;
+
+            return $execution instanceof Execution ? $execution->workflow_id : null;
+        });
+    }
+
+    protected function workflowName(): Attribute
+    {
+        return Attribute::make(get: function (): ?string {
+            $execution = $this->execution;
+
+            if (! $execution instanceof Execution) {
+                return null;
+            }
+
+            $workflow = $execution->workflow;
+
+            return $workflow instanceof Workflow ? $workflow->name : null;
+        });
+    }
+
+    /** `step_label`: the label of the step that asked. */
+    protected function stepLabel(): Attribute
+    {
+        return Attribute::make(get: function (): ?string {
+            $step = $this->step;
+
+            return $step instanceof Step ? $step->label : null;
+        });
+    }
+
+    /** `requested_at`: the same instant as `created_at`, in the name the screen uses. */
+    protected function requestedAt(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => $this->created_at?->toIso8601String());
+    }
+
+    /** `responded_by`: the name of the person who answered, not their id. */
+    protected function respondedBy(): Attribute
+    {
+        return Attribute::make(get: function (): ?string {
+            $approver = $this->approver;
+
+            return $approver instanceof User ? $approver->name : null;
+        });
+    }
+
+    /** `note`: the answer note (`response_note` is the stored column). */
+    protected function note(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => $this->response_note);
     }
 }

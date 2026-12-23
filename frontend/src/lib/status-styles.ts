@@ -36,9 +36,9 @@ export const STATUS_STYLES: Record<string, string> = {
 };
 
 /**
- * Ink per status, for the printed stamp (`.stamp`): the status is a solid square
- * and a word, not a filled pill. Kept beside STATUS_STYLES so a new status has
- * one obvious place to be given a colour.
+ * Ink per status, for `.stamp`: a 6px dot and a word, not a filled pill.
+ * Kept beside STATUS_STYLES so a new status has one obvious place to be given
+ * a colour.
  */
 export const STATUS_INK: Record<string, string> = {
   pending: "text-idle",
@@ -49,6 +49,24 @@ export const STATUS_INK: Record<string, string> = {
   failed: "text-brick",
   cancelled: "text-idle",
   skipped: "text-idle",
+};
+
+/**
+ * The word printed beside the dot, and the one the filter buttons read.
+ *
+ * The client is French-only while the API answers its enum in English; without
+ * this map the ledger printed "completed with errors" in the middle of a French
+ * sentence. `skipped` only exists on step results.
+ */
+export const STATUS_LABELS: Record<string, string> = {
+  pending: "en attente",
+  running: "en cours",
+  paused: "en pause",
+  completed: "terminé",
+  completed_with_errors: "terminé avec erreurs",
+  failed: "échec",
+  cancelled: "annulé",
+  skipped: "ignoré",
 };
 
 /** Status filter of the executions list: "all" first, then every status. */

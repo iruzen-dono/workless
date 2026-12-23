@@ -6,13 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { executionsApi, workflowsApi } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
-
-function formatDuration(ms: number | null): string {
-  if (ms === null || ms === undefined) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
-}
+import { formatDuration } from "@/lib/format";
 
 function timeAgo(iso: string | null): string {
   if (!iso) return "—";

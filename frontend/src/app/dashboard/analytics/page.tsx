@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Masthead } from "@/components/shell/masthead";
+import { formatDuration } from "@/lib/format";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CheckCircle2, Clock, XCircle } from "lucide-react";
@@ -44,13 +45,6 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
       ))}
     </div>
   );
-}
-
-function formatDuration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return "—";
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 }
 
 function StatCard({

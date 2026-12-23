@@ -19,7 +19,7 @@ class ApprovalController extends Controller
 
         $requests = ApprovalRequest::whereHas('execution.workflow', function ($q) use ($workspace) {
             $q->where('workspace_id', $workspace->id);
-        })->with(['execution', 'step', 'approver'])
+        })->with(['execution.workflow', 'step', 'approver'])
             ->orderBy('created_at', 'desc')
             ->paginate($this->perPage($request));
 
@@ -106,7 +106,7 @@ class ApprovalController extends Controller
 
             return response()->json([
                 'message' => 'Approved! Execution resumed.',
-                'data' => $approvalRequest->fresh()->load(['execution', 'step']),
+                'data' => $approvalRequest->fresh()->load(['execution.workflow', 'step', 'approver']),
             ]);
         }
 
@@ -125,7 +125,7 @@ class ApprovalController extends Controller
 
         return response()->json([
             'message' => 'Rejected. Execution terminated.',
-            'data' => $approvalRequest->fresh()->load(['execution', 'step']),
+            'data' => $approvalRequest->fresh()->load(['execution.workflow', 'step', 'approver']),
         ]);
     }
 }

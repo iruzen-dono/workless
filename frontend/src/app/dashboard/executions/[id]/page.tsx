@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { JsonBlock } from "@/components/ui/JsonBlock";
 import { executionsApi } from "@/lib/api";
-import { STATUS_STYLES } from "@/lib/status-styles";
+import { STATUS_LABELS, STATUS_STYLES } from "@/lib/status-styles";
+import { formatDuration } from "@/lib/format";
 import { RunRibbon } from "@/components/run-ribbon";
 import { ExecutionStatus } from "@/components/execution-status";
 import type { Execution, ExecutionStepResult } from "@/types";
@@ -21,13 +22,6 @@ const LOG_STYLES: Record<string, string> = {
   warn: "text-ochre",
   error: "text-brick",
 };
-
-function formatDuration(ms: number | null | undefined): string {
-  if (!ms) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
-}
 
 function stepDuration(result: ExecutionStepResult): string {
   if (!result.started_at) return "—";
@@ -354,7 +348,7 @@ export default function ExecutionDetailPage() {
                     </p>
                   </div>
                   <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[result.status] || "bg-raised text-muted"}`}>
-                    {result.status}
+                    {STATUS_LABELS[result.status] ?? result.status}
                   </span>
                 </div>
 

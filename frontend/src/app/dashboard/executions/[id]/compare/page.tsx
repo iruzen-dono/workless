@@ -7,6 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ApiError, executionsApi } from "@/lib/api";
+import { formatDuration } from "@/lib/format";
+import { STATUS_LABELS, STATUS_STYLES } from "@/lib/status-styles";
 import type {
   ComparisonFieldChange,
   ComparisonPayload,
@@ -15,22 +17,6 @@ import type {
   ComparisonSummary,
 } from "@/types";
 
-const STATUS_STYLES: Record<string, string> = {
-  pending: "text-muted",
-  running: "text-ochre",
-  paused: "text-ochre",
-  completed: "text-ok",
-  completed_with_errors: "text-ochre",
-  failed: "text-brick",
-  cancelled: "text-faint",
-  skipped: "text-faint",
-};
-
-function duration(ms: number | null): string {
-  if (ms === null || ms === undefined) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  return `${(ms / 1000).toFixed(1)} s`;
-}
 
 function Side({ label, side }: { label: string; side: ComparisonSummary }) {
   return (
@@ -42,12 +28,12 @@ function Side({ label, side }: { label: string; side: ComparisonSummary }) {
         </Link>
       </div>
       <p className={`mt-1 text-lg font-medium ${STATUS_STYLES[side.status] ?? "text-paper"}`}>
-        {side.status.replace(/_/g, " ")}
+        {STATUS_LABELS[side.status] ?? side.status.replace(/_/g, " ")}
       </p>
       <dl className="mt-3 space-y-1 text-xs text-faint">
         <div className="flex justify-between gap-3">
           <dt>duration</dt>
-          <dd className="text-paper">{duration(side.duration_ms)}</dd>
+          <dd className="text-paper">{formatDuration(side.duration_ms)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>trigger</dt>
@@ -151,19 +137,19 @@ function StepRow({
         <div className="text-xs text-faint">{step.step_type ?? "—"}</div>
       </td>
       <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.left.status ?? ""] ?? "text-faint"}`}>
-        {step.left.status ?? "not reached"}
+        {step.left.status ? (STATUS_LABELS[step.left.status] ?? step.left.status) : "non atteinte"}
         {step.left.attempts !== null && step.left.attempts > 1 && (
           <span className="ml-1 text-xs text-faint">×{step.left.attempts}</span>
         )}
       </td>
       <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.right.status ?? ""] ?? "text-faint"}`}>
-        {step.right.status ?? "not reached"}
+        {step.right.status ? (STATUS_LABELS[step.right.status] ?? step.right.status) : "non atteinte"}
         {step.right.attempts !== null && step.right.attempts > 1 && (
           <span className="ml-1 text-xs text-faint">×{step.right.attempts}</span>
         )}
       </td>
-      <td className="px-4 py-2.5 text-xs text-muted">{duration(step.left.duration_ms)}</td>
-      <td className="px-4 py-2.5 text-xs text-muted">{duration(step.right.duration_ms)}</td>
+      <td className="px-4 py-2.5 text-xs text-muted">{formatDuration(step.left.duration_ms)}</td>
+      <td className="px-4 py-2.5 text-xs text-muted">{formatDuration(step.right.duration_ms)}</td>
       <td className="px-4 py-2.5 font-mono text-xs">
         {hasPayload ? (
           <span className="text-ochre">
@@ -285,8 +271,8 @@ export default function CompareExecutionsPage() {
             <div className="rounded-md border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
               Première divergence à l&apos;étape{" "}
               <span className="font-medium">{comparison.first_divergence.label ?? comparison.first_divergence.step_id}</span>{" "}
-              — {comparison.first_divergence.left_status ?? "non atteinte"} ici,{" "}
-              {comparison.first_divergence.right_status ?? "non atteinte"} dans l&apos;autre.
+              — {comparison.first_divergence.left_status ? (STATUS_LABELS[comparison.first_divergence.left_status] ?? comparison.first_divergence.left_status) : "non atteinte"} ici,{" "}
+              {comparison.first_divergence.right_status ? (STATUS_LABELS[comparison.first_divergence.right_status] ?? comparison.first_divergence.right_status) : "non atteinte"} dans l&apos;autre.
             </div>
           ) : (
             <div className="rounded-md border border-ok/40 bg-ok/10 p-3 text-sm text-ok">

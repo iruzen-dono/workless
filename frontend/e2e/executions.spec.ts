@@ -73,7 +73,7 @@ test("the executions list paginates and the filter resets the page", async ({ pa
 
   // A filter with no rows shows no pager at all: two dead buttons above an
   // empty table is noise, and issue #11 asked for exactly that.
-  await page.getByRole("button", { name: "paused" }).click();
+  await page.getByRole("button", { name: "en pause" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Précédent" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Suivant" })).toHaveCount(0);
