@@ -1,22 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  Copy,
-  GitCompare,
-  KeyRound,
-  RefreshCw,
-  Rocket,
-  Trash2,
-} from "lucide-react";
-import {
-  connectionsApi,
-  executionsApi,
-  stepsApi,
-  webhooksApi,
-  workflowsApi,
-} from "../lib/api";
+import { ArrowLeft, Copy, GitCompare, RefreshCw, Rocket, Trash2 } from "lucide-react";
+import { connectionsApi, executionsApi, stepsApi, webhooksApi, workflowsApi } from "../lib/api";
 import type {
   Execution,
   Step,
@@ -29,13 +24,14 @@ import type {
 } from "../lib/types";
 import { getServerUrl, getUser } from "../lib/session";
 import { Empty, ErrorCard, PageHeader, StatusPill } from "../components/ui";
-import { fmtDate, fmtDuration, fmtRelative } from "../lib/format";
+import { fmtDate, fmtDuration, fmtRelative, statusInk } from "../lib/format";
 
 type WorkflowStatus = Workflow["status"];
-type Tab = "steps" | "runs" | "versions" | "webhooks" | "settings";
+type Tab = "steps" | "connections" | "runs" | "versions" | "webhooks" | "settings";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "steps", label: "Étapes" },
+  { key: "connections", label: "Connexions" },
   { key: "runs", label: "Exécutions" },
   { key: "versions", label: "Versions" },
   { key: "webhooks", label: "Webhooks" },
@@ -50,6 +46,14 @@ const STATUS_META: Record<WorkflowStatus, { label: string; ink: "ok" | "ochre" |
 };
 
 const TRIGGER_TYPES = new Set<string>(["trigger", "webhook", "schedule"]);
+
+const TRIGGER_LABEL: Record<string, string> = {
+  manual: "manuel",
+  webhook: "webhook",
+  schedule: "planification",
+};
+
+const FIELD_LABEL: CSSProperties = { display: "block", marginBottom: 5 };
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "erreur inconnue";
@@ -77,6 +81,243 @@ function optionalInt(raw: string): number | null | "invalid" {
   if (trimmed === "") return null;
   const value = Number(trimmed);
   return Number.isInteger(value) ? value : "invalid";
+}
+
+/** The 2px rule on the left edge of a run row. */
+function ruleInk(status: string): string {
+  if (status === "cancelled") return "var(--rule-strong)";
+  return `var(--${statusInk(status)})`;
+}
+
+function Tile({
+  label,
+  value,
+  hint,
+  size = 25,
+  loading,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  size?: number;
+  loading?: boolean;
+}) {
+  return (
+    <div className="card" style={{ padding: "14px 16px 13px", minWidth: 0 }}>
+      <span className="eyebrow">{label}</span>
+      {loading ? (
+        <div className="skeleton" style={{ height: size, width: 56, marginTop: 7 }} />
+      ) : (
+        <div
+          style={{
+            fontFamily: "var(--mono)",
+            fontSize: size,
+            letterSpacing: "-0.03em",
+            marginTop: 7,
+            lineHeight: 1.15,
+            color: "var(--paper)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {value}
+        </div>
+      )}
+      {hint && <div style={{ color: "var(--faint)", fontSize: 11.5, marginTop: 3 }}>{hint}</div>}
+    </div>
+  );
+}
+
+/** Blocks, not a spinner: the table's own grid, breathing. */
+function TableSkeleton({ rows = 3, cols = 4 }: { rows?: number; cols?: number }) {
+  return (
+    <div style={{ padding: "14px 14px", display: "grid", gap: 14 }}>
+      {Array.from({ length: rows }).map((_, row) => (
+        <div
+          key={row}
+          style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 16, alignItems: "center" }}
+        >
+          <div className="skeleton" style={{ height: 12, width: 64 }} />
+          {Array.from({ length: cols - 1 }).map((__, col) => (
+            <div key={col} className="skeleton" style={{ height: 11, width: col === 0 ? "66%" : "44%" }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Notice({
+  kind,
+  text,
+  onClose,
+}: {
+  kind: "ok" | "brick";
+  text: string;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      role={kind === "brick" ? "alert" : "status"}
+      style={{
+        marginBottom: 12,
+        padding: "9px 12px",
+        borderRadius: "var(--r-sm)",
+        border: "1px solid var(--rule-strong)",
+        background: kind === "brick" ? "var(--brick-soft)" : "var(--ok-soft)",
+        color: kind === "brick" ? "var(--brick)" : "var(--ok)",
+        fontSize: 12.5,
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: 12,
+      }}
+    >
+      <span style={{ wordBreak: "break-word" }}>{text}</span>
+      <button className="btn ghost sm" onClick={onClose} style={{ flexShrink: 0 }}>
+        Fermer
+      </button>
+    </div>
+  );
+}
+
+type MenuItem = {
+  label: string;
+  onSelect: () => void;
+  disabled?: boolean;
+  title?: string;
+  danger?: boolean;
+  checked?: boolean;
+};
+
+/**
+ * The row's secondary actions, behind one glyph.
+ *
+ * The panel is portalled and positioned from the trigger's rectangle: a
+ * dropdown inside `.card` (overflow: hidden) would be clipped by the table.
+ */
+function RowMenu({ items, label }: { items: MenuItem[]; label: string }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (menuRef.current?.contains(target) || triggerRef.current?.contains(target))) return;
+      setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const close = () => setOpen(false);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const estimated = items.length * 28 + 12;
+    const below = window.innerHeight - rect.bottom;
+    setPos({
+      top: below >= estimated + 8 ? rect.bottom + 6 : Math.max(10, rect.top - estimated - 6),
+      right: Math.max(10, window.innerWidth - rect.right),
+    });
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="btn ghost sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={toggle}
+        style={{
+          width: 28,
+          padding: 0,
+          flexShrink: 0,
+          fontSize: 14,
+          lineHeight: 1,
+          color: open ? "var(--paper)" : "var(--muted)",
+        }}
+      >
+        …
+      </button>
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={label}
+            className="card-raised anim-pop"
+            style={{
+              position: "fixed",
+              top: pos.top,
+              right: pos.right,
+              zIndex: 80,
+              minWidth: 212,
+              padding: 4,
+              boxShadow: "var(--shadow-pop)",
+            }}
+          >
+            {items.map((item, index) => (
+              <Fragment key={item.label}>
+                {item.danger && index > 0 && <hr className="hairline" style={{ margin: "4px 2px" }} />}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="btn ghost sm"
+                  disabled={item.disabled}
+                  title={item.title}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onSelect();
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "0 9px",
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                    fontSize: 12.5,
+                    fontWeight: 450,
+                    color: item.checked
+                      ? "var(--signal)"
+                      : item.danger
+                        ? "var(--brick)"
+                        : "var(--paper)",
+                  }}
+                >
+                  {item.checked ? `✓ ${item.label}` : item.label}
+                </button>
+              </Fragment>
+            ))}
+          </div>,
+          document.body
+        )}
+    </>
+  );
 }
 
 function WorkflowSettings({
@@ -195,40 +436,43 @@ function WorkflowSettings({
   const error = localError ?? saveError;
 
   return (
-    <form onSubmit={submit} style={{ padding: "12px 14px" }}>
-      <label className="eyebrow" htmlFor="settings-name">
-        Nom
-      </label>
-      <input
-        id="settings-name"
-        className="input"
-        style={{ marginTop: 4, marginBottom: 12 }}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        required
-      />
+    <form onSubmit={submit} style={{ padding: "16px 16px 14px" }}>
+      <div className="eyebrow">Identité</div>
 
-      <label className="eyebrow" htmlFor="settings-description">
-        Description
-      </label>
-      <textarea
-        id="settings-description"
-        className="input"
-        style={{ marginTop: 4, marginBottom: 12 }}
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        placeholder="Ce que fait ce workflow, en une phrase."
-      />
+      <div style={{ marginTop: 10 }}>
+        <label className="eyebrow" htmlFor="settings-name" style={FIELD_LABEL}>
+          Nom
+        </label>
+        <input
+          id="settings-name"
+          className="input"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          required
+        />
+      </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.4fr", gap: 10, marginBottom: 12 }}>
+      <div style={{ marginTop: 12 }}>
+        <label className="eyebrow" htmlFor="settings-description" style={FIELD_LABEL}>
+          Description
+        </label>
+        <textarea
+          id="settings-description"
+          className="input"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="Ce que fait ce workflow, en une phrase."
+        />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.4fr", gap: 12, marginTop: 12 }}>
         <div>
-          <label className="eyebrow" htmlFor="settings-status">
+          <label className="eyebrow" htmlFor="settings-status" style={FIELD_LABEL}>
             Statut
           </label>
           <select
             id="settings-status"
             className="input"
-            style={{ marginTop: 4 }}
             value={status}
             onChange={(event) => setStatus(event.target.value as Workflow["status"])}
           >
@@ -239,13 +483,12 @@ function WorkflowSettings({
           </select>
         </div>
         <div>
-          <label className="eyebrow" htmlFor="settings-concurrency">
+          <label className="eyebrow" htmlFor="settings-concurrency" style={FIELD_LABEL}>
             Concurrence max.
           </label>
           <input
             id="settings-concurrency"
             className="input"
-            style={{ marginTop: 4 }}
             type="number"
             min={1}
             max={100}
@@ -255,13 +498,12 @@ function WorkflowSettings({
           />
         </div>
         <div>
-          <label className="eyebrow" htmlFor="settings-tags">
+          <label className="eyebrow" htmlFor="settings-tags" style={FIELD_LABEL}>
             Tags (séparés par des virgules)
           </label>
           <input
             id="settings-tags"
             className="input"
-            style={{ marginTop: 4 }}
             placeholder="facturation, quotidien"
             value={tags}
             onChange={(event) => setTags(event.target.value)}
@@ -269,31 +511,31 @@ function WorkflowSettings({
         </div>
       </div>
 
-      <div className="eyebrow" style={{ marginBottom: 6 }}>
-        Alertes d&apos;échec
+      <hr className="hairline" style={{ margin: "18px 0 14px" }} />
+
+      <div className="eyebrow">Alertes d&apos;échec</div>
+
+      <div style={{ marginTop: 10 }}>
+        <label className="eyebrow" htmlFor="settings-failure-url" style={FIELD_LABEL}>
+          Webhook d&apos;alerte (URL)
+        </label>
+        <input
+          id="settings-failure-url"
+          className="input"
+          placeholder="https://hooks.slack.com/services/…"
+          value={failureUrl}
+          onChange={(event) => setFailureUrl(event.target.value)}
+        />
       </div>
 
-      <label className="eyebrow" htmlFor="settings-failure-url" style={{ textTransform: "none", letterSpacing: 0 }}>
-        Webhook d&apos;alerte (URL)
-      </label>
-      <input
-        id="settings-failure-url"
-        className="input"
-        style={{ marginTop: 4, marginBottom: 10 }}
-        placeholder="https://hooks.slack.com/services/…"
-        value={failureUrl}
-        onChange={(event) => setFailureUrl(event.target.value)}
-      />
-
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 12, marginTop: 12 }}>
         <div>
-          <label className="eyebrow" htmlFor="settings-failure-format">
+          <label className="eyebrow" htmlFor="settings-failure-format" style={FIELD_LABEL}>
             Format
           </label>
           <select
             id="settings-failure-format"
             className="input"
-            style={{ marginTop: 4 }}
             value={failureFormat}
             onChange={(event) => setFailureFormat(event.target.value as "generic" | "slack" | "discord")}
           >
@@ -303,13 +545,12 @@ function WorkflowSettings({
           </select>
         </div>
         <div>
-          <label className="eyebrow" htmlFor="settings-threshold-count">
+          <label className="eyebrow" htmlFor="settings-threshold-count" style={FIELD_LABEL}>
             Seuil — échecs
           </label>
           <input
             id="settings-threshold-count"
             className="input"
-            style={{ marginTop: 4 }}
             type="number"
             min={2}
             max={100}
@@ -319,13 +560,12 @@ function WorkflowSettings({
           />
         </div>
         <div>
-          <label className="eyebrow" htmlFor="settings-threshold-minutes">
+          <label className="eyebrow" htmlFor="settings-threshold-minutes" style={FIELD_LABEL}>
             Fenêtre (min)
           </label>
           <input
             id="settings-threshold-minutes"
             className="input"
-            style={{ marginTop: 4 }}
             type="number"
             min={1}
             max={1440}
@@ -336,30 +576,20 @@ function WorkflowSettings({
         </div>
       </div>
 
-      <div style={{ color: "var(--faint)", fontSize: 11, marginTop: 6 }}>
+      <div style={{ color: "var(--faint)", fontSize: 11.5, marginTop: 8, lineHeight: 1.55 }}>
         Un webhook annonce chaque run échoué. Le seuil (N échecs en M minutes) ajoute un seul événement
-        <span className="mono"> workflow.failure_threshold</span> par fenêtre. Vider l&apos;URL retire le canal
-        et le seuil.
+        <span className="mono"> workflow.failure_threshold</span> par fenêtre. Vider l&apos;URL retire le
+        canal et le seuil.
       </div>
 
       {error && (
-        <div
-          role="alert"
-          style={{
-            marginTop: 10,
-            padding: "7px 9px",
-            border: "1px solid var(--brick)",
-            background: "var(--brick-soft)",
-            color: "var(--brick)",
-            fontSize: 12,
-          }}
-        >
-          {error}
+        <div style={{ marginTop: 12 }}>
+          <ErrorCard message={error} />
         </div>
       )}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
-        <button type="submit" className="btn primary" disabled={saving}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+        <button type="submit" className="btn" disabled={saving}>
           {saving ? "Enregistrement…" : "Enregistrer les réglages"}
         </button>
       </div>
@@ -447,18 +677,26 @@ function DiffView({ diff, steps }: { diff: WorkflowVersionDiff; steps: Step[] })
     summary.connections_removed;
 
   return (
-    <div className="card" style={{ padding: "12px 14px", marginTop: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+    <div className="card" style={{ padding: "12px 14px", marginTop: 10 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
         <div>
-          <div className="eyebrow">
-            <GitCompare size={11} style={{ verticalAlign: "-1px", marginRight: 4 }} />
+          <div className="eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <GitCompare size={11} />
             Diff {diff.from.version_number} → {diff.to.version_number}
           </div>
-          <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 2 }}>
+          <div style={{ color: "var(--muted)", fontSize: 11.5, marginTop: 3 }}>
             {fmtDate(diff.from.created_at)} → {fmtDate(diff.to.created_at)}
           </div>
         </div>
-        <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
+        <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--faint)" }}>
           {summary.steps_added} + · {summary.steps_removed} − · {summary.steps_changed} ~ ·{" "}
           {summary.connections_added} liens+ · {summary.connections_removed} liens−
         </span>
@@ -467,35 +705,39 @@ function DiffView({ diff, steps }: { diff: WorkflowVersionDiff; steps: Step[] })
       {total === 0 && <Empty>Aucune différence entre ces deux définitions.</Empty>}
 
       {diff.steps.added.length > 0 && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 12 }}>
           <div className="eyebrow" style={{ color: "var(--ok)" }}>
             Étapes ajoutées
           </div>
           {diff.steps.added.map((step) => (
             <div key={step.id} className="mono" style={{ fontSize: 11, padding: "2px 0" }}>
               + {step.label ?? "—"}{" "}
-              <span style={{ color: "var(--faint)" }}>{step.step_type ?? ""} #{step.id}</span>
+              <span style={{ color: "var(--faint)" }}>
+                {step.step_type ?? ""} #{step.id}
+              </span>
             </div>
           ))}
         </div>
       )}
 
       {diff.steps.removed.length > 0 && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 12 }}>
           <div className="eyebrow" style={{ color: "var(--brick)" }}>
             Étapes supprimées
           </div>
           {diff.steps.removed.map((step) => (
             <div key={step.id} className="mono" style={{ fontSize: 11, padding: "2px 0" }}>
               − {step.label ?? "—"}{" "}
-              <span style={{ color: "var(--faint)" }}>{step.step_type ?? ""} #{step.id}</span>
+              <span style={{ color: "var(--faint)" }}>
+                {step.step_type ?? ""} #{step.id}
+              </span>
             </div>
           ))}
         </div>
       )}
 
       {diff.steps.changed.length > 0 && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 12 }}>
           <div className="eyebrow" style={{ color: "var(--ochre)" }}>
             Étapes modifiées
           </div>
@@ -514,15 +756,23 @@ function DiffView({ diff, steps }: { diff: WorkflowVersionDiff; steps: Step[] })
       )}
 
       {(diff.connections.added.length > 0 || diff.connections.removed.length > 0) && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 12 }}>
           <div className="eyebrow">Liens</div>
           {diff.connections.added.map((connection, index) => (
-            <div key={`a-${connection.from_step_id}-${connection.to_step_id}-${index}`} className="mono" style={{ fontSize: 11, color: "var(--ok)", padding: "2px 0" }}>
+            <div
+              key={`a-${connection.from_step_id}-${connection.to_step_id}-${index}`}
+              className="mono"
+              style={{ fontSize: 11, color: "var(--ok)", padding: "2px 0" }}
+            >
               + {stepLabelOf(connection.from_step_id, steps)} → {stepLabelOf(connection.to_step_id, steps)}
             </div>
           ))}
           {diff.connections.removed.map((connection, index) => (
-            <div key={`r-${connection.from_step_id}-${connection.to_step_id}-${index}`} className="mono" style={{ fontSize: 11, color: "var(--brick)", padding: "2px 0" }}>
+            <div
+              key={`r-${connection.from_step_id}-${connection.to_step_id}-${index}`}
+              className="mono"
+              style={{ fontSize: 11, color: "var(--brick)", padding: "2px 0" }}
+            >
               − {stepLabelOf(connection.from_step_id, steps)} → {stepLabelOf(connection.to_step_id, steps)}
             </div>
           ))}
@@ -538,13 +788,21 @@ function Section({
   actions,
 }: {
   title: string;
-  children: React.ReactNode;
-  actions?: React.ReactNode;
+  children: ReactNode;
+  actions?: ReactNode;
 }) {
   return (
-    <div style={{ marginBottom: 18 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-        <h2 style={{ fontSize: 14, fontWeight: 600 }}>{title}</h2>
+    <div style={{ marginBottom: 20 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: 12,
+          marginBottom: 8,
+        }}
+      >
+        <h2 style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>{title}</h2>
         {actions}
       </div>
       {children}
@@ -559,6 +817,7 @@ export default function WorkflowDetail() {
   const workflowId = Number(params.id);
   const validId = Number.isFinite(workflowId) && workflowId > 0;
   const isAdmin = getUser()?.role === "admin";
+  const compareRef = useRef<HTMLDivElement>(null);
 
   const [tab, setTab] = useState<Tab>("steps");
   const [notice, setNotice] = useState<{ kind: "ok" | "brick"; text: string } | null>(null);
@@ -778,35 +1037,45 @@ export default function WorkflowDetail() {
     setDiffTo(to);
   };
 
+  const pickDiff = (versionId: number, side: "from" | "to") => {
+    if (side === "from") setDiffFrom(versionId);
+    else setDiffTo(versionId);
+    compareRef.current?.scrollIntoView({ block: "nearest" });
+  };
+
   const versionSelectValue = (value: number | null): string => (value === null ? "" : String(value));
+
+  const restoringId = restoreMutation.isPending ? restoreMutation.variables : undefined;
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-        <Link to="/workflows" className="btn ghost sm">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <Link to="/workflows" className="btn ghost sm" title="Retour à la liste des workflows">
           <ArrowLeft size={12} /> Workflows
         </Link>
-        <span className="eyebrow">02 — atelier · workflow #{workflowId}</span>
+        <span className="eyebrow">02 — atelier</span>
       </div>
 
       {workflowQuery.isError && (
         <div style={{ marginBottom: 12 }}>
           <ErrorCard message={`Workflow illisible : ${errorMessage(workflowQuery.error)}`} />
-          <button className="btn sm" style={{ marginTop: 8 }} onClick={() => void workflowQuery.refetch()}>
+          <button className="btn sm" style={{ marginTop: 10 }} onClick={() => void workflowQuery.refetch()}>
             Réessayer
           </button>
         </div>
       )}
 
       {workflowQuery.isLoading && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)", fontSize: 12, padding: 12 }}>
-          <span className="spinner" /> Chargement…
+        <div style={{ marginBottom: 20 }}>
+          <div className="skeleton" style={{ height: 10, width: 120 }} />
+          <div className="skeleton" style={{ height: 28, width: 300, marginTop: 10 }} />
+          <div className="skeleton" style={{ height: 12, width: 230, marginTop: 12 }} />
         </div>
       )}
 
       {workflow && (
         <PageHeader
-          eyebrow={`workflow #${workflow.id} · ${STATUS_META[workflow.status].label}`}
+          eyebrow={`workflow #${workflow.id}`}
           title={workflow.name}
           actions={
             <>
@@ -821,15 +1090,25 @@ export default function WorkflowDetail() {
                 </button>
               )}
               <button
-                className="btn"
-                disabled={executeMutation.isPending || steps.length === 0}
+                className={isAdmin ? "btn" : "btn primary"}
+                disabled={executeMutation.isPending || stepsQuery.isLoading || steps.length === 0}
                 onClick={() => executeMutation.mutate()}
-                title={steps.length === 0 ? "Ajoutez une étape avant de lancer" : "Lancer une exécution manuelle"}
+                title={
+                  stepsQuery.isLoading
+                    ? "Chargement des étapes…"
+                    : steps.length === 0
+                      ? "Ajoutez une étape avant de lancer"
+                      : "Lancer une exécution manuelle"
+                }
               >
-                Lancer
+                {executeMutation.isPending ? "Lancement…" : "Lancer"}
               </button>
-              <Link className="btn" to={`/workflows/${workflow.id}/build`}>
-                Éditer dans le builder
+              <Link
+                className="btn"
+                to={`/workflows/${workflow.id}/build`}
+                title="Éditer le graphe dans le builder"
+              >
+                Builder
               </Link>
               <button
                 className="btn ghost"
@@ -847,81 +1126,82 @@ export default function WorkflowDetail() {
             <span className={`pill ${STATUS_META[workflow.status].ink}`}>
               {STATUS_META[workflow.status].label}
             </span>
-            <span>Mis à jour {fmtRelative(workflow.updated_at)}</span>
+            <span title={fmtDate(workflow.updated_at)}>Mis à jour {fmtRelative(workflow.updated_at)}</span>
             {workflow.description && <span>· {workflow.description}</span>}
           </div>
         </PageHeader>
       )}
 
-      {notice && (
-        <div
-          role={notice.kind === "brick" ? "alert" : "status"}
-          style={{
-            marginBottom: 12,
-            padding: "8px 10px",
-            border: `1px solid ${notice.kind === "brick" ? "var(--brick)" : "var(--ok)"}`,
-            background: notice.kind === "brick" ? "var(--brick-soft)" : "var(--ok-soft)",
-            color: notice.kind === "brick" ? "var(--brick)" : "var(--ok)",
-            fontSize: 12,
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 12,
-            alignItems: "center",
-          }}
-        >
-          <span style={{ wordBreak: "break-all" }}>{notice.text}</span>
-          <button className="btn ghost sm" onClick={() => setNotice(null)}>
-            Fermer
-          </button>
-        </div>
-      )}
+      {notice && <Notice kind={notice.kind} text={notice.text} onClose={() => setNotice(null)} />}
 
       {workflow && (
         <>
           <div
-            className="card"
-            style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", marginBottom: 14 }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+              gap: 12,
+              marginBottom: 18,
+            }}
           >
-            <div style={{ padding: "9px 12px", borderRight: "1px solid var(--rule)" }}>
-              <div className="eyebrow">Étapes</div>
-              <div className="mono" style={{ fontSize: 18 }}>
-                {stepsQuery.isLoading ? "…" : steps.length}
-              </div>
-            </div>
-            <div style={{ padding: "9px 12px", borderRight: "1px solid var(--rule)" }}>
-              <div className="eyebrow">Connexions</div>
-              <div className="mono" style={{ fontSize: 18 }}>
-                {connectionsQuery.isLoading ? "…" : connections.length}
-              </div>
-            </div>
-            <div style={{ padding: "9px 12px", borderRight: "1px solid var(--rule)" }}>
-              <div className="eyebrow">Concurrence max</div>
-              <div className="mono" style={{ fontSize: 18 }}>
-                {workflow.max_concurrent ?? "—"}
-              </div>
-            </div>
-            <div style={{ padding: "9px 12px" }}>
-              <div className="eyebrow">Dernière mise à jour</div>
-              <div className="mono" style={{ fontSize: 12, marginTop: 4 }} title={fmtDate(workflow.updated_at)}>
-                {fmtRelative(workflow.updated_at)}
-              </div>
-            </div>
+            <Tile
+              label="Étapes"
+              value={stepsQuery.isLoading ? "" : String(steps.length)}
+              hint="dans le graphe"
+              loading={stepsQuery.isLoading}
+            />
+            <Tile
+              label="Connexions"
+              value={connectionsQuery.isLoading ? "" : String(connections.length)}
+              hint="liens entre étapes"
+              loading={connectionsQuery.isLoading}
+            />
+            <Tile
+              label="Concurrence max"
+              value={workflow.max_concurrent != null ? String(workflow.max_concurrent) : "—"}
+              hint={workflow.max_concurrent != null ? "runs simultanés" : "sans limite"}
+            />
+            <Tile
+              label="Dernière mise à jour"
+              value={fmtRelative(workflow.updated_at)}
+              hint={fmtDate(workflow.updated_at)}
+              size={17}
+            />
           </div>
 
-          <div style={{ display: "flex", gap: 2, borderBottom: "1px solid var(--rule)", marginBottom: 14 }}>
+          <div
+            role="tablist"
+            aria-label="Sections du workflow"
+            style={{
+              display: "flex",
+              gap: 2,
+              flexWrap: "wrap",
+              borderBottom: "1px solid var(--rule)",
+              marginBottom: 16,
+            }}
+          >
             {TABS.map((entry) => {
               const active = tab === entry.key;
               return (
                 <button
                   key={entry.key}
-                  className="btn ghost sm"
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setTab(entry.key)}
-                  aria-pressed={active}
                   style={{
+                    background: "none",
+                    border: 0,
                     borderBottom: active ? "2px solid var(--signal)" : "2px solid transparent",
+                    marginBottom: -1,
+                    padding: "8px 12px",
+                    cursor: "pointer",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10.5,
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
                     color: active ? "var(--paper)" : "var(--muted)",
-                    borderRadius: 0,
-                    height: 30,
+                    transition: "color var(--fast) var(--ease), border-color var(--fast) var(--ease)",
                   }}
                 >
                   {entry.label}
@@ -931,137 +1211,142 @@ export default function WorkflowDetail() {
           </div>
 
           {tab === "steps" && (
-            <>
-              <Section
-                title="Étapes"
-                actions={
-                  <Link className="btn sm" to={`/workflows/${workflow.id}/build`}>
-                    Éditer dans le builder
-                  </Link>
-                }
-              >
-                <div className="card">
-                  {stepsQuery.isError && (
-                    <div style={{ padding: 10 }}>
-                      <ErrorCard message={`Étapes illisibles : ${errorMessage(stepsQuery.error)}`} />
-                    </div>
-                  )}
-                  {stepsQuery.isLoading && <Empty>Chargement…</Empty>}
-                  {stepsQuery.data && steps.length === 0 && (
-                    <Empty>
-                      Ce workflow n&apos;a aucune étape. Ouvrez le builder pour en ajouter.
-                    </Empty>
-                  )}
-                  {steps.length > 0 && (
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>#</th>
-                          <th>Libellé</th>
-                          <th>Type</th>
-                          <th>Config</th>
+            <Section
+              title="Étapes"
+              actions={
+                <Link className="btn sm" to={`/workflows/${workflow.id}/build`}>
+                  Ouvrir le builder
+                </Link>
+              }
+            >
+              <div className="card">
+                {stepsQuery.isError && (
+                  <div style={{ padding: 12 }}>
+                    <ErrorCard message={`Étapes illisibles : ${errorMessage(stepsQuery.error)}`} />
+                  </div>
+                )}
+                {stepsQuery.isLoading && <TableSkeleton rows={3} cols={4} />}
+                {stepsQuery.data && steps.length === 0 && (
+                  <Empty>
+                    Ce workflow n&apos;a aucune étape.{" "}
+                    <Link to={`/workflows/${workflow.id}/build`}>Ouvrez le builder pour en ajouter.</Link>
+                  </Empty>
+                )}
+                {steps.length > 0 && (
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Libellé</th>
+                        <th>Type</th>
+                        <th>Config</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {steps.map((step) => (
+                        <tr key={step.id}>
+                          <td className="mono" style={{ color: "var(--faint)" }}>
+                            {step.id}
+                          </td>
+                          <td>
+                            <strong style={{ fontWeight: 600 }}>{stepName(step)}</strong>
+                          </td>
+                          <td>
+                            <span className={`pill ${TRIGGER_TYPES.has(step.step_type) ? "signal" : "idle"}`}>
+                              {step.step_type}
+                            </span>
+                          </td>
+                          <td style={{ maxWidth: 380 }}>
+                            <code className="mono" style={{ color: "var(--faint)", fontSize: 11, wordBreak: "break-all" }}>
+                              {JSON.stringify(step.config ?? {}).slice(0, 140)}
+                            </code>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {steps.map((step) => (
-                          <tr key={step.id}>
-                            <td className="mono">{step.id}</td>
-                            <td>
-                              <strong>{stepName(step)}</strong>
-                            </td>
-                            <td>
-                              <span className={`pill ${TRIGGER_TYPES.has(step.step_type) ? "signal" : "idle"}`}>
-                                {step.step_type}
-                              </span>
-                            </td>
-                            <td className="mono" style={{ color: "var(--faint)", fontSize: 11, maxWidth: 360 }}>
-                              <code style={{ wordBreak: "break-all" }}>
-                                {JSON.stringify(step.config ?? {}).slice(0, 140)}
-                              </code>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </Section>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </Section>
+          )}
 
-              <Section title="Connexions">
-                <div className="card">
-                  {connectionsQuery.isError && (
-                    <div style={{ padding: 10 }}>
-                      <ErrorCard message={`Connexions illisibles : ${errorMessage(connectionsQuery.error)}`} />
-                    </div>
-                  )}
-                  {connectionsQuery.isLoading && <Empty>Chargement…</Empty>}
-                  {connectionsQuery.data && connections.length === 0 && (
-                    <Empty>Aucune connexion entre les étapes.</Empty>
-                  )}
-                  {connections.length > 0 && (
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>Source</th>
-                          <th />
-                          <th>Cible</th>
-                          <th>Type</th>
-                          <th style={{ textAlign: "right" }} />
+          {tab === "connections" && (
+            <Section title="Connexions">
+              <div className="card">
+                {connectionsQuery.isError && (
+                  <div style={{ padding: 12 }}>
+                    <ErrorCard message={`Connexions illisibles : ${errorMessage(connectionsQuery.error)}`} />
+                  </div>
+                )}
+                {connectionsQuery.isLoading && <TableSkeleton rows={3} cols={4} />}
+                {connectionsQuery.data && connections.length === 0 && (
+                  <Empty>Aucune connexion entre les étapes.</Empty>
+                )}
+                {connections.length > 0 && (
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Source</th>
+                        <th />
+                        <th>Cible</th>
+                        <th>Type</th>
+                        <th style={{ textAlign: "right" }} />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {connections.map((connection: StepConnection) => (
+                        <tr key={connection.id}>
+                          <td>{stepLabelOf(connection.source_step_id, steps)}</td>
+                          <td className="mono" style={{ color: "var(--faint)" }}>
+                            →
+                          </td>
+                          <td>{stepLabelOf(connection.target_step_id, steps)}</td>
+                          <td>
+                            <span className={`pill ${connection.type === "error" ? "brick" : "ok"}`}>
+                              {connection.type}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <button
+                              className="btn ghost sm"
+                              disabled={deleteConnectionMutation.isPending}
+                              onClick={() => {
+                                if (window.confirm("Supprimer cette connexion ?")) {
+                                  deleteConnectionMutation.mutate(connection.id);
+                                }
+                              }}
+                              title="Supprimer la connexion"
+                              aria-label="Supprimer la connexion"
+                              style={{ color: "var(--faint)", padding: "0 7px" }}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {connections.map((connection: StepConnection) => (
-                          <tr key={connection.id}>
-                            <td>{stepLabelOf(connection.source_step_id, steps)}</td>
-                            <td className="mono" style={{ color: "var(--faint)" }}>
-                              →
-                            </td>
-                            <td>{stepLabelOf(connection.target_step_id, steps)}</td>
-                            <td>
-                              <span className={`pill ${connection.type === "error" ? "brick" : "ok"}`}>
-                                {connection.type}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <button
-                                className="btn sm danger"
-                                disabled={deleteConnectionMutation.isPending}
-                                onClick={() => {
-                                  if (window.confirm("Supprimer cette connexion ?")) {
-                                    deleteConnectionMutation.mutate(connection.id);
-                                  }
-                                }}
-                                title="Supprimer la connexion"
-                              >
-                                <Trash2 size={11} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </Section>
-            </>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </Section>
           )}
 
           {tab === "runs" && (
             <Section
               title="Exécutions"
               actions={
-                <Link to="/runs" style={{ fontSize: 11 }}>
+                <Link to="/runs" style={{ fontSize: 12 }}>
                   toutes les exécutions →
                 </Link>
               }
             >
               <div className="card">
                 {executionsQuery.isError && (
-                  <div style={{ padding: 10 }}>
+                  <div style={{ padding: 12 }}>
                     <ErrorCard message={`Exécutions illisibles : ${errorMessage(executionsQuery.error)}`} />
                   </div>
                 )}
-                {executionsQuery.isLoading && <Empty>Chargement…</Empty>}
+                {executionsQuery.isLoading && <TableSkeleton rows={3} cols={5} />}
                 {executionsQuery.data && runs.length === 0 && (
                   <Empty>Aucune exécution pour ce workflow.</Empty>
                 )}
@@ -1079,13 +1364,18 @@ export default function WorkflowDetail() {
                     <tbody>
                       {runs.map((run) => (
                         <tr key={run.id}>
-                          <td className="mono">
+                          <td
+                            className="mono"
+                            style={{ borderLeft: `2px solid ${ruleInk(run.status)}` }}
+                          >
                             <Link to={`/runs/${run.id}`}>{run.id}</Link>
                           </td>
                           <td>
                             <StatusPill status={run.status} />
                           </td>
-                          <td style={{ color: "var(--muted)" }}>{run.triggered_by}</td>
+                          <td style={{ color: "var(--muted)" }}>
+                            {TRIGGER_LABEL[run.triggered_by] ?? run.triggered_by}
+                          </td>
                           <td className="mono">{fmtDuration(run.duration_ms)}</td>
                           <td style={{ color: "var(--faint)" }} title={fmtDate(run.created_at)}>
                             {fmtRelative(run.created_at)}
@@ -1105,7 +1395,7 @@ export default function WorkflowDetail() {
                 title="Historique de versions"
                 actions={
                   <button
-                    className="btn sm ghost"
+                    className="btn ghost sm"
                     onClick={() => void versionsQuery.refetch()}
                     disabled={versionsQuery.isFetching}
                     title="Rafraîchir l'historique"
@@ -1116,15 +1406,11 @@ export default function WorkflowDetail() {
               >
                 <div className="card">
                   {versionsQuery.isError && (
-                    <div style={{ padding: 10 }}>
+                    <div style={{ padding: 12 }}>
                       <ErrorCard message={`Versions illisibles : ${errorMessage(versionsQuery.error)}`} />
                     </div>
                   )}
-                  {versionsQuery.isLoading && (
-                    <div style={{ padding: 18, display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12 }}>
-                      <span className="spinner" /> Chargement…
-                    </div>
-                  )}
+                  {versionsQuery.isLoading && <TableSkeleton rows={3} cols={5} />}
                   {versionsQuery.data && versions.length === 0 && (
                     <Empty>
                       Aucune version épinglée. Déployer le workflow en épingle une première.
@@ -1145,10 +1431,10 @@ export default function WorkflowDetail() {
                       <tbody>
                         {versions.map((version: WorkflowVersionRow) => (
                           <tr key={version.id}>
-                            <td className="mono">
+                            <td className="mono" style={{ whiteSpace: "nowrap" }}>
                               v{version.version_number}
                               {version.is_current && (
-                                <span className="pill ok" style={{ marginLeft: 6 }}>
+                                <span className="pill ok" style={{ marginLeft: 8 }}>
                                   courante
                                 </span>
                               )}
@@ -1159,30 +1445,15 @@ export default function WorkflowDetail() {
                             <td className="mono">{version.steps}</td>
                             <td className="mono">{version.connections}</td>
                             <td className="mono">{version.executions_count}</td>
-                            <td>
-                              <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", flexWrap: "wrap" }}>
-                                <button
-                                  className="btn sm ghost"
-                                  onClick={() => setDiffFrom(version.id)}
-                                  title="Choisir comme version de départ du diff"
-                                  style={{
-                                    borderColor: diffFrom === version.id ? "var(--signal)" : "transparent",
-                                    color: diffFrom === version.id ? "var(--signal)" : undefined,
-                                  }}
-                                >
-                                  départ
-                                </button>
-                                <button
-                                  className="btn sm ghost"
-                                  onClick={() => setDiffTo(version.id)}
-                                  title="Choisir comme version d'arrivée du diff"
-                                  style={{
-                                    borderColor: diffTo === version.id ? "var(--signal)" : "transparent",
-                                    color: diffTo === version.id ? "var(--signal)" : undefined,
-                                  }}
-                                >
-                                  arrivée
-                                </button>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: 4,
+                                  justifyContent: "flex-end",
+                                  alignItems: "center",
+                                }}
+                              >
                                 <button
                                   className="btn sm"
                                   disabled={!isAdmin || restoreMutation.isPending || version.is_current}
@@ -1203,8 +1474,25 @@ export default function WorkflowDetail() {
                                         : "Restaurer cette version comme nouvelle version"
                                   }
                                 >
-                                  {restoreMutation.isPending ? "…" : "Restaurer"}
+                                  {restoringId === version.id ? "…" : "Restaurer"}
                                 </button>
+                                <RowMenu
+                                  label={`Plus d'actions pour la version ${version.version_number}`}
+                                  items={[
+                                    {
+                                      label: "Diff : départ",
+                                      onSelect: () => pickDiff(version.id, "from"),
+                                      checked: diffFrom === version.id,
+                                      title: "Choisir comme version de départ du diff",
+                                    },
+                                    {
+                                      label: "Diff : arrivée",
+                                      onSelect: () => pickDiff(version.id, "to"),
+                                      checked: diffTo === version.id,
+                                      title: "Choisir comme version d'arrivée du diff",
+                                    },
+                                  ]}
+                                />
                               </div>
                             </td>
                           </tr>
@@ -1215,137 +1503,174 @@ export default function WorkflowDetail() {
                 </div>
               </Section>
 
-              <Section title="Comparer deux versions">
-                <div
-                  className="card"
-                  style={{ padding: "10px 12px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}
-                >
-                  <label className="eyebrow" htmlFor="diff-from">
-                    De
-                  </label>
-                  <select
-                    id="diff-from"
-                    className="input"
-                    style={{ width: 140 }}
-                    value={versionSelectValue(diffFrom)}
-                    onChange={(event) => setDiffFrom(event.target.value === "" ? null : Number(event.target.value))}
-                  >
-                    <option value="">—</option>
-                    {versions.map((version) => (
-                      <option key={version.id} value={version.id}>
-                        v{version.version_number}
-                      </option>
-                    ))}
-                  </select>
-                  <label className="eyebrow" htmlFor="diff-to">
-                    à
-                  </label>
-                  <select
-                    id="diff-to"
-                    className="input"
-                    style={{ width: 140 }}
-                    value={versionSelectValue(diffTo)}
-                    onChange={(event) => setDiffTo(event.target.value === "" ? null : Number(event.target.value))}
-                  >
-                    <option value="">—</option>
-                    {versions.map((version) => (
-                      <option key={version.id} value={version.id}>
-                        v{version.version_number}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="btn"
-                    disabled={diffFrom === null || diffTo === null || diffFrom === diffTo}
-                    onClick={() => {
-                      if (diffFrom !== null && diffTo !== null) runDiff(diffFrom, diffTo);
+              <div ref={compareRef}>
+                <Section title="Comparer deux versions">
+                  <div
+                    className="card"
+                    style={{
+                      padding: "10px 12px",
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "center",
+                      flexWrap: "wrap",
                     }}
                   >
-                    <GitCompare size={12} /> Comparer
-                  </button>
-                </div>
+                    <label className="eyebrow" htmlFor="diff-from">
+                      De
+                    </label>
+                    <select
+                      id="diff-from"
+                      className="input"
+                      style={{ width: 132 }}
+                      value={versionSelectValue(diffFrom)}
+                      onChange={(event) =>
+                        setDiffFrom(event.target.value === "" ? null : Number(event.target.value))
+                      }
+                    >
+                      <option value="">—</option>
+                      {versions.map((version) => (
+                        <option key={version.id} value={version.id}>
+                          v{version.version_number}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="eyebrow" htmlFor="diff-to">
+                      à
+                    </label>
+                    <select
+                      id="diff-to"
+                      className="input"
+                      style={{ width: 132 }}
+                      value={versionSelectValue(diffTo)}
+                      onChange={(event) =>
+                        setDiffTo(event.target.value === "" ? null : Number(event.target.value))
+                      }
+                    >
+                      <option value="">—</option>
+                      {versions.map((version) => (
+                        <option key={version.id} value={version.id}>
+                          v{version.version_number}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="btn"
+                      disabled={diffFrom === null || diffTo === null || diffFrom === diffTo}
+                      onClick={() => {
+                        if (diffFrom !== null && diffTo !== null) runDiff(diffFrom, diffTo);
+                      }}
+                    >
+                      <GitCompare size={12} /> Comparer
+                    </button>
+                  </div>
 
-                {diffQuery.isError && (
-                  <div style={{ marginTop: 8 }}>
-                    <ErrorCard message={`Diff impossible : ${errorMessage(diffQuery.error)}`} />
-                  </div>
-                )}
-                {diffQuery.isFetching && (
-                  <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12 }}>
-                    <span className="spinner" /> Calcul du diff…
-                  </div>
-                )}
-                {diffQuery.data && diffFrom !== null && diffTo !== null && diffFrom !== diffTo && (
-                  <DiffView diff={diffQuery.data.data} steps={steps} />
-                )}
-              </Section>
+                  {diffQuery.isError && (
+                    <div style={{ marginTop: 10 }}>
+                      <ErrorCard message={`Diff impossible : ${errorMessage(diffQuery.error)}`} />
+                    </div>
+                  )}
+                  {diffQuery.isFetching && (
+                    <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className="spinner" />
+                      <span style={{ color: "var(--faint)", fontSize: 12 }}>Calcul du diff…</span>
+                    </div>
+                  )}
+                  {diffQuery.data &&
+                    diffFrom !== null &&
+                    diffTo !== null &&
+                    diffFrom !== diffTo && <DiffView diff={diffQuery.data.data} steps={steps} />}
+                </Section>
+              </div>
             </>
           )}
 
           {tab === "webhooks" && (
             <>
               <Section title="Webhooks">
-                <div className="card" style={{ padding: "10px 12px", marginBottom: 8 }}>
-                  <div style={{ color: "var(--muted)", fontSize: 12, marginBottom: 8 }}>
+                <div className="card" style={{ padding: "12px 14px", marginBottom: 12 }}>
+                  <div style={{ color: "var(--muted)", fontSize: 12.5 }}>
                     Un webhook entrant démarre un run à chaque POST sur son URL. Le corps JSON devient
                     l&apos;entrée de la première étape.
                   </div>
-                  {webhookTriggerSteps.length === 0 ? (
-                    <div style={{ color: "var(--muted)", fontSize: 12 }}>
-                      Aucune étape de type <span className="mono">webhook</span> dans ce workflow. Ajoutez-en une
-                      dans le <Link to={`/workflows/${workflowId}/build`}>builder</Link> pour obtenir une URL
-                      d&apos;entrée.
-                    </div>
-                  ) : availableWebhookSteps.length === 0 ? (
-                    <div style={{ color: "var(--muted)", fontSize: 12 }}>
-                      Toutes les étapes de type trigger ont déjà un webhook.
-                    </div>
-                  ) : (
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <label className="eyebrow" htmlFor="webhook-step">
-                        Étape trigger
-                      </label>
-                      <select
-                        id="webhook-step"
-                        className="input"
-                        style={{ width: 240 }}
-                        value={targetWebhookStep === null ? "" : String(targetWebhookStep.id)}
-                        onChange={(event) =>
-                          setWebhookStepId(event.target.value === "" ? null : Number(event.target.value))
-                        }
-                      >
-                        <option value="">— choisir —</option>
-                        {availableWebhookSteps.map((step) => (
-                          <option key={step.id} value={step.id}>
-                            #{step.id} · {stepName(step)}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        className="btn"
-                        disabled={
-                          createWebhookMutation.isPending ||
-                          webhooksQuery.isFetching ||
-                          targetWebhookStep === null
-                        }
-                        onClick={() => {
-                          if (targetWebhookStep !== null) createWebhookMutation.mutate(targetWebhookStep.id);
-                        }}
-                        title="Créer un webhook pour cette étape"
-                      >
-                        Créer le webhook
-                      </button>
-                    </div>
-                  )}
+                  <div style={{ marginTop: 10 }}>
+                    {webhookTriggerSteps.length === 0 ? (
+                      <div style={{ color: "var(--muted)", fontSize: 12.5 }}>
+                        Aucune étape de type <span className="mono">webhook</span> dans ce workflow.
+                        Ajoutez-en une dans le <Link to={`/workflows/${workflowId}/build`}>builder</Link>{" "}
+                        pour obtenir une URL d&apos;entrée.
+                      </div>
+                    ) : availableWebhookSteps.length === 0 ? (
+                      <div style={{ color: "var(--muted)", fontSize: 12.5 }}>
+                        Toutes les étapes de type trigger ont déjà un webhook.
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        <label className="eyebrow" htmlFor="webhook-step">
+                          Étape trigger
+                        </label>
+                        <select
+                          id="webhook-step"
+                          className="input"
+                          style={{ width: 240 }}
+                          value={targetWebhookStep === null ? "" : String(targetWebhookStep.id)}
+                          onChange={(event) =>
+                            setWebhookStepId(event.target.value === "" ? null : Number(event.target.value))
+                          }
+                        >
+                          <option value="">— choisir —</option>
+                          {availableWebhookSteps.map((step) => (
+                            <option key={step.id} value={step.id}>
+                              #{step.id} · {stepName(step)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className="btn"
+                          disabled={
+                            createWebhookMutation.isPending ||
+                            webhooksQuery.isFetching ||
+                            targetWebhookStep === null
+                          }
+                          onClick={() => {
+                            if (targetWebhookStep !== null) createWebhookMutation.mutate(targetWebhookStep.id);
+                          }}
+                          title="Créer un webhook pour cette étape"
+                        >
+                          Créer le webhook
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="card">
                   {webhooksQuery.isError && (
-                    <div style={{ padding: 10 }}>
+                    <div style={{ padding: 12 }}>
                       <ErrorCard message={`Webhooks illisibles : ${errorMessage(webhooksQuery.error)}`} />
                     </div>
                   )}
-                  {webhooksQuery.isLoading && <Empty>Chargement…</Empty>}
+                  {webhooksQuery.isLoading && (
+                    <div>
+                      {[0, 1].map((row) => (
+                        <div
+                          key={row}
+                          style={{
+                            padding: "12px 14px",
+                            borderBottom: row === 0 ? "1px solid var(--rule)" : undefined,
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                            <div
+                              className="skeleton"
+                              style={{ height: 18, width: 190, borderRadius: "var(--r-pill)" }}
+                            />
+                            <div className="skeleton" style={{ height: 26, width: 120 }} />
+                          </div>
+                          <div className="skeleton" style={{ height: 26, marginTop: 10 }} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {webhooksQuery.data && webhooks.length === 0 && (
                     <Empty>Aucun webhook pour ce workflow.</Empty>
                   )}
@@ -1357,81 +1682,94 @@ export default function WorkflowDetail() {
                       <div
                         key={webhook.id}
                         style={{
-                          padding: "10px 12px",
-                          borderBottom: index < webhooks.length - 1 ? "1px solid var(--rule)" : "none",
+                          padding: "12px 14px",
+                          borderBottom: index < webhooks.length - 1 ? "1px solid var(--rule)" : undefined,
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 10,
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <span className={`pill ${webhook.is_active ? "ok" : "idle"}`}>
                               {webhook.is_active ? "actif" : "inactif"}
                             </span>
                             <span className={`pill ${webhook.signature_enabled ? "signal" : "idle"}`}>
                               {webhook.signature_enabled ? "signature HMAC" : "sans signature"}
                             </span>
-                            <span style={{ color: "var(--muted)", fontSize: 11 }}>
+                            <span style={{ color: "var(--muted)", fontSize: 12 }}>
                               {step ? stepName(step) : `étape #${webhook.step_id}`}
                             </span>
                           </div>
-                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                            <button className="btn sm" onClick={() => copy(url, "URL du webhook")} title="Copier l'URL">
-                              <Copy size={11} /> URL
-                            </button>
+                          <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                             <button
-                              className="btn sm ghost"
-                              disabled={!isAdmin || toggleWebhookMutation.isPending}
-                              onClick={() => toggleWebhookMutation.mutate(webhook.id)}
-                              title={isAdmin ? "Activer ou désactiver le webhook" : "Réservé aux administrateurs"}
+                              className="btn sm"
+                              onClick={() => copy(url, "URL du webhook")}
+                              title="Copier l'URL"
                             >
-                              {webhook.is_active ? "Désactiver" : "Activer"}
+                              <Copy size={11} /> Copier l&apos;URL
                             </button>
-                            <button
-                              className="btn sm ghost"
-                              disabled={!isAdmin || regenerateWebhookMutation.isPending}
-                              onClick={() => {
-                                if (window.confirm("Régénérer l'URL et le secret ? L'ancienne URL cesse de fonctionner.")) {
-                                  regenerateWebhookMutation.mutate(webhook.id);
-                                }
-                              }}
-                              title={isAdmin ? "Régénérer URL et secret" : "Réservé aux administrateurs"}
-                            >
-                              <KeyRound size={11} /> Régénérer
-                            </button>
-                            {webhook.signature_enabled ? (
-                              <button
-                                className="btn sm ghost"
-                                disabled={!isAdmin || secretMutation.isPending}
-                                onClick={() => secretMutation.mutate({ id: webhook.id, secret: null })}
-                                title={isAdmin ? "Retirer la signature : l'URL seule suffira" : "Réservé aux administrateurs"}
-                              >
-                                Retirer la signature
-                              </button>
-                            ) : (
-                              <button
-                                className="btn sm ghost"
-                                disabled={!isAdmin || secretMutation.isPending}
-                                onClick={() =>
-                                  secretMutation.mutate({ id: webhook.id, secret: randomSecret() })
-                                }
-                                title={
-                                  isAdmin
-                                    ? "Générer un secret et exiger la signature HMAC"
-                                    : "Réservé aux administrateurs"
-                                }
-                              >
-                                Générer un secret
-                              </button>
-                            )}
-                            <button
-                              className="btn sm danger"
-                              disabled={!isAdmin || deleteWebhookMutation.isPending}
-                              onClick={() => {
-                                if (window.confirm("Supprimer ce webhook ?")) deleteWebhookMutation.mutate(webhook.id);
-                              }}
-                              title={isAdmin ? "Supprimer le webhook" : "Réservé aux administrateurs"}
-                            >
-                              <Trash2 size={11} />
-                            </button>
+                            <RowMenu
+                              label="Plus d'actions pour ce webhook"
+                              items={[
+                                {
+                                  label: webhook.is_active ? "Désactiver" : "Activer",
+                                  onSelect: () => toggleWebhookMutation.mutate(webhook.id),
+                                  disabled: !isAdmin || toggleWebhookMutation.isPending,
+                                  title: isAdmin
+                                    ? "Activer ou désactiver le webhook"
+                                    : "Réservé aux administrateurs",
+                                },
+                                {
+                                  label: "Régénérer URL et secret",
+                                  onSelect: () => {
+                                    if (
+                                      window.confirm(
+                                        "Régénérer l'URL et le secret ? L'ancienne URL cesse de fonctionner."
+                                      )
+                                    ) {
+                                      regenerateWebhookMutation.mutate(webhook.id);
+                                    }
+                                  },
+                                  disabled: !isAdmin || regenerateWebhookMutation.isPending,
+                                  title: isAdmin ? "Régénérer URL et secret" : "Réservé aux administrateurs",
+                                },
+                                webhook.signature_enabled
+                                  ? {
+                                      label: "Retirer la signature",
+                                      onSelect: () => secretMutation.mutate({ id: webhook.id, secret: null }),
+                                      disabled: !isAdmin || secretMutation.isPending,
+                                      title: isAdmin
+                                        ? "Retirer la signature : l'URL seule suffira"
+                                        : "Réservé aux administrateurs",
+                                    }
+                                  : {
+                                      label: "Générer un secret",
+                                      onSelect: () =>
+                                        secretMutation.mutate({ id: webhook.id, secret: randomSecret() }),
+                                      disabled: !isAdmin || secretMutation.isPending,
+                                      title: isAdmin
+                                        ? "Générer un secret et exiger la signature HMAC"
+                                        : "Réservé aux administrateurs",
+                                    },
+                                {
+                                  label: "Supprimer le webhook",
+                                  danger: true,
+                                  onSelect: () => {
+                                    if (window.confirm("Supprimer ce webhook ?")) {
+                                      deleteWebhookMutation.mutate(webhook.id);
+                                    }
+                                  },
+                                  disabled: !isAdmin || deleteWebhookMutation.isPending,
+                                  title: isAdmin ? "Supprimer le webhook" : "Réservé aux administrateurs",
+                                },
+                              ]}
+                            />
                           </div>
                         </div>
 
@@ -1439,11 +1777,13 @@ export default function WorkflowDetail() {
                           className="mono"
                           style={{
                             fontSize: 11,
-                            marginTop: 6,
-                            padding: "5px 8px",
+                            marginTop: 8,
+                            padding: "6px 9px",
                             background: "var(--raised)",
                             border: "1px solid var(--rule)",
+                            borderRadius: "var(--r-xs)",
                             wordBreak: "break-all",
+                            color: "var(--muted)",
                           }}
                         >
                           {url}
@@ -1452,8 +1792,9 @@ export default function WorkflowDetail() {
                         {secretHere && (
                           <div
                             style={{
-                              marginTop: 8,
-                              padding: "7px 9px",
+                              marginTop: 10,
+                              padding: "9px 11px",
+                              borderRadius: "var(--r-sm)",
                               border: "1px solid var(--signal)",
                               background: "var(--signal-soft)",
                             }}
@@ -1461,8 +1802,11 @@ export default function WorkflowDetail() {
                             <div className="eyebrow" style={{ color: "var(--signal)" }}>
                               Secret affiché une seule fois — copiez-le maintenant
                             </div>
-                            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-                              <code className="mono" style={{ fontSize: 11, flex: 1, wordBreak: "break-all" }}>
+                            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6 }}>
+                              <code
+                                className="mono"
+                                style={{ fontSize: 11, flex: 1, wordBreak: "break-all", color: "var(--paper)" }}
+                              >
                                 {secretHere}
                               </code>
                               <button
@@ -1480,7 +1824,7 @@ export default function WorkflowDetail() {
                                 Masquer
                               </button>
                             </div>
-                            <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 4 }}>
+                            <div style={{ color: "var(--muted)", fontSize: 11.5, marginTop: 6 }}>
                               Chaque appel doit alors porter{" "}
                               <code className="mono">
                                 X-Workless-Signature: sha256=HMAC(corps brut, secret)
@@ -1496,20 +1840,21 @@ export default function WorkflowDetail() {
               </Section>
 
               <Section title="Commande prête">
-                <div className="card" style={{ padding: "10px 12px" }}>
+                <div className="card" style={{ padding: "12px 14px" }}>
                   {firstWebhook === null ? (
                     <Empty>Créez un webhook pour obtenir une commande curl prête.</Empty>
                   ) : (
-                    <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                    <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                       <pre
                         className="mono"
                         style={{
-                          fontSize: 11,
+                          fontSize: 11.5,
                           flex: 1,
                           margin: 0,
                           whiteSpace: "pre-wrap",
                           wordBreak: "break-all",
                           color: "var(--muted)",
+                          lineHeight: 1.6,
                         }}
                       >
                         {curlCommand}

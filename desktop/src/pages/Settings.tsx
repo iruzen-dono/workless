@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { LogOut, RefreshCw, Server } from "lucide-react";
@@ -83,6 +83,38 @@ function roleLabel(role: string | null | undefined): string {
   if (role === "admin") return "admin";
   if (role === "member") return "membre";
   return "—";
+}
+
+function SectionTitle({ children, aside }: { children: string; aside?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      <h2 style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>{children}</h2>
+      {aside}
+    </div>
+  );
+}
+
+function MetricCell({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div style={{ background: "var(--surface)", padding: "9px 11px", minWidth: 0 }}>
+      <div className="eyebrow">{label}</div>
+      <div
+        className="mono"
+        style={{ fontSize: 14, marginTop: 2, lineHeight: 1.3, overflowWrap: "anywhere" }}
+      >
+        {value}
+      </div>
+      {hint && <div style={{ fontSize: 10.5, color: "var(--faint)", marginTop: 1 }}>{hint}</div>}
+    </div>
+  );
 }
 
 export default function Settings() {
@@ -179,32 +211,22 @@ export default function Settings() {
   const heartbeatAt = heartbeat !== undefined ? new Date(heartbeat * 1000).toISOString() : null;
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div style={{ maxWidth: 800 }}>
       <PageHeader eyebrow="04 — réglages" title="Instance">
         L&apos;adresse de ton Workless et la session ouverte sur cette machine.
       </PageHeader>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          marginBottom: 6,
-        }}
-      >
-        <h2 style={{ fontSize: 14, fontWeight: 600 }}>Instance</h2>
-        <span className="eyebrow">URL de l&apos;API</span>
-      </div>
+      <SectionTitle aside={<span className="eyebrow">URL de l&apos;API</span>}>Instance</SectionTitle>
 
-      <form className="card" style={{ padding: 14, marginBottom: 18 }} onSubmit={saveServer}>
+      <form className="card" style={{ padding: "14px 16px", marginBottom: 24 }} onSubmit={saveServer}>
         <label className="eyebrow" htmlFor="instance-url">
           Adresse de l&apos;instance
         </label>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
           <input
             id="instance-url"
             className="input"
-            style={{ flex: 1, width: "auto", minWidth: 200 }}
+            style={{ flex: "1 1 260px", width: "auto", minWidth: 0 }}
             value={server}
             onChange={(e) => {
               setServerInput(e.target.value);
@@ -224,7 +246,7 @@ export default function Settings() {
           </button>
         </div>
 
-        <p style={{ color: "var(--faint)", fontSize: 11, marginTop: 6 }}>
+        <p style={{ color: "var(--faint)", fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>
           {differs
             ? "Changer d'instance efface la session locale et affiche l'écran de connexion."
             : "Laisse vide pour revenir à l'instance par défaut (" + DEFAULT_SERVER + ")."}
@@ -234,7 +256,7 @@ export default function Settings() {
           <button
             type="button"
             className="linkish"
-            style={{ fontSize: 11, marginTop: 4 }}
+            style={{ fontSize: 11.5, marginTop: 4 }}
             onClick={resetUrl}
           >
             Revenir à {DEFAULT_SERVER}
@@ -242,18 +264,8 @@ export default function Settings() {
         )}
 
         {urlError && (
-          <div
-            role="alert"
-            style={{
-              marginTop: 8,
-              padding: "7px 9px",
-              border: "1px solid var(--brick)",
-              background: "var(--brick-soft)",
-              color: "var(--brick)",
-              fontSize: 12,
-            }}
-          >
-            {urlError}
+          <div style={{ marginTop: 10 }}>
+            <ErrorCard message={urlError} />
           </div>
         )}
 
@@ -261,9 +273,10 @@ export default function Settings() {
           <div
             role={notice.tone === "brick" ? "alert" : "status"}
             style={{
-              marginTop: 8,
-              padding: "7px 9px",
+              marginTop: 10,
+              padding: "8px 10px",
               fontSize: 12,
+              borderRadius: "var(--r-sm)",
               border: `1px solid ${notice.tone === "brick" ? "var(--brick)" : "var(--ok)"}`,
               background: notice.tone === "brick" ? "var(--brick-soft)" : "var(--ok-soft)",
               color: notice.tone === "brick" ? "var(--brick)" : "var(--ok)",
@@ -273,107 +286,136 @@ export default function Settings() {
           </div>
         )}
 
+        {test.phase === "testing" && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              marginTop: 10,
+              color: "var(--faint)",
+              fontSize: 12,
+            }}
+          >
+            <div className="spinner" /> Interrogation de /api/metrics…
+          </div>
+        )}
+
         {test.phase === "ok" && testMetrics && (
           <div
             style={{
-              marginTop: 10,
-              padding: "8px 10px",
+              marginTop: 12,
+              padding: "12px 14px",
+              borderRadius: "var(--r-md)",
               border: "1px solid var(--rule)",
               background: "var(--raised)",
-              fontSize: 12,
             }}
           >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
+                gap: 8,
+                fontSize: 12.5,
                 color: testUp === 1 ? "var(--ok)" : testUp === 0 ? "var(--brick)" : "var(--muted)",
               }}
             >
-              <Server size={13} />
-              {testUp === 1
-                ? "Instance en ligne."
-                : testUp === 0
-                  ? "Instance hors ligne (workless_up=0)."
-                  : "L'instance répond, mais /api/metrics n'expose pas workless_up."}
+              <Server size={14} />
+              <span>
+                {testUp === 1
+                  ? "Instance en ligne."
+                  : testUp === 0
+                    ? "Instance hors ligne (workless_up=0)."
+                    : "L'instance répond, mais /api/metrics n'expose pas workless_up."}
+              </span>
+              <span
+                className={`pill ${testUp === 1 ? "ok" : testUp === 0 ? "brick" : "idle"}`}
+                style={{ marginLeft: "auto" }}
+              >
+                {testUp === 1 ? "en ligne" : testUp === 0 ? "hors ligne" : "inconnu"}
+              </span>
             </div>
+
             <div
               style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "4px 14px",
-                marginTop: 6,
-                color: "var(--muted)",
-                fontFamily: "var(--mono)",
-                fontSize: 11,
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gap: 1,
+                marginTop: 12,
+                borderRadius: "var(--r-sm)",
+                background: "var(--rule)",
+                overflow: "hidden",
               }}
             >
-              {heartbeatAt && <span>heartbeat {fmtRelative(heartbeatAt)}</span>}
-              <span>
-                queue {testMetrics["workless_queue_pending"] ?? 0} en attente /{" "}
-                {testMetrics["workless_queue_failed"] ?? 0} en échec
-              </span>
-              <span>{Object.keys(testMetrics).length} métrique(s)</span>
+              <MetricCell
+                label="Heartbeat"
+                value={heartbeatAt ? fmtRelative(heartbeatAt) : "—"}
+                hint="dernier tick du scheduler"
+              />
+              <MetricCell
+                label="Queue"
+                value={`${testMetrics["workless_queue_pending"] ?? 0} / ${testMetrics["workless_queue_failed"] ?? 0}`}
+                hint="attente / échec"
+              />
+              <MetricCell
+                label="Métriques"
+                value={String(Object.keys(testMetrics).length)}
+                hint="exposées par l'instance"
+              />
             </div>
           </div>
         )}
 
         {test.phase === "error" && (
-          <div
-            role="alert"
-            style={{
-              marginTop: 10,
-              padding: "7px 9px",
-              border: "1px solid var(--brick)",
-              background: "var(--brick-soft)",
-              color: "var(--brick)",
-              fontSize: 12,
-            }}
-          >
-            {test.message}
+          <div style={{ marginTop: 10 }}>
+            <ErrorCard message={test.message} />
           </div>
         )}
       </form>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          marginBottom: 6,
-        }}
+      <SectionTitle
+        aside={
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className="eyebrow">{host}</span>
+            <button
+              className="btn ghost sm"
+              onClick={() => void me.refetch()}
+              disabled={me.isFetching}
+              title="Relire /auth/me"
+            >
+              <RefreshCw size={11} /> {me.isFetching ? "Vérification…" : "Vérifier"}
+            </button>
+          </div>
+        }
       >
-        <h2 style={{ fontSize: 14, fontWeight: 600 }}>Session</h2>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span className="eyebrow">{host}</span>
-          <button
-            className="btn ghost sm"
-            onClick={() => void me.refetch()}
-            disabled={me.isFetching}
-            title="Relire /auth/me"
-          >
-            <RefreshCw size={11} /> {me.isFetching ? "Vérification…" : "Vérifier"}
-          </button>
-        </div>
-      </div>
+        Session
+      </SectionTitle>
 
       <div className="card">
         {me.isError && (
-          <div style={{ padding: 10 }}>
+          <div style={{ padding: 12 }}>
             <ErrorCard message={`Session non vérifiée : ${errorText(me.error)}`} />
           </div>
         )}
 
-        {!user && me.isLoading && <Empty>Chargement de la session…</Empty>}
+        {!user && me.isLoading && (
+          <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} style={{ display: "flex", gap: 12 }}>
+                <div className="skeleton" style={{ height: 12, width: 90 }} />
+                <div className="skeleton" style={{ height: 12, width: index === 0 ? 180 : 240 }} />
+              </div>
+            ))}
+          </div>
+        )}
         {!user && !me.isLoading && !me.isError && <Empty>Aucune session locale.</Empty>}
 
         {user && (
           <table className="table">
             <tbody>
               <tr>
-                <th style={{ width: 130 }}>Utilisateur</th>
-                <td>{user.name}</td>
+                <th style={{ width: 140 }}>Utilisateur</th>
+                <td style={{ fontWeight: 600 }}>{user.name}</td>
               </tr>
               <tr>
                 <th>Email</th>
@@ -408,12 +450,12 @@ export default function Settings() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 10,
+            gap: 12,
             padding: "10px 12px",
             borderTop: "1px solid var(--rule)",
           }}
         >
-          <span style={{ color: "var(--faint)", fontSize: 11 }}>
+          <span style={{ color: "var(--faint)", fontSize: 11.5, lineHeight: 1.5 }}>
             Le jeton reste sur cette machine (stockage local) ; la déconnexion l&apos;efface.
           </span>
           <button className="btn danger sm" onClick={logout} disabled={loggingOut}>

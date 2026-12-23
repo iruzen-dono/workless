@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, PlayCircle, Plus, Rocket, Save, Trash2 } from "lucide-react";
 import {
   Background,
   Controls,
@@ -41,38 +42,113 @@ type BuilderData = {
 type BuilderNode = Node<BuilderData, "step">;
 type BuilderEdge = Edge<{ connId: number | null; kind: "success" | "error" }>;
 
+/** Liseré de tête par famille de type : entrées, contrôle, incident, actions. */
+const TYPE_INK: Record<string, string> = {
+  trigger: "var(--signal)",
+  webhook: "var(--signal)",
+  schedule: "var(--signal)",
+  condition: "var(--ochre)",
+  delay: "var(--ochre)",
+  loop: "var(--ochre)",
+  approval: "var(--ochre)",
+  error_handler: "var(--brick)",
+};
+
+function typeInk(stepType: string): string {
+  return TYPE_INK[stepType] ?? "var(--ok)";
+}
+
+/** Variables React Flow branchées sur les tokens Workless Noir. */
+const FLOW_VARS = {
+  "--xy-background-color": "var(--surface)",
+  "--xy-edge-stroke": "var(--rule-strong)",
+  "--xy-edge-stroke-width": "1.5",
+  "--xy-edge-stroke-selected": "var(--signal)",
+  "--xy-connectionline-stroke": "var(--signal)",
+  "--xy-connectionline-stroke-width": "1.5",
+  "--xy-edge-label-background-color": "var(--surface)",
+  "--xy-edge-label-color": "var(--brick)",
+  "--xy-handle-background-color": "var(--muted)",
+  "--xy-handle-border-color": "var(--raised)",
+  "--xy-controls-button-background-color": "var(--raised)",
+  "--xy-controls-button-background-color-hover": "var(--surface)",
+  "--xy-controls-button-color": "var(--muted)",
+  "--xy-controls-button-color-hover": "var(--paper)",
+  "--xy-controls-button-border-color": "var(--rule)",
+  "--xy-controls-box-shadow": "var(--shadow-1)",
+  "--xy-minimap-background-color": "var(--surface)",
+  "--xy-minimap-node-background-color": "var(--rule-strong)",
+  "--xy-minimap-mask-background-color": "color-mix(in srgb, var(--ground) 72%, transparent)",
+  "--xy-minimap-mask-stroke-color": "var(--signal)",
+  "--xy-selection-background-color": "var(--signal-soft)",
+  "--xy-selection-border": "1px dashed var(--signal)",
+} as CSSProperties;
+
+const HANDLE_STYLE: CSSProperties = {
+  width: 8,
+  height: 8,
+  background: "var(--muted)",
+  border: "2px solid var(--raised)",
+};
+
 function StepNode({ data, selected }: NodeProps<BuilderNode>) {
+  const label = data.label || data.step_type;
   return (
     <div
+      title={label}
       style={{
-        padding: "6px 10px 8px",
-        minWidth: 156,
+        minWidth: 172,
+        maxWidth: 240,
         background: "var(--raised)",
         border: `1px solid ${selected ? "var(--signal)" : "var(--rule-strong)"}`,
-        boxShadow: selected ? "0 0 0 3px var(--signal-soft)" : "none",
-        fontFamily: "var(--mono)",
-        fontSize: 11,
+        borderRadius: "var(--r-md)",
+        boxShadow: selected ? "var(--ring), var(--shadow-1)" : "var(--shadow-1)",
         color: "var(--paper)",
+        transition: "border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease)",
       }}
     >
-      <Handle type="target" position={Position.Top} style={{ width: 8, height: 8 }} />
-      <div className="eyebrow" style={{ fontSize: 9 }}>
-        {data.step_type}
+      <div
+        aria-hidden
+        style={{
+          height: 3,
+          margin: "-1px -1px 0",
+          borderRadius: "var(--r-md) var(--r-md) 0 0",
+          background: typeInk(data.step_type),
+        }}
+      />
+      <div style={{ padding: "6px 11px 9px" }}>
+        <div
+          className="eyebrow"
+          style={{ fontSize: 9, lineHeight: 1.4, letterSpacing: "0.14em", color: "var(--muted)" }}
+        >
+          {data.step_type}
+        </div>
+        <div
+          style={{
+            marginTop: 2,
+            fontSize: 12,
+            fontWeight: 600,
+            letterSpacing: "-0.005em",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {label}
+        </div>
       </div>
-      <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {data.label || data.step_type}
-      </div>
+      <Handle type="target" position={Position.Top} style={HANDLE_STYLE} />
       <Handle
         type="source"
         id="success"
         position={Position.Bottom}
-        style={{ width: 8, height: 8, left: "35%" }}
+        style={{ ...HANDLE_STYLE, left: "35%", background: "var(--signal)" }}
       />
       <Handle
         type="source"
         id="error"
         position={Position.Bottom}
-        style={{ width: 8, height: 8, left: "75%", background: "var(--brick)" }}
+        style={{ ...HANDLE_STYLE, left: "75%", background: "var(--brick)" }}
       />
     </div>
   );
@@ -304,48 +380,74 @@ export default function Builder() {
   };
 
   const types = typesQ.data?.data ?? [];
+  const workflow = wfQ.data?.data;
+  const stepCountLabel = `${nodes.length} étape${nodes.length > 1 ? "s" : ""}`;
+  const linkCountLabel = `${edges.length} lien${edges.length > 1 ? "s" : ""}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 150px)", minHeight: 520 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-        <div>
-          <Link to={`/workflows/${wfId}`} style={{ fontSize: 11 }}>
-            ← {wfQ.data?.data.name ?? `Workflow #${wfId}`}
-          </Link>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <h1 style={{ fontSize: 21, fontWeight: 600 }}>Builder</h1>
-            <span className="eyebrow">{wfQ.data?.data.status ?? ""}</span>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <Link
+              to={`/workflows/${wfId}`}
+              className="btn ghost sm"
+              style={{ marginLeft: -9, maxWidth: 360 }}
+              title="Retour au workflow"
+            >
+              <ArrowLeft size={12} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {workflow?.name ?? `Workflow #${wfId}`}
+              </span>
+            </Link>
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
+            <h1 style={{ fontSize: 28, lineHeight: 1.05 }}>Builder</h1>
+            {workflow?.status && <span className="eyebrow">{workflow.status}</span>}
             {dirty && <span className="pill ochre">non enregistré</span>}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn sm" onClick={() => void deploy()} title="Rendre le workflow actif">
-            Déployer
+
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <button className="btn" onClick={() => void deploy()} title="Rendre le workflow actif">
+            <Rocket size={12} /> Déployer
           </button>
-          <button className="btn sm" onClick={() => void run()} title="Lancer une exécution maintenant">
-            Exécuter
+          <button className="btn" onClick={() => void run()} title="Lancer une exécution maintenant">
+            <PlayCircle size={12} /> Exécuter
           </button>
-          <button className="btn sm primary" disabled={!dirty || saving} onClick={() => void save()}>
-            {saving ? "Enregistrement…" : "Enregistrer"}
+          <button
+            className="btn primary"
+            disabled={!dirty || saving}
+            onClick={() => void save()}
+            title={dirty ? "Enregistrer les changements du plan" : "Aucun changement à enregistrer"}
+          >
+            {saving ? (
+              "Enregistrement…"
+            ) : (
+              <>
+                <Save size={12} /> Enregistrer
+              </>
+            )}
           </button>
         </div>
       </div>
 
       {error && (
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 10 }}>
           <ErrorCard message={error} />
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 12, flex: 1, minHeight: 0, marginTop: 10 }}>
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            border: "1px solid var(--rule)",
-            background: "var(--surface)",
-          }}
-        >
+      <div style={{ display: "flex", gap: 12, flex: 1, minHeight: 0, marginTop: 12 }}>
+        <div className="card" style={{ flex: 1, minWidth: 0, position: "relative" }}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -358,114 +460,285 @@ export default function Builder() {
             fitView
             deleteKeyCode={null}
             proOptions={{ hideAttribution: true }}
-            style={{ background: "var(--surface)" }}
+            forceColorMode="dark"
+            style={FLOW_VARS}
           >
-            <Background gap={22} color="var(--rule-strong)" />
-            <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor="var(--rule-strong)" maskColor="rgba(27,26,21,0.06)" />
+            <Background gap={22} color="var(--rule-strong)" bgColor="var(--surface)" />
+            <Controls
+              showInteractive={false}
+              style={{
+                margin: 12,
+                border: "1px solid var(--rule)",
+                borderRadius: "var(--r-sm)",
+                overflow: "hidden",
+              }}
+            />
+            <MiniMap
+              pannable
+              zoomable
+              width={168}
+              height={108}
+              nodeColor="var(--rule-strong)"
+              nodeStrokeColor="var(--rule-strong)"
+              nodeBorderRadius={3}
+              maskColor="color-mix(in srgb, var(--ground) 72%, transparent)"
+              maskStrokeColor="var(--signal)"
+              style={{
+                margin: 12,
+                border: "1px solid var(--rule)",
+                borderRadius: "var(--r-sm)",
+                overflow: "hidden",
+              }}
+            />
           </ReactFlow>
         </div>
 
-        <aside style={{ width: 290, minWidth: 290, display: "flex", flexDirection: "column", gap: 10, overflowY: "auto" }}>
+        <aside
+          style={{
+            width: 300,
+            minWidth: 300,
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+            overflowY: "auto",
+            paddingBottom: 2,
+          }}
+        >
           {selectedNode ? (
-            <div className="card" style={{ padding: 12 }}>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>
-                Étape
+            <div className="card">
+              <div
+                style={{
+                  padding: "11px 13px 10px",
+                  borderBottom: "1px solid var(--rule)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div className="eyebrow">Étape</div>
+                  <div
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      marginTop: 2,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {selectedNode.data.label || selectedNode.data.step_type}
+                  </div>
+                </div>
+                <span className={`pill ${selectedNode.data.stepId == null ? "signal" : "idle"}`}>
+                  {selectedNode.data.stepId == null ? "nouvelle" : `#${selectedNode.data.stepId}`}
+                </span>
               </div>
 
-              <label className="eyebrow" htmlFor="b-label">
-                Libellé
-              </label>
-              <input
-                id="b-label"
-                className="input"
-                style={{ marginBottom: 8 }}
-                value={selectedNode.data.label}
-                onChange={(e) => updateNodeData(selectedNode.id, { label: e.target.value })}
-              />
+              <div style={{ padding: "12px 13px", display: "flex", flexDirection: "column", gap: 11 }}>
+                <div>
+                  <label className="eyebrow" htmlFor="b-label" style={{ display: "block", marginBottom: 4 }}>
+                    Libellé
+                  </label>
+                  <input
+                    id="b-label"
+                    className="input"
+                    value={selectedNode.data.label}
+                    placeholder="Nom lisible de l'étape"
+                    onChange={(e) => updateNodeData(selectedNode.id, { label: e.target.value })}
+                  />
+                </div>
 
-              <label className="eyebrow" htmlFor="b-type">
-                Type
-              </label>
-              <select
-                id="b-type"
-                className="input"
-                style={{ marginBottom: 8 }}
-                value={selectedNode.data.step_type}
-                onChange={(e) => updateNodeData(selectedNode.id, { step_type: e.target.value })}
-              >
-                {types.length === 0 && <option value={selectedNode.data.step_type}>{selectedNode.data.step_type}</option>}
-                {types.map((t) => (
-                  <option key={t.type} value={t.type}>
-                    {t.type}
-                  </option>
-                ))}
-              </select>
+                <div>
+                  <label className="eyebrow" htmlFor="b-type" style={{ display: "block", marginBottom: 4 }}>
+                    Type
+                  </label>
+                  <select
+                    id="b-type"
+                    className="input"
+                    value={selectedNode.data.step_type}
+                    onChange={(e) => updateNodeData(selectedNode.id, { step_type: e.target.value })}
+                  >
+                    {types.length === 0 && (
+                      <option value={selectedNode.data.step_type}>{selectedNode.data.step_type}</option>
+                    )}
+                    {types.map((t) => (
+                      <option key={t.type} value={t.type}>
+                        {t.type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <label className="eyebrow" htmlFor="b-config">
-                Config (JSON)
-              </label>
-              <textarea
-                id="b-config"
-                className="input"
-                style={{ marginTop: 4, minHeight: 160 }}
-                spellCheck={false}
-                value={configText}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  setConfigText(text);
-                  try {
-                    const parsed = JSON.parse(text || "{}");
-                    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-                      throw new Error("objet JSON attendu");
-                    }
-                    setConfigErr(null);
-                    updateNodeData(selectedNode.id, { config: parsed as Record<string, unknown> });
-                  } catch (err) {
-                    setConfigErr(err instanceof Error ? err.message : "JSON invalide");
-                  }
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "baseline",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      marginBottom: 4,
+                    }}
+                  >
+                    <label className="eyebrow" htmlFor="b-config">
+                      Config (JSON)
+                    </label>
+                    <span
+                      className="eyebrow"
+                      style={{ textTransform: "none", letterSpacing: 0, color: "var(--faint)" }}
+                    >
+                      objet JSON
+                    </span>
+                  </div>
+                  <textarea
+                    id="b-config"
+                    className="input"
+                    style={{ minHeight: 170, borderColor: configErr ? "var(--brick)" : undefined }}
+                    spellCheck={false}
+                    aria-invalid={configErr != null}
+                    value={configText}
+                    onChange={(e) => {
+                      const text = e.target.value;
+                      setConfigText(text);
+                      try {
+                        const parsed = JSON.parse(text || "{}");
+                        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+                          throw new Error("objet JSON attendu");
+                        }
+                        setConfigErr(null);
+                        updateNodeData(selectedNode.id, { config: parsed as Record<string, unknown> });
+                      } catch (err) {
+                        setConfigErr(err instanceof Error ? err.message : "JSON invalide");
+                      }
+                    }}
+                  />
+                  {configErr && (
+                    <div role="alert" style={{ color: "var(--brick)", fontSize: 11, marginTop: 5 }}>
+                      {configErr}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: "9px 13px",
+                  borderTop: "1px solid var(--rule)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
                 }}
-              />
-              {configErr && <div style={{ color: "var(--brick)", fontSize: 11, marginTop: 4 }}>{configErr}</div>}
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                <span className="eyebrow">
+              >
+                <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
                   {selectedNode.data.stepId == null ? "nouvelle étape" : `step #${selectedNode.data.stepId}`}
                 </span>
-                <button className="btn sm danger" onClick={deleteSelected}>
-                  Supprimer
+                <button className="btn sm danger" onClick={deleteSelected} title="Retirer l'étape du plan">
+                  <Trash2 size={11} /> Supprimer
                 </button>
               </div>
             </div>
           ) : (
-            <div className="card" style={{ padding: 12 }}>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>
-                Ajouter une étape
+            <div className="card">
+              <div style={{ padding: "11px 13px 10px", borderBottom: "1px solid var(--rule)" }}>
+                <div className="eyebrow">Ajouter une étape</div>
+                <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 3 }}>
+                  Choisis un type : il se pose sur le plan.
+                </div>
               </div>
-              {typesQ.isLoading && <div style={{ color: "var(--faint)", fontSize: 12 }}>Chargement…</div>}
-              {types.map((t) => (
-                <button
-                  key={t.type}
-                  className="linkish"
-                  style={{ display: "block", padding: "3px 0", fontSize: 12 }}
-                  onClick={() => addStep(t.type)}
-                >
-                  + {t.type}
-                </button>
-              ))}
-              <div className="eyebrow" style={{ marginTop: 12, marginBottom: 4 }}>
-                Aide
-              </div>
-              <div style={{ color: "var(--faint)", fontSize: 11, lineHeight: 1.6 }}>
-                Tire un lien du bas d&apos;une étape (vert = succès, rouge = erreur) vers le haut d&apos;une
-                autre. Clique une étape pour l&apos;éditer. Rien ne part tant que tu n&apos;as pas cliqué
-                « Enregistrer ».
+              <div
+                style={{
+                  padding: 6,
+                  maxHeight: 360,
+                  overflowY: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 1,
+                }}
+              >
+                {typesQ.isLoading && (
+                  <>
+                    {[0, 1, 2, 3, 4].map((row) => (
+                      <div key={row} className="skeleton" style={{ height: 22, margin: "4px 4px" }} />
+                    ))}
+                  </>
+                )}
+                {!typesQ.isLoading && types.length === 0 && (
+                  <div style={{ padding: "10px 8px", color: "var(--faint)", fontSize: 12 }}>
+                    Aucun type disponible.
+                  </div>
+                )}
+                {types.map((t) => (
+                  <button
+                    key={t.type}
+                    className="btn ghost sm"
+                    style={{
+                      width: "100%",
+                      height: 28,
+                      justifyContent: "space-between",
+                      padding: "0 8px",
+                    }}
+                    onClick={() => addStep(t.type)}
+                    title={`Ajouter une étape ${t.type}`}
+                  >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                      <span
+                        aria-hidden
+                        style={{
+                          width: 3,
+                          height: 11,
+                          borderRadius: "var(--r-pill)",
+                          background: typeInk(t.type),
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span
+                        className="mono"
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 400,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {t.type}
+                      </span>
+                    </span>
+                    <Plus size={11} style={{ color: "var(--faint)", flexShrink: 0 }} />
+                  </button>
+                ))}
               </div>
             </div>
           )}
 
-          <div style={{ color: "var(--faint)", fontSize: 11 }}>
-            {nodes.length} étape{nodes.length > 1 ? "s" : ""} · {edges.length} lien{edges.length > 1 ? "s" : ""}
+          <div style={{ padding: "0 2px" }}>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>
+              Aide
+            </div>
+            <div style={{ color: "var(--faint)", fontSize: 11, lineHeight: 1.6 }}>
+              Tire un lien du bas d&apos;une étape (bleu = succès, rouge = erreur) vers le haut d&apos;une
+              autre. Clique une étape pour l&apos;éditer. Rien ne part tant que tu n&apos;as pas cliqué
+              « Enregistrer ».
+            </div>
+          </div>
+
+          <div
+            style={{
+              marginTop: "auto",
+              paddingTop: 10,
+              borderTop: "1px solid var(--rule)",
+              display: "flex",
+              alignItems: "baseline",
+              justifyContent: "space-between",
+              gap: 8,
+            }}
+          >
+            <span className="eyebrow">Plan</span>
+            <span className="mono" style={{ fontSize: 11.5, color: "var(--muted)" }}>
+              {stepCountLabel} · {linkCountLabel}
+            </span>
           </div>
         </aside>
       </div>

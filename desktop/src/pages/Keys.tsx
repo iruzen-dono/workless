@@ -1,5 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Check,
+  Copy,
+  Ellipsis,
+  KeyRound,
+  RotateCw,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 import { apiKeysApi, type ApiKeyRow } from "../lib/api";
 import { getUser } from "../lib/session";
 import { Empty, ErrorCard, PageHeader } from "../components/ui";
@@ -22,6 +32,31 @@ function expiryState(iso: string | null): "none" | "expired" | "soon" | "ok" {
   return "ok";
 }
 
+function expiryInk(iso: string | null): string {
+  const state = expiryState(iso);
+  if (state === "expired") return "var(--brick)";
+  if (state === "soon") return "var(--ochre)";
+  if (state === "ok") return "var(--ok)";
+  return "var(--idle)";
+}
+
+function SectionTitle({ children, aside }: { children: string; aside?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      <h2 style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>{children}</h2>
+      {aside}
+    </div>
+  );
+}
+
 /**
  * Keys for external callers. The plaintext exists exactly once — at creation
  * or rotation — so the page shows it immediately and says it will not return.
@@ -40,6 +75,28 @@ export default function Keys() {
   const [copied, setCopied] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<number | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (menuId === null) return;
+
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuId(null);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuId(null);
+    };
+
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuId]);
 
   const list = useQuery({
     queryKey: ["api-keys"],
@@ -132,7 +189,7 @@ export default function Keys() {
   };
 
   return (
-    <div>
+    <div style={{ maxWidth: 1080 }}>
       <PageHeader
         eyebrow="04 — réglages"
         title="Clés API"
@@ -149,24 +206,52 @@ export default function Keys() {
       </PageHeader>
 
       {knownMember ? (
-        <div className="card" style={{ padding: 14, fontSize: 12, color: "var(--muted)" }}>
-          Les clés d&apos;API sont réservées aux administrateurs du workspace. Demande à un admin de
-          créer, faire tourner ou révoquer une clé.
+        <div
+          className="card"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 14px",
+            borderColor: "var(--ochre)",
+            background: "var(--ochre-soft)",
+            color: "var(--ochre)",
+            fontSize: 12,
+          }}
+        >
+          <ShieldCheck size={14} />
+          <span>
+            Les clés d&apos;API sont réservées aux administrateurs du workspace. Demande à un admin
+            de créer, faire tourner ou révoquer une clé.
+          </span>
         </div>
       ) : (
         <>
           {plaintext && (
             <div
               role="status"
-              className="card"
+              className="card anim-pop"
               style={{
                 padding: "12px 14px",
                 borderColor: "var(--ochre)",
                 background: "var(--ochre-soft)",
-                marginBottom: 14,
+                marginBottom: 16,
               }}
             >
-              <div style={{ fontSize: 12, fontWeight: 600 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 7,
+                  color: "var(--ochre)",
+                }}
+              >
+                <KeyRound size={14} />
+                <span className="eyebrow" style={{ color: "var(--ochre)" }}>
+                  secret — affiché une seule fois
+                </span>
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 6 }}>
                 Copie cette clé maintenant : elle ne sera plus jamais affichée.
               </div>
               <div
@@ -175,20 +260,26 @@ export default function Keys() {
                   flexWrap: "wrap",
                   alignItems: "center",
                   gap: 8,
-                  marginTop: 8,
+                  marginTop: 10,
                 }}
               >
                 <code
                   style={{
+                    flex: "1 1 280px",
+                    minWidth: 0,
+                    padding: "8px 10px",
+                    borderRadius: "var(--r-sm)",
+                    border: "1px solid var(--rule)",
+                    background: "var(--ground)",
                     fontFamily: "var(--mono)",
                     fontSize: 12,
                     wordBreak: "break-all",
-                    flex: "1 1 260px",
                   }}
                 >
                   {plaintext}
                 </code>
                 <button className="btn sm" type="button" onClick={() => void copy()}>
+                  {copied ? <Check size={12} /> : <Copy size={12} />}
                   {copied ? "Copiée" : "Copier"}
                 </button>
                 <button
@@ -199,41 +290,67 @@ export default function Keys() {
                     setCopied(false);
                   }}
                 >
-                  Fermer
+                  <X size={12} /> Fermer
                 </button>
               </div>
             </div>
           )}
 
           {list.isError && (
-            <ErrorCard message={`Clés illisibles : ${(list.error as Error).message}`} />
+            <div style={{ marginBottom: 14 }}>
+              <ErrorCard message={`Clés illisibles : ${(list.error as Error).message}`} />
+            </div>
           )}
 
           {list.isLoading && (
-            <div className="card">
-              <Empty>Chargement…</Empty>
-            </div>
+            <>
+              <SectionTitle>Nouvelle clé</SectionTitle>
+              <div className="card" style={{ padding: 16, marginBottom: 20 }}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <div className="skeleton" style={{ height: 34, flex: "1 1 220px" }} />
+                  <div className="skeleton" style={{ height: 34, width: 160 }} />
+                  <div className="skeleton" style={{ height: 34, width: 190 }} />
+                  <div className="skeleton" style={{ height: 34, width: 120, borderRadius: "var(--r-sm)" }} />
+                </div>
+              </div>
+              <SectionTitle>Clés existantes</SectionTitle>
+              <div className="card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div key={index} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                    <div className="skeleton" style={{ height: 12, width: 130 }} />
+                    <div className="skeleton" style={{ height: 12, width: 90 }} />
+                    <div className="skeleton" style={{ height: 12, width: 70 }} />
+                    <div className="skeleton" style={{ height: 12, flex: 1 }} />
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
           {list.data && (
             <>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Nouvelle clé</h2>
+              <SectionTitle aside={<span className="eyebrow">un secret par clé</span>}>
+                Nouvelle clé
+              </SectionTitle>
               <form
                 className="card"
                 onSubmit={submit}
-                style={{ padding: "12px 14px", marginBottom: 16 }}
+                style={{ padding: "14px 16px", marginBottom: 22 }}
               >
                 <div
                   style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}
                 >
                   <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-                    <label className="eyebrow" htmlFor="key-name">
+                    <label
+                      className="eyebrow"
+                      htmlFor="key-name"
+                      style={{ display: "block", marginBottom: 4 }}
+                    >
                       Nom
                     </label>
                     <input
                       id="key-name"
                       className="input"
-                      style={{ marginTop: 3 }}
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       placeholder="Bridge du labo"
@@ -242,13 +359,16 @@ export default function Keys() {
                   </div>
 
                   <div style={{ flex: "0 1 160px" }}>
-                    <label className="eyebrow" htmlFor="key-expires">
+                    <label
+                      className="eyebrow"
+                      htmlFor="key-expires"
+                      style={{ display: "block", marginBottom: 4 }}
+                    >
                       Expire le
                     </label>
                     <input
                       id="key-expires"
                       className="input"
-                      style={{ marginTop: 3 }}
                       type="date"
                       value={expires}
                       onChange={(event) => setExpires(event.target.value)}
@@ -256,13 +376,16 @@ export default function Keys() {
                   </div>
 
                   <div style={{ flex: "0 1 190px" }}>
-                    <label className="eyebrow" htmlFor="key-limit">
+                    <label
+                      className="eyebrow"
+                      htmlFor="key-limit"
+                      style={{ display: "block", marginBottom: 4 }}
+                    >
                       Requêtes / minute
                     </label>
                     <input
                       id="key-limit"
                       className="input"
-                      style={{ marginTop: 3 }}
                       type="number"
                       min={1}
                       max={10000}
@@ -276,7 +399,6 @@ export default function Keys() {
                     className="btn primary"
                     type="submit"
                     disabled={create.isPending}
-                    style={{ height: 30 }}
                   >
                     {create.isPending ? "Création…" : "Créer la clé"}
                   </button>
@@ -288,29 +410,27 @@ export default function Keys() {
                   </div>
                 )}
 
-                <p style={{ color: "var(--faint)", fontSize: 11, marginTop: 8 }}>
+                <p style={{ color: "var(--faint)", fontSize: 11.5, marginTop: 10, lineHeight: 1.5 }}>
                   Le plafond vide suit le défaut de l&apos;instance. Une clé qui importe des
                   workflows peut avoir plus de marge qu&apos;un bridge qui ne fait qu&apos;exécuter.
                 </p>
               </form>
 
               {actionError && (
-                <div
-                  role="alert"
-                  style={{
-                    marginBottom: 12,
-                    padding: "7px 9px",
-                    border: "1px solid var(--brick)",
-                    background: "var(--brick-soft)",
-                    color: "var(--brick)",
-                    fontSize: 12,
-                  }}
-                >
-                  {actionError}
+                <div style={{ marginBottom: 14 }}>
+                  <ErrorCard message={actionError} />
                 </div>
               )}
 
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Clés existantes</h2>
+              <SectionTitle
+                aside={
+                  <span className="eyebrow">
+                    {keys.length} clé{keys.length === 1 ? "" : "s"}
+                  </span>
+                }
+              >
+                Clés existantes
+              </SectionTitle>
 
               {keys.length === 0 ? (
                 <div className="card">
@@ -337,10 +457,18 @@ export default function Keys() {
                     <tbody>
                       {keys.map((key) => {
                         const expiry = expiryState(key.expires_at);
+                        const open = menuId === key.id;
 
                         return (
                           <tr key={key.id}>
-                            <td>{key.name}</td>
+                            <td
+                              style={{
+                                boxShadow: `inset 2px 0 0 ${expiryInk(key.expires_at)}`,
+                                paddingLeft: 14,
+                              }}
+                            >
+                              <strong style={{ fontWeight: 600 }}>{key.name}</strong>
+                            </td>
                             <td
                               className="mono"
                               style={{ color: key.rate_limit === null ? "var(--faint)" : undefined }}
@@ -384,43 +512,88 @@ export default function Keys() {
                             </td>
                             <td style={{ color: "var(--muted)" }}>{fmtDay(key.created_at)}</td>
                             <td style={{ textAlign: "right" }}>
-                              <div style={{ display: "inline-flex", gap: 4 }}>
+                              <div
+                                ref={open ? menuRef : undefined}
+                                style={{
+                                  position: "relative",
+                                  display: "inline-flex",
+                                  justifyContent: "flex-end",
+                                }}
+                              >
                                 <button
                                   className="btn sm ghost"
                                   type="button"
-                                  disabled={rotate.isPending}
-                                  title="Même nom, même plafond, même expiration ; l'ancienne clé cesse de fonctionner."
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `Faire tourner la clé « ${key.name} » ? Une nouvelle clé prend sa place (même plafond, même expiration) et l'ancienne cesse de fonctionner.`
-                                      )
-                                    ) {
-                                      setActionError(null);
-                                      rotate.mutate(key.id);
-                                    }
-                                  }}
+                                  aria-label={`Actions pour la clé ${key.name}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={open}
+                                  onClick={() => setMenuId(open ? null : key.id)}
                                 >
-                                  Faire tourner
+                                  <Ellipsis size={14} />
                                 </button>
-                                <button
-                                  className="btn sm ghost"
-                                  type="button"
-                                  style={{ color: "var(--brick)" }}
-                                  disabled={revoke.isPending}
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `Révoquer la clé « ${key.name} » ? Elle cesse de fonctionner immédiatement.`
-                                      )
-                                    ) {
-                                      setActionError(null);
-                                      revoke.mutate(key.id);
-                                    }
-                                  }}
-                                >
-                                  Révoquer
-                                </button>
+
+                                {open && (
+                                  <div
+                                    role="menu"
+                                    className="card-raised anim-pop"
+                                    style={{
+                                      position: "absolute",
+                                      top: "calc(100% + 4px)",
+                                      right: 0,
+                                      zIndex: 20,
+                                      minWidth: 176,
+                                      padding: 4,
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      gap: 2,
+                                    }}
+                                  >
+                                    <button
+                                      className="btn sm ghost"
+                                      role="menuitem"
+                                      type="button"
+                                      style={{ justifyContent: "flex-start", width: "100%" }}
+                                      disabled={rotate.isPending}
+                                      title="Même nom, même plafond, même expiration ; l'ancienne clé cesse de fonctionner."
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        if (
+                                          window.confirm(
+                                            `Faire tourner la clé « ${key.name} » ? Une nouvelle clé prend sa place (même plafond, même expiration) et l'ancienne cesse de fonctionner.`
+                                          )
+                                        ) {
+                                          setActionError(null);
+                                          rotate.mutate(key.id);
+                                        }
+                                      }}
+                                    >
+                                      <RotateCw size={12} /> Faire tourner
+                                    </button>
+                                    <button
+                                      className="btn sm ghost"
+                                      role="menuitem"
+                                      type="button"
+                                      style={{
+                                        justifyContent: "flex-start",
+                                        width: "100%",
+                                        color: "var(--brick)",
+                                      }}
+                                      disabled={revoke.isPending}
+                                      onClick={() => {
+                                        setMenuId(null);
+                                        if (
+                                          window.confirm(
+                                            `Révoquer la clé « ${key.name} » ? Elle cesse de fonctionner immédiatement.`
+                                          )
+                                        ) {
+                                          setActionError(null);
+                                          revoke.mutate(key.id);
+                                        }
+                                      }}
+                                    >
+                                      <Trash2 size={12} /> Révoquer
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </td>
                           </tr>

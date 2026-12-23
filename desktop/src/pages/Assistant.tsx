@@ -7,9 +7,11 @@ import {
   CornerDownLeft,
   Send,
   SlidersHorizontal,
+  Square,
   Trash2,
   TriangleAlert,
   User,
+  X,
   Zap,
 } from "lucide-react";
 import { assistantApi, ApiError } from "../lib/api";
@@ -75,7 +77,6 @@ export default function Assistant() {
 
   const abortRef = useRef<(() => void) | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const conversation = useQuery({
     queryKey: ["assistant"],
@@ -144,16 +145,8 @@ export default function Assistant() {
     }, 2500);
   };
 
-  const toggleSettings = () => {
-    const next = !showSettings;
-    setShowSettings(next);
-    if (next) scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const openSettings = () => {
-    setShowSettings(true);
-    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const toggleSettings = () => setShowSettings((current) => !current);
+  const openSettings = () => setShowSettings(true);
 
   // The answer stays on screen while the invalidated conversation reloads, so
   // the exchange does not blink out between the stream and the stored copy.
@@ -164,8 +157,8 @@ export default function Assistant() {
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - var(--topbar-h) - 58px)",
-        minHeight: 420,
+        height: "calc(100vh - var(--titlebar-h) - 72px)",
+        minHeight: 440,
       }}
     >
       <PageHeader
@@ -175,14 +168,14 @@ export default function Assistant() {
           <>
             {usage && usage.measured > 0 && (
               <span
-                style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--faint)" }}
+                style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--faint)" }}
                 title={`Total de ce workspace, ${usage.measured} réponse(s) mesurée(s)`}
               >
                 {usage.tokens_in.toLocaleString("fr-FR")} + {usage.tokens_out.toLocaleString("fr-FR")} tokens
               </span>
             )}
             <button
-              className={showSettings ? "btn sm primary" : "btn sm ghost"}
+              className={showSettings ? "btn sm" : "btn sm ghost"}
               onClick={toggleSettings}
               aria-expanded={showSettings}
             >
@@ -226,179 +219,257 @@ export default function Assistant() {
         </div>
       )}
 
-      <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "2px 2px 12px" }}>
-        {showSettings && <AssistantSettingsPanel onClose={() => setShowSettings(false)} />}
-
-        {conversation.isLoading && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              maxWidth: 820,
-              margin: "0 auto",
-              color: "var(--faint)",
-              fontSize: 12,
-            }}
-          >
-            <div className="spinner" /> Chargement de la conversation…
-          </div>
-        )}
-
-        {conversation.isError && (
-          <div style={{ maxWidth: 820, margin: "0 auto 12px" }}>
-            <ErrorCard message={`Conversation illisible : ${errorText(conversation.error)}`} />
-          </div>
-        )}
-
-        {conversation.data && !enabled && (
-          <div
-            className="card"
-            style={{
-              maxWidth: 820,
-              margin: "0 auto 16px",
-              padding: 14,
-              borderColor: "var(--ochre)",
-              background: "var(--ochre-soft)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 7, color: "var(--ochre)", fontSize: 12 }}>
-              <TriangleAlert size={14} />
-              <strong>L&apos;Assistant est désactivé sur cette instance.</strong>
-            </div>
-            <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 8 }}>
-              Il faut le binaire de l&apos;agent (ou un endpoint compatible) et deux variables :
-            </p>
-            <pre
-              className="mono"
-              style={{
-                marginTop: 8,
-                padding: "8px 10px",
-                background: "var(--surface)",
-                border: "1px solid var(--rule)",
-                fontSize: 11,
-                overflowX: "auto",
-              }}
-            >
-              {"WORKLESS_AGENT_ENABLED=true\nWORKLESS_ASSISTANT_ENABLED=true\nWORKLESS_AGENT_BINARY=hermes   # ou \"php wrapper.php\""}
-            </pre>
-            <p style={{ color: "var(--faint)", fontSize: 11, marginTop: 8 }}>
-              Dans le conteneur Docker, utilisez le transport HTTP : <span className="mono">WORKLESS_AGENT_BINARY</span>{" "}
-              n&apos;y existe pas.
-            </p>
-            <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 10 }}>
-              Un workspace peut aussi brancher son propre moteur :{" "}
-              <button className="linkish" onClick={openSettings}>
-                Agent IA ou clé API
-              </button>
-              .
-            </p>
-          </div>
-        )}
-
-        {enabled && messages.length === 0 && !streaming && pendingQuestion === null && (
-          <div style={{ maxWidth: 820, margin: "0 auto" }}>
-            <Empty>
-              Aucun échange pour l&apos;instant. Pose une question sur ce workspace : l&apos;agent reçoit ses
-              workflows, ses cinq dernières exécutions et leur erreur, sans que tu aies à copier quoi que ce soit.
-            </Empty>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
-              {SUGGESTIONS.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  className="btn"
-                  style={{ height: "auto", padding: "6px 10px", whiteSpace: "normal", textAlign: "left" }}
-                  onClick={() => ask(suggestion)}
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 14 }}>
-          {messages.map((message) =>
-            message.role === "action" ? (
-              <ActionCard key={message.id} message={message} />
-            ) : (
-              <Bubble key={message.id} message={message} />
-            )
-          )}
-          {pendingQuestion !== null && <PendingBubble content={pendingQuestion} />}
-          {showAnswer && <StreamingBubble text={streamText} active={streaming} />}
-          <div ref={bottomRef} />
-        </div>
-      </div>
-
-      <div style={{ borderTop: "1px solid var(--rule)", paddingTop: 10 }}>
-        <div style={{ maxWidth: 820, margin: "0 auto" }}>
-          {sendError && (
-            <div
-              role="alert"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 8,
-                marginBottom: 8,
-                padding: "7px 9px",
-                border: "1px solid var(--brick)",
-                background: "var(--brick-soft)",
-                color: "var(--brick)",
-                fontSize: 12,
-              }}
-            >
-              <span>{sendError}</span>
-              <button className="linkish" style={{ color: "inherit" }} onClick={() => setSendError(null)}>
-                Fermer
-              </button>
-            </div>
-          )}
-
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-            <textarea
-              className="input"
-              style={{ flex: 1, minWidth: 0, minHeight: 44, maxHeight: 180, fontSize: 13 }}
-              placeholder={enabled ? "Écris ta question… (Entrée pour envoyer)" : "Assistant désactivé"}
-              value={draft}
-              disabled={!enabled || streaming}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  ask(draft);
-                }
-              }}
-              rows={1}
-              aria-label="Ta question à l'assistant"
-            />
-            {streaming ? (
-              <button className="btn" onClick={stop} title="Interrompre la réponse">
-                Arrêter
-              </button>
-            ) : (
-              <button
-                className="btn primary"
-                onClick={() => ask(draft)}
-                disabled={!enabled || draft.trim() === ""}
+      <div style={{ display: "flex", gap: 16, flex: 1, minHeight: 0, alignItems: "stretch" }}>
+        <div
+          className="card"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 18px" }}>
+            {conversation.isLoading && (
+              <div
+                style={{
+                  maxWidth: 760,
+                  margin: "0 auto",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
               >
-                <Send size={13} /> Envoyer
-              </button>
+                {[0, 1, 2].map((index) => (
+                  <div
+                    key={index}
+                    style={{
+                      display: "flex",
+                      gap: 10,
+                      alignItems: "flex-start",
+                      justifyContent: index === 1 ? "flex-end" : "flex-start",
+                    }}
+                  >
+                    {index !== 1 && (
+                      <div
+                        className="skeleton"
+                        style={{ width: 26, height: 26, borderRadius: "var(--r-sm)", flexShrink: 0 }}
+                      />
+                    )}
+                    <div
+                      className="skeleton"
+                      style={{
+                        height: index === 2 ? 64 : 44,
+                        width: index === 1 ? "44%" : index === 2 ? "72%" : "58%",
+                        borderRadius: "var(--r-md)",
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
             )}
+
+            {conversation.isError && (
+              <div style={{ maxWidth: 760, margin: "0 auto 12px" }}>
+                <ErrorCard message={`Conversation illisible : ${errorText(conversation.error)}`} />
+              </div>
+            )}
+
+            {conversation.data && !enabled && (
+              <div
+                className="card"
+                style={{
+                  maxWidth: 760,
+                  margin: "0 auto 16px",
+                  padding: 14,
+                  borderColor: "var(--ochre)",
+                  background: "var(--ochre-soft)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    color: "var(--ochre)",
+                    fontSize: 12.5,
+                  }}
+                >
+                  <TriangleAlert size={14} />
+                  <strong>L&apos;Assistant est désactivé sur cette instance.</strong>
+                </div>
+                <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 8 }}>
+                  Il faut le binaire de l&apos;agent (ou un endpoint compatible) et deux variables :
+                </p>
+                <pre
+                  className="mono"
+                  style={{
+                    marginTop: 8,
+                    padding: "8px 10px",
+                    borderRadius: "var(--r-sm)",
+                    background: "var(--ground)",
+                    border: "1px solid var(--rule)",
+                    fontSize: 11,
+                    overflowX: "auto",
+                  }}
+                >
+                  {"WORKLESS_AGENT_ENABLED=true\nWORKLESS_ASSISTANT_ENABLED=true\nWORKLESS_AGENT_BINARY=hermes   # ou \"php wrapper.php\""}
+                </pre>
+                <p style={{ color: "var(--faint)", fontSize: 11, marginTop: 8 }}>
+                  Dans le conteneur Docker, utilisez le transport HTTP :{" "}
+                  <span className="mono">WORKLESS_AGENT_BINARY</span> n&apos;y existe pas.
+                </p>
+                <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 10 }}>
+                  Un workspace peut aussi brancher son propre moteur :{" "}
+                  <button className="linkish" onClick={openSettings}>
+                    Agent IA ou clé API
+                  </button>
+                  .
+                </p>
+              </div>
+            )}
+
+            {enabled && messages.length === 0 && !streaming && pendingQuestion === null && (
+              <div style={{ maxWidth: 760, margin: "0 auto" }}>
+                <Empty>
+                  Aucun échange pour l&apos;instant. Pose une question sur ce workspace : l&apos;agent reçoit ses
+                  workflows, ses cinq dernières exécutions et leur erreur, sans que tu aies à copier quoi que ce soit.
+                </Empty>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                    gap: 8,
+                    marginTop: 4,
+                  }}
+                >
+                  {SUGGESTIONS.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      className="btn"
+                      style={{
+                        height: "auto",
+                        padding: "8px 11px",
+                        whiteSpace: "normal",
+                        textAlign: "left",
+                        justifyContent: "flex-start",
+                        lineHeight: 1.45,
+                      }}
+                      onClick={() => ask(suggestion)}
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                maxWidth: 760,
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 14,
+              }}
+            >
+              {messages.map((message) =>
+                message.role === "action" ? (
+                  <ActionCard key={message.id} message={message} />
+                ) : (
+                  <Bubble key={message.id} message={message} />
+                )
+              )}
+              {pendingQuestion !== null && <PendingBubble content={pendingQuestion} />}
+              {showAnswer && <StreamingBubble text={streamText} active={streaming} />}
+              <div ref={bottomRef} />
+            </div>
           </div>
-          <p
+
+          <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 5,
-              marginTop: 6,
-              color: "var(--faint)",
-              fontSize: 11,
+              borderTop: "1px solid var(--rule)",
+              padding: "10px 14px 12px",
+              background: "var(--surface)",
             }}
           >
-            <CornerDownLeft size={11} /> Entrée envoie, Maj+Entrée revient à la ligne.
-          </p>
+            <div style={{ maxWidth: 760, margin: "0 auto" }}>
+              {sendError && (
+                <div
+                  role="alert"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    marginBottom: 8,
+                    padding: "8px 10px",
+                    borderRadius: "var(--r-sm)",
+                    border: "1px solid var(--brick)",
+                    background: "var(--brick-soft)",
+                    color: "var(--brick)",
+                    fontSize: 12,
+                  }}
+                >
+                  <span>{sendError}</span>
+                  <button
+                    className="linkish"
+                    style={{ color: "inherit" }}
+                    onClick={() => setSendError(null)}
+                  >
+                    Fermer
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+                <textarea
+                  className="input"
+                  style={{ flex: 1, minWidth: 0, minHeight: 44, maxHeight: 180, fontSize: 13 }}
+                  placeholder={enabled ? "Écris ta question… (Entrée pour envoyer)" : "Assistant désactivé"}
+                  value={draft}
+                  disabled={!enabled || streaming}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      ask(draft);
+                    }
+                  }}
+                  rows={1}
+                  aria-label="Ta question à l'assistant"
+                />
+                {streaming ? (
+                  <button className="btn" onClick={stop} title="Interrompre la réponse">
+                    <Square size={11} fill="currentColor" /> Arrêter
+                  </button>
+                ) : (
+                  <button
+                    className="btn primary"
+                    onClick={() => ask(draft)}
+                    disabled={!enabled || draft.trim() === ""}
+                  >
+                    <Send size={13} /> Envoyer
+                  </button>
+                )}
+              </div>
+              <p
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  marginTop: 6,
+                  color: "var(--faint)",
+                  fontSize: 11,
+                }}
+              >
+                <CornerDownLeft size={11} /> Entrée envoie, Maj+Entrée revient à la ligne.
+              </p>
+            </div>
+          </div>
         </div>
+
+        {showSettings && <AssistantSettingsPanel onClose={() => setShowSettings(false)} />}
       </div>
     </div>
   );
@@ -408,7 +479,6 @@ function Avatar({ user }: { user: boolean }) {
   return (
     <div
       aria-hidden
-      className="card"
       style={{
         display: "flex",
         alignItems: "center",
@@ -417,6 +487,8 @@ function Avatar({ user }: { user: boolean }) {
         height: 26,
         flexShrink: 0,
         marginTop: 2,
+        borderRadius: "var(--r-sm)",
+        border: "1px solid var(--rule)",
         background: user ? "var(--raised)" : "var(--signal-soft)",
         color: user ? "var(--muted)" : "var(--signal)",
       }}
@@ -449,7 +521,15 @@ function Bubble({ message }: { message: AssistantMessage }) {
       }}
     >
       <Avatar user={isUser} />
-      <div style={{ maxWidth: "82%", minWidth: 0 }}>
+      <div
+        style={{
+          maxWidth: "78%",
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: isUser ? "flex-end" : "flex-start",
+        }}
+      >
         <div
           title={fmtDate(message.created_at)}
           style={{
@@ -457,11 +537,16 @@ function Bubble({ message }: { message: AssistantMessage }) {
             overflowWrap: "anywhere",
             padding: "9px 12px",
             fontSize: 13,
-            lineHeight: 1.55,
+            lineHeight: 1.58,
+            borderRadius: "var(--r-md)",
             border: `1px solid ${
               message.error ? "var(--brick)" : isUser ? "var(--rule-strong)" : "var(--rule)"
             }`,
-            background: message.error ? "var(--brick-soft)" : isUser ? "var(--raised)" : "var(--surface)",
+            background: message.error
+              ? "var(--brick-soft)"
+              : isUser
+                ? "var(--raised)"
+                : "var(--ground)",
             color: message.error ? "var(--brick)" : "var(--paper)",
           }}
         >
@@ -484,14 +569,23 @@ function PendingBubble({ content }: { content: string }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexDirection: "row-reverse" }}>
       <Avatar user />
-      <div style={{ maxWidth: "82%", minWidth: 0 }}>
+      <div
+        style={{
+          maxWidth: "78%",
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+        }}
+      >
         <div
           style={{
             whiteSpace: "pre-wrap",
             overflowWrap: "anywhere",
             padding: "9px 12px",
             fontSize: 13,
-            lineHeight: 1.55,
+            lineHeight: 1.58,
+            borderRadius: "var(--r-md)",
             border: "1px solid var(--rule-strong)",
             background: "var(--raised)",
           }}
@@ -513,28 +607,41 @@ function StreamingBubble({ text, active }: { text: string; active: boolean }) {
       {text ? (
         <div
           style={{
-            maxWidth: "82%",
+            maxWidth: "78%",
             minWidth: 0,
             whiteSpace: "pre-wrap",
             overflowWrap: "anywhere",
             padding: "9px 12px",
             fontSize: 13,
-            lineHeight: 1.55,
+            lineHeight: 1.58,
+            borderRadius: "var(--r-md)",
             border: "1px solid var(--rule)",
-            background: "var(--surface)",
+            background: "var(--ground)",
           }}
         >
           {text}
-          {active && <span style={{ color: "var(--signal)", marginLeft: 2 }}>▍</span>}
+          {active && (
+            <span
+              style={{
+                color: "var(--signal)",
+                marginLeft: 2,
+                animation: "skeletonPulse 1s ease-in-out infinite",
+              }}
+            >
+              ▍
+            </span>
+          )}
         </div>
       ) : (
         <div
-          className="card"
           style={{
             display: "flex",
             alignItems: "center",
             gap: 8,
             padding: "9px 12px",
+            borderRadius: "var(--r-md)",
+            border: "1px solid var(--rule)",
+            background: "var(--ground)",
             fontSize: 12,
             color: "var(--muted)",
           }}
@@ -562,8 +669,9 @@ function ActionCard({ message }: { message: AssistantMessage }) {
         alignItems: "flex-start",
         gap: 10,
         padding: "10px 12px",
-        border: `1px solid ${ok ? "var(--ok)" : "var(--brick)"}`,
-        borderLeftWidth: 3,
+        borderRadius: "var(--r-md)",
+        border: "1px solid var(--rule)",
+        borderLeft: `2px solid ${ok ? "var(--ok)" : "var(--brick)"}`,
         background: ok ? "var(--ok-soft)" : "var(--brick-soft)",
       }}
     >
@@ -582,7 +690,9 @@ function ActionCard({ message }: { message: AssistantMessage }) {
             fontSize: 11,
           }}
         >
-          {data?.action && <span style={{ fontFamily: "var(--mono)", color: "var(--muted)" }}>{data.action}</span>}
+          {data?.action && (
+            <span style={{ fontFamily: "var(--mono)", color: "var(--muted)" }}>{data.action}</span>
+          )}
           {data?.workflow_id !== undefined && (
             <Link to={`/workflows/${data.workflow_id}`}>Workflow #{data.workflow_id}</Link>
           )}
@@ -607,6 +717,7 @@ function ActionCard({ message }: { message: AssistantMessage }) {
               style={{
                 marginTop: 4,
                 padding: 8,
+                borderRadius: "var(--r-sm)",
                 background: "var(--surface)",
                 border: "1px solid var(--rule)",
                 fontSize: 11,
@@ -624,7 +735,7 @@ function ActionCard({ message }: { message: AssistantMessage }) {
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label style={{ display: "block" }}>
+    <label style={{ display: "block", minWidth: 0 }}>
       <span className="eyebrow" style={{ display: "block", marginBottom: 4 }}>
         {label}
         {hint && <span style={{ textTransform: "none", letterSpacing: 0 }}> {hint}</span>}
@@ -649,9 +760,15 @@ function AssistantSettingsPanel({ onClose }: { onClose: () => void }) {
   const [notice, setNotice] = useState<{ tone: "ok" | "brick"; text: string } | null>(null);
 
   return (
-    <section
+    <aside
       className="card"
-      style={{ maxWidth: 820, margin: "0 auto 16px" }}
+      style={{
+        width: 372,
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+      }}
       aria-label="Moteur de l'assistant"
     >
       <div
@@ -660,57 +777,81 @@ function AssistantSettingsPanel({ onClose }: { onClose: () => void }) {
           alignItems: "center",
           justifyContent: "space-between",
           gap: 8,
-          padding: "8px 12px",
+          padding: "8px 10px 8px 14px",
           borderBottom: "1px solid var(--rule)",
         }}
       >
         <span className="eyebrow">Moteur de l&apos;assistant</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          {query.data && !query.data.data.instance.assistant_enabled && (
-            <span className="mono" style={{ fontSize: 10, color: "var(--ochre)" }}>
-              WORKLESS_ASSISTANT_ENABLED=false sur l&apos;instance
-            </span>
-          )}
-          <button className="btn ghost sm" onClick={onClose}>
-            Fermer
-          </button>
-        </div>
+        <button
+          className="btn ghost sm"
+          onClick={onClose}
+          aria-label="Fermer le panneau moteur"
+          title="Fermer"
+        >
+          <X size={13} />
+        </button>
       </div>
 
-      {notice && (
-        <div
-          role={notice.tone === "brick" ? "alert" : "status"}
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 8,
-            margin: "10px 12px 0",
-            padding: "6px 9px",
-            fontSize: 12,
-            border: `1px solid ${notice.tone === "brick" ? "var(--brick)" : "var(--ok)"}`,
-            background: notice.tone === "brick" ? "var(--brick-soft)" : "var(--ok-soft)",
-            color: notice.tone === "brick" ? "var(--brick)" : "var(--ok)",
-          }}
-        >
-          <span>{notice.text}</span>
-          <button className="linkish" style={{ color: "inherit" }} onClick={() => setNotice(null)}>
-            Fermer
-          </button>
-        </div>
-      )}
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 14 }}>
+        {query.data && !query.data.data.instance.assistant_enabled && (
+          <div
+            className="mono"
+            style={{
+              fontSize: 10.5,
+              color: "var(--ochre)",
+              padding: "7px 9px",
+              marginBottom: 10,
+              borderRadius: "var(--r-sm)",
+              border: "1px solid var(--ochre)",
+              background: "var(--ochre-soft)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            WORKLESS_ASSISTANT_ENABLED=false sur l&apos;instance
+          </div>
+        )}
 
-      <div style={{ padding: 12 }}>
+        {notice && (
+          <div
+            role={notice.tone === "brick" ? "alert" : "status"}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              gap: 8,
+              marginBottom: 10,
+              padding: "7px 9px",
+              fontSize: 12,
+              borderRadius: "var(--r-sm)",
+              border: `1px solid ${notice.tone === "brick" ? "var(--brick)" : "var(--ok)"}`,
+              background: notice.tone === "brick" ? "var(--brick-soft)" : "var(--ok-soft)",
+              color: notice.tone === "brick" ? "var(--brick)" : "var(--ok)",
+            }}
+          >
+            <span>{notice.text}</span>
+            <button className="linkish" style={{ color: "inherit" }} onClick={() => setNotice(null)}>
+              Fermer
+            </button>
+          </div>
+        )}
+
         {query.isLoading && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--faint)", fontSize: 12 }}>
-            <div className="spinner" /> Chargement du moteur…
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="skeleton" style={{ height: 30 }} />
+            <div className="skeleton" style={{ height: 12, width: "72%" }} />
+            <div className="skeleton" style={{ height: 64, marginTop: 4 }} />
+            <div className="skeleton" style={{ height: 30, width: "48%" }} />
           </div>
         )}
         {query.isError && <ErrorCard message={`Réglages du moteur illisibles : ${errorText(query.error)}`} />}
         {query.data && (
-          <SettingsForm key={JSON.stringify(query.data.data)} settings={query.data.data} onNotice={setNotice} />
+          <SettingsForm
+            key={JSON.stringify(query.data.data)}
+            settings={query.data.data}
+            onNotice={setNotice}
+          />
         )}
       </div>
-    </section>
+    </aside>
   );
 }
 
@@ -815,12 +956,33 @@ function SettingsForm({
 
   return (
     <div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gap: 3,
+          padding: 3,
+          borderRadius: "var(--r-sm)",
+          border: "1px solid var(--rule)",
+          background: "var(--ground)",
+        }}
+      >
         {BACKENDS.map((option) => (
           <button
             key={option.value}
             type="button"
-            className={backend === option.value ? "btn primary" : "btn"}
+            className={backend === option.value ? "btn sm" : "btn sm ghost"}
+            style={
+              backend === option.value
+                ? {
+                    width: "100%",
+                    height: 26,
+                    borderColor: "var(--signal)",
+                    background: "var(--signal-soft)",
+                    color: "var(--signal)",
+                  }
+                : { width: "100%", height: 26 }
+            }
             aria-pressed={backend === option.value}
             disabled={!isAdmin}
             onClick={() => {
@@ -832,7 +994,9 @@ function SettingsForm({
           </button>
         ))}
       </div>
-      <p style={{ color: "var(--muted)", fontSize: 11, marginTop: 6 }}>{activeBackend?.hint}</p>
+      <p style={{ color: "var(--muted)", fontSize: 11, marginTop: 6, lineHeight: 1.5 }}>
+        {activeBackend?.hint}
+      </p>
 
       {backend === "env" && (
         <p style={{ color: "var(--muted)", fontSize: 12, lineHeight: 1.6, marginTop: 12 }}>
@@ -846,7 +1010,14 @@ function SettingsForm({
 
       {backend === "agent" && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 10 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 10,
+              marginBottom: 10,
+            }}
+          >
             <Field label="Agent">
               <select
                 className="input"
@@ -887,7 +1058,7 @@ function SettingsForm({
             )}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             <Field label="Modèle" hint="(optionnel)">
               <input
                 className="input"
@@ -922,7 +1093,14 @@ function SettingsForm({
 
       {backend === "api" && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 10 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 10,
+              marginBottom: 10,
+            }}
+          >
             <Field label="Fournisseur">
               <select
                 className="input"
@@ -954,7 +1132,7 @@ function SettingsForm({
             style={{
               display: "grid",
               gridTemplateColumns: apiProvider === "custom" ? "repeat(2, minmax(0, 1fr))" : "1fr",
-              gap: 12,
+              gap: 10,
             }}
           >
             <Field label="Clé API">
