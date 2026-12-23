@@ -167,7 +167,7 @@ textarea {
     box-shadow var(--fast) var(--ease);
 }
 .btn:hover:not(:disabled) {
-  background: var(--surface);
+  background: #1c1c20;
   border-color: var(--faint);
 }
 .btn:active:not(:disabled) {
@@ -191,7 +191,7 @@ textarea {
 }
 .btn.danger {
   color: var(--brick);
-  border-color: rgba(161, 56, 46, 0.45);
+  border-color: rgba(232, 130, 115, 0.35);
   background: var(--brick-soft);
   box-shadow: none;
 }
@@ -206,7 +206,7 @@ textarea {
   box-shadow: none;
 }
 .btn.ghost:hover:not(:disabled) {
-  background: rgba(245, 242, 233, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   border-color: transparent;
 }
 .btn.sm {
@@ -226,10 +226,9 @@ select.input {
   padding: 5px 11px;
   background: var(--raised);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   font-family: var(--sans);
   font-size: 13px;
-  box-shadow: inset 0 1px 2px rgba(25, 23, 17, 0.04);
   transition:
     border-color var(--fast) var(--ease),
     box-shadow var(--fast) var(--ease);
@@ -247,7 +246,7 @@ textarea.input {
 }
 .input:focus {
   outline: none;
-  border-color: var(--signal);
+  border-color: var(--zinc-600);
   box-shadow: var(--ring);
 }
 
@@ -270,26 +269,26 @@ textarea.input {
 .pill.ok {
   color: var(--ok);
   background: var(--ok-soft);
-  border-color: rgba(46, 107, 63, 0.25);
+  border-color: rgba(130, 194, 146, 0.25);
 }
 .pill.brick {
   color: var(--brick);
   background: var(--brick-soft);
-  border-color: rgba(161, 56, 46, 0.25);
+  border-color: rgba(232, 130, 115, 0.25);
 }
 .pill.ochre {
   color: var(--ochre);
   background: var(--ochre-soft);
-  border-color: rgba(138, 90, 15, 0.25);
+  border-color: rgba(221, 176, 102, 0.25);
 }
 .pill.signal {
   color: var(--signal);
   background: var(--signal-soft);
-  border-color: rgba(27, 77, 155, 0.25);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 .pill.idle {
   color: var(--idle);
-  background: rgba(138, 131, 110, 0.1);
+  background: rgba(255, 255, 255, 0.05);
   border-color: var(--rule);
 }
 
@@ -356,7 +355,7 @@ kbd {
 /* Squelette de chargement — un bloc qui respire, pas de dégradé. */
 .skeleton {
   border-radius: var(--r-sm);
-  background: rgba(245, 242, 233, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 @keyframes skeletonPulse {
@@ -400,7 +399,7 @@ kbd {
     color var(--fast) var(--ease);
 }
 .winbtn:hover {
-  background: rgba(245, 242, 233, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--paper);
 }
 .winbtn.close:hover {

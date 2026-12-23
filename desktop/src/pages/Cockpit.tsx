@@ -1,22 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { approvalsApi, executionsApi, workflowsApi } from "../lib/api";
-import { getServerUrl } from "../lib/session";
+import { fetchMetrics } from "../lib/metrics";
 import { Empty, ErrorCard, StatusPill } from "../components/ui";
 import { fmtDuration, fmtRelative } from "../lib/format";
-
-async function fetchMetrics(): Promise<Record<string, number>> {
-  const res = await fetch(`${getServerUrl()}/api/metrics`);
-  if (!res.ok) throw new Error(`metrics ${res.status}`);
-  const text = await res.text();
-  const out: Record<string, number> = {};
-  for (const line of text.split("\n")) {
-    if (!line || line.startsWith("#")) continue;
-    const m = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*(?:\{[^}]*\})?)\s+([-+0-9.eE]+)$/);
-    if (m) out[m[1]] = Number(m[2]);
-  }
-  return out;
-}
 
 function Tile({
   label,
