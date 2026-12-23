@@ -1,7 +1,8 @@
 {{-- Workless — execution audit pack.
      A single self-contained document: no script, no external asset, printable.
-     The same palette as the app (docs/design.md), so an exported run looks like
-     the screen it came from. --}}
+     The same "Noir" palette as the app (docs/design.md): zinc ground, near-white
+     ink, hairlines, status dots — so an exported run looks like the screen it
+     came from. --}}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -10,20 +11,20 @@
     <title>Workless — {{ $workflow['name'] }} #{{ $execution['id'] }}</title>
     <style>
         :root {
-            --ground: #0b0b0a;
-            --surface: #121211;
-            --paper: #e7e2d7;
-            --muted: #97917f;
-            --faint: #8a8577;
-            --rule: rgba(231, 226, 215, 0.13);
-            --rule-strong: rgba(231, 226, 215, 0.28);
-            --signal: #b4532a;
-            --ok: #78996f;
-            --ochre: #b8873b;
-            --brick: #cb5f54;
-            --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+            --ground: #09090b;
+            --surface: #111113;
+            --raised: #18181b;
+            --paper: #fafafa;
+            --muted: #a1a1aa;
+            --faint: #82828b;
+            --rule: rgba(255, 255, 255, 0.08);
+            --rule-strong: rgba(255, 255, 255, 0.18);
+            --signal: #fafafa;
+            --ok: #4ade80;
+            --ochre: #fbbf24;
+            --brick: #f87171;
             --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+            --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Geist Mono", Consolas, monospace;
         }
         * { box-sizing: border-box; }
         body {
@@ -37,11 +38,12 @@
         }
         .sheet { max-width: 900px; margin: 0 auto; padding: 40px 32px 64px; }
         .eyebrow {
-            font-family: var(--mono);
-            font-size: 10px;
-            letter-spacing: .16em;
+            font-family: var(--sans);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: .08em;
             text-transform: uppercase;
-            color: var(--muted);
+            color: var(--faint);
             margin: 0;
         }
         .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
@@ -53,13 +55,13 @@
             padding-bottom: 20px;
             border-bottom: 1px solid var(--rule);
         }
-        .mark { font-family: var(--serif); font-size: 22px; letter-spacing: -.01em; }
+        .mark { font-family: var(--sans); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
         h1 {
-            font-family: var(--serif);
-            font-weight: 400;
-            font-size: 30px;
-            line-height: 1.1;
-            letter-spacing: -.01em;
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 28px;
+            line-height: 1.15;
+            letter-spacing: -.02em;
             margin: 6px 0 0;
         }
         h1 .id { font-family: var(--mono); font-size: 15px; color: var(--faint); margin-left: 8px; }
@@ -69,10 +71,10 @@
             gap: 8px 28px;
             margin-top: 12px;
         }
-        .fact .k { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+        .fact .k { font-family: var(--sans); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
         .fact .v { font-family: var(--mono); font-size: 12px; color: var(--paper); }
-        .stamp { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; }
-        .stamp::before { content: ""; width: 7px; height: 7px; background: currentColor; display: inline-block; }
+        .stamp { display: inline-flex; align-items: center; gap: 7px; font-family: var(--sans); font-size: 12px; font-weight: 500; }
+        .stamp::before { content: ""; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; display: inline-block; }
         .s-completed { color: var(--ok); }
         .s-failed { color: var(--brick); }
         .s-running, .s-paused, .s-completed_with_errors { color: var(--ochre); }
@@ -85,25 +87,26 @@
         .b-failed { background: var(--brick); outline: 1px solid var(--brick); outline-offset: 2px; }
         .b-running { background: var(--ochre); }
         .b-skipped { background: var(--rule-strong); }
-        .b-pending { background: #181817; }
+        .b-pending { background: var(--raised); }
 
         h2 {
-            font-family: var(--serif);
-            font-weight: 400;
-            font-size: 20px;
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 18px;
+            letter-spacing: -.02em;
             margin: 32px 0 10px;
         }
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th {
-            font-family: var(--mono);
-            font-size: 10px;
-            letter-spacing: .14em;
+            font-family: var(--sans);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: .06em;
             text-transform: uppercase;
-            color: var(--muted);
+            color: var(--faint);
             text-align: left;
-            font-weight: 400;
             padding: 6px 8px;
-            border-bottom: 1px solid var(--rule-strong);
+            border-bottom: 1px solid var(--rule);
         }
         td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
         td.num, td.mono, th.num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
@@ -142,7 +145,7 @@
             flex-wrap: wrap;
         }
         @media print {
-            :root { --ground: #fff; --surface: #f6f4ef; --paper: #111; --muted: #555; --faint: #666; --rule: rgba(0,0,0,.15); --rule-strong: rgba(0,0,0,.3); }
+            :root { --ground: #fff; --surface: #f6f6f4; --raised: #e8e8e6; --paper: #111; --muted: #555; --faint: #666; --rule: rgba(0,0,0,.12); --rule-strong: rgba(0,0,0,.25); }
             .sheet { padding: 0; max-width: none; }
             .ribbon .b-pending { background: #ddd; }
             .b-skipped { background: #ccc; }
