@@ -167,6 +167,7 @@ return [
                     'prompt' => "Classe ce ticket en une phrase, puis donne sa priorité (urgent/normal) :\n{{input}}",
                     'max_tokens' => 200,
                     'temperature' => 0.2,
+                    'timeout' => 300,
                 ], 'x' => 280, 'y' => 120,
             ],
             [
@@ -201,6 +202,7 @@ return [
                     'model' => 'llama3.2',
                     'prompt' => "Rédige un brouillon court et factuel sur :\n{{input}}",
                     'max_tokens' => 500,
+                    'timeout' => 300,
                 ], 'x' => 280, 'y' => 160,
             ],
             [
@@ -264,6 +266,7 @@ return [
                     'model' => 'llama3.2',
                     'prompt' => "Voici les dernières exécutions de ce workspace. Dis en 3 phrases ce qui ressort (taux d'échec, lenteur, activité) :\n{{input}}",
                     'max_tokens' => 300,
+                    'timeout' => 300,
                 ], 'x' => 560, 'y' => 160,
             ],
             [

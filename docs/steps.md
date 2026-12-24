@@ -402,7 +402,7 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 | `system` | no | — |
 | `api_key`, `base_url`, `max_tokens`, `temperature`, `timeout` | no | — |
 
-`timeout` defaults to `60` s and is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s):
+`timeout` defaults to `180` s and is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s):
 above that the worker is killed mid-call.
 
 `base_url` goes through the same target guard as `http_request`: a private or reserved

@@ -16,6 +16,7 @@ import type {
   AssistantMessage,
   AssistantSettings,
   AssistantSettingsPayload,
+  AssistantProbeResult,
 } from './types';
 import { authHeader, clearSession, getServerUrl } from './session';
 
@@ -330,6 +331,12 @@ export const assistantApi = {
   saveSettings: (payload: AssistantSettingsPayload) =>
     request<{ message: string; data: AssistantSettings }>('/assistant/settings', {
       method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  /** Try the engine the form describes, without saving it. */
+  testSettings: (payload: AssistantSettingsPayload) =>
+    request<{ data: AssistantProbeResult }>('/assistant/settings/test', {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
   resetSettings: () =>

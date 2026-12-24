@@ -309,6 +309,52 @@ class AssistantService
         return $messages;
     }
 
+    /**
+     * Try the engine a workspace would reach, without writing a message.
+     *
+     * One tiny prompt through the same transport ask() uses — the instance
+     * agent, the workspace's agent, or its provider key — and the round trip in
+     * milliseconds. The settings panel's "Tester" button reads this, so an
+     * admin sees the transport's own refusal before saving a config that would
+     * only fail on the next real question.
+     *
+     * @param  array{type: string, agent?: array<string, mixed>, api?: array<string, mixed>}  $backend
+     * @return array{ok: bool, latency_ms: int, transport?: string, reply?: string, error?: string}
+     */
+    public function probe(array $backend, int $timeout = 60): array
+    {
+        $prompt = 'Réponds juste : ok';
+        $started = microtime(true);
+
+        $result = match ($backend['type']) {
+            'api' => $this->askProvider($prompt, $backend['api'] ?? [], $timeout),
+            'agent' => $this->askAgent($prompt, $backend['agent'] ?? [], $timeout),
+            default => $this->client->run($prompt, [
+                'provider' => config('workless.agent.provider', 'hermes'),
+                'base_url' => config('workless.agent.base_url'),
+                'model' => config('workless.agent.model'),
+                'timeout' => $timeout,
+            ]),
+        };
+
+        $latency = (int) round((microtime(true) - $started) * 1000);
+
+        if (($result['success'] ?? false) !== true) {
+            return [
+                'ok' => false,
+                'latency_ms' => $latency,
+                'error' => (string) ($result['error'] ?? 'unknown error'),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'latency_ms' => $latency,
+            'transport' => (string) ($result['transport'] ?? $backend['type']),
+            'reply' => mb_substr(trim((string) ($result['text'] ?? '')), 0, 200),
+        ];
+    }
+
     public function reset(Workspace $workspace, User $user): int
     {
         return AssistantMessage::query()

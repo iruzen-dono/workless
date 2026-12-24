@@ -430,3 +430,12 @@ export type AssistantSettingsPayload = {
   agent?: { kind: string; binary?: string; base_url?: string; api_key?: string; model?: string };
   api?: { provider: string; api_key?: string; model?: string; base_url?: string };
 };
+
+/** The answer of POST /assistant/settings/test: one short prompt, round trip. */
+export type AssistantProbeResult = {
+  ok: boolean;
+  latency_ms: number;
+  transport?: string;
+  reply?: string;
+  error?: string;
+};

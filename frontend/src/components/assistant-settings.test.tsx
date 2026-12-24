@@ -13,6 +13,7 @@ vi.mock("@/lib/api", () => ({
   assistantApi: {
     settings: vi.fn(),
     saveSettings: vi.fn(),
+    testSettings: vi.fn(),
     resetSettings: vi.fn(),
   },
 }));
@@ -43,6 +44,7 @@ describe("AssistantSettingsPanel", () => {
       data: base,
     });
     vi.mocked(assistantApi.resetSettings).mockReset().mockResolvedValue({ message: "Assistant settings cleared." });
+    vi.mocked(assistantApi.testSettings).mockReset();
   });
 
   it("enregistre une clé API avec son fournisseur et son modèle", async () => {
@@ -151,5 +153,27 @@ describe("AssistantSettingsPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Revenir à l'instance" }));
 
     await waitFor(() => expect(assistantApi.resetSettings).toHaveBeenCalledOnce());
+  });
+
+  it("teste le moteur décrit par le formulaire sans l'enregistrer", async () => {
+    vi.mocked(assistantApi.settings).mockResolvedValue({ data: base });
+    vi.mocked(assistantApi.testSettings).mockResolvedValue({
+      data: { ok: true, latency_ms: 42, transport: "anthropic", reply: "ok" },
+    });
+
+    renderPanel();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Clé API" }));
+    fireEvent.change(screen.getByLabelText("Clé API"), { target: { value: "cle-de-test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tester" }));
+
+    await waitFor(() =>
+      expect(assistantApi.testSettings).toHaveBeenCalledWith({
+        backend: "api",
+        api: { provider: "anthropic", api_key: "cle-de-test", model: "", base_url: "" },
+      })
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Ça répond");
+    expect(assistantApi.saveSettings).not.toHaveBeenCalled();
   });
 });

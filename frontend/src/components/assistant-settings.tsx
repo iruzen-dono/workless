@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { assistantApi } from "@/lib/api";
-import type { AssistantBackend, AssistantSettings, AssistantSettingsPayload } from "@/types";
+import type { AssistantBackend, AssistantProbeResult, AssistantSettings, AssistantSettingsPayload } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useIsAdmin } from "@/lib/use-current-user";
@@ -80,6 +80,7 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
   const [apiModel, setApiModel] = useState(settings.api.model);
   const [apiBaseUrl, setApiBaseUrl] = useState(settings.api.base_url);
   const [apiKey, setApiKey] = useState("");
+  const [probe, setProbe] = useState<AssistantProbeResult | null>(null);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["assistant-settings"] });
@@ -97,6 +98,12 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
     onError: (err: Error) => toast.error("Erreur: " + err.message),
   });
 
+  const test = useMutation({
+    mutationFn: (payload: AssistantSettingsPayload) => assistantApi.testSettings(payload),
+    onSuccess: (res) => setProbe(res.data),
+    onError: (err: Error) => setProbe({ ok: false, latency_ms: 0, error: err.message }),
+  });
+
   const reset = useMutation({
     mutationFn: () => assistantApi.resetSettings(),
     onSuccess: () => {
@@ -106,7 +113,7 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
     onError: (err: Error) => toast.error("Erreur: " + err.message),
   });
 
-  const submit = () => {
+  const buildPayload = (): AssistantSettingsPayload => {
     const payload: AssistantSettingsPayload = { backend };
 
     if (backend === "agent") {
@@ -128,7 +135,14 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
       };
     }
 
-    save.mutate(payload);
+    return payload;
+  };
+
+  const submit = () => save.mutate(buildPayload());
+
+  const tryEngine = () => {
+    setProbe(null);
+    test.mutate(buildPayload());
   };
 
   const disabled = !isAdmin || save.isPending;
@@ -318,6 +332,11 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
             Enregistrer
           </Button>
 
+          <Button variant="ghost" onClick={tryEngine} disabled={disabled || test.isPending}>
+            {test.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            Tester
+          </Button>
+
           {settings.backend !== "env" && (
             <Button variant="ghost" onClick={() => reset.mutate()} disabled={disabled}>
               Revenir à l&apos;instance
@@ -328,6 +347,14 @@ function SettingsForm({ settings }: { settings: AssistantSettings }) {
             <span className="text-xs text-faint">Seul un admin peut modifier ce réglage.</span>
           )}
         </div>
+
+        {probe && (
+          <p role="status" className={`text-xs ${probe.ok ? "text-ok" : "text-brick"}`}>
+            {probe.ok
+              ? `Ça répond (${probe.transport ?? "?"} · ${probe.latency_ms} ms) : ${probe.reply ?? ""}`
+              : `Échec : ${probe.error ?? "erreur inconnue"}`}
+          </p>
+        )}
       </div>
     </section>
   );

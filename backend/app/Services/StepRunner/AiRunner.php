@@ -205,7 +205,7 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
                 : null,
             'timeout' => isset($config['timeout']) && is_numeric($config['timeout'])
                 ? max(1, (int) $config['timeout'])
-                : 60,
+                : 180,
         ];
     }
 
@@ -666,7 +666,7 @@ class AiRunner implements DescribesConfig, StepRunnerInterface
             ['key' => 'system', 'label' => 'System prompt', 'type' => 'textarea'],
             ['key' => 'temperature', 'label' => 'Temperature', 'type' => 'number', 'default' => 0.7],
             ['key' => 'max_tokens', 'label' => 'Max tokens', 'type' => 'number', 'default' => 1024],
-            ['key' => 'timeout', 'label' => 'Timeout (s)', 'type' => 'number', 'default' => 60],
+            ['key' => 'timeout', 'label' => 'Timeout (s)', 'type' => 'number', 'default' => 180],
         ];
     }
 

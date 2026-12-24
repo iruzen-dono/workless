@@ -390,4 +390,91 @@ class AssistantSettingsTest extends TestCase
 
         $this->getJson('/api/assistant/settings')->assertOk()->assertJsonPath('data.backend', 'env');
     }
+
+    public function test_the_test_endpoint_answers_with_the_provider_round_trip(): void
+    {
+        config([
+            'workless.agent.enabled' => false,
+            'workless.assistant.enabled' => true,
+            'workless.http.allow_private' => true,
+        ]);
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'model' => 'claude-sonnet-4-5',
+                'content' => [['type' => 'text', 'text' => 'ok']],
+                'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
+            ]),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->postJson('/api/assistant/settings/test', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-key', 'model' => 'claude-sonnet-4-5'],
+        ])->assertOk()
+            ->assertJsonPath('data.ok', true)
+            ->assertJsonPath('data.reply', 'ok');
+
+        // Trying is not saving: the workspace still runs on the instance env.
+        $this->assertSame(0, AssistantSetting::query()->where('workspace_id', $workspace->id)->count());
+    }
+
+    public function test_the_test_endpoint_uses_the_stored_key_when_the_field_is_blank(): void
+    {
+        config(['workless.agent.enabled' => false, 'workless.assistant.enabled' => true]);
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'model' => 'claude-sonnet-4-5',
+                'content' => [['type' => 'text', 'text' => 'ok']],
+            ]),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $this->putJson('/api/assistant/settings', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => 'sk-ant-key', 'model' => 'claude-sonnet-4-5'],
+        ])->assertOk();
+
+        $this->postJson('/api/assistant/settings/test', [
+            'backend' => 'api',
+            'api' => ['provider' => 'anthropic', 'api_key' => '', 'model' => 'claude-sonnet-4-5'],
+        ])->assertOk()->assertJsonPath('data.ok', true);
+
+        Http::assertSent(fn ($request) => $request->hasHeader('x-api-key', 'sk-ant-key'));
+    }
+
+    public function test_the_test_endpoint_reports_the_transport_error(): void
+    {
+        config([
+            'workless.agent.enabled' => false,
+            'workless.assistant.enabled' => true,
+        ]);
+
+        Http::fake([
+            'api.openai.com/*' => Http::response(['error' => ['message' => 'Incorrect API key provided']], 401),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace));
+
+        $response = $this->postJson('/api/assistant/settings/test', [
+            'backend' => 'api',
+            'api' => ['provider' => 'openai', 'api_key' => 'sk-wrong', 'model' => 'gpt-4o-mini'],
+        ])->assertOk()->assertJsonPath('data.ok', false);
+
+        $this->assertNotEmpty($response->json('data.error'));
+    }
+
+    public function test_the_test_endpoint_is_admin_only(): void
+    {
+        $workspace = Workspace::factory()->create();
+        Sanctum::actingAs($this->member($workspace, 'member'));
+
+        $this->postJson('/api/assistant/settings/test', ['backend' => 'env'])->assertForbidden();
+    }
 }

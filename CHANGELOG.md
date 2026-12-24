@@ -6,7 +6,19 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **Un bouton « Tester » dans le panneau Moteur de l'Assistant** (`POST /api/assistant/settings/test`) :
+  un prompt court passe par le transport décrit par le formulaire (agent, clé provider ou env)
+  et l'admin lit la latence, la réponse ou le refus exact — avant d'enregistrer un réglage qui
+  n'échouerait qu'à la première vraie question. Même règle de clé vide qu'à l'enregistrement
+  (la clé stockée part), admin seulement, rien n'est sauvé. Présent dans le web et l'app desktop.
+
+### Changed
+- **Timeout par défaut du step `ai` : 60 s → 180 s** (`AiRunner::resolve`, describe du builder,
+  `docs/steps.md`). Un modèle local lent ne meurt plus en `cURL error 28` sans que personne
+  ait posé `timeout`.
+- Les templates IA (`ai-triage`, `approval-publish`, `runs-digest`) posent `timeout: 300` dans
+  leur étape `ai`.
 
 ## [1.0.1] - 2026-12-24
 

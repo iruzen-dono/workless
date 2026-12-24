@@ -74,6 +74,9 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // by admins only.
     Route::get('/assistant/settings', [AssistantSettingsController::class, 'show']);
     Route::put('/assistant/settings', [AssistantSettingsController::class, 'update'])->middleware('role:admin');
+    // Try the engine the form describes before saving it: one short prompt
+    // through the same transport, admin only.
+    Route::post('/assistant/settings/test', [AssistantSettingsController::class, 'test'])->middleware('role:admin');
     Route::delete('/assistant/settings', [AssistantSettingsController::class, 'destroy'])->middleware('role:admin');
 
     // What this instance can execute, including configured types.

@@ -915,16 +915,37 @@ function SettingsForm({
       }),
   });
 
-  const submit = () => {
-    onNotice(null);
+  const test = useMutation({
+    mutationFn: (payload: AssistantSettingsPayload) => assistantApi.testSettings(payload),
+    onSuccess: (res) => {
+      const data = res.data;
+      onNotice(
+        data.ok
+          ? {
+              tone: "ok",
+              text: `Ça répond (${data.transport ?? "?"} · ${data.latency_ms} ms) : ${data.reply ?? ""}`,
+            }
+          : { tone: "brick", text: `Échec : ${data.error ?? "erreur inconnue"}` }
+      );
+    },
+    onError: (err) =>
+      onNotice({
+        tone: "brick",
+        text:
+          err instanceof ApiError && err.status === 403
+            ? "Seul un admin peut modifier ce réglage."
+            : `Test refusé : ${errorText(err)}`,
+      }),
+  });
 
+  const buildPayload = (): AssistantSettingsPayload | null => {
     if (backend === "agent" && agentKind === "http" && agentBaseUrl.trim() === "") {
       onNotice({ tone: "brick", text: "L'URL du bridge est requise pour un agent HTTP." });
-      return;
+      return null;
     }
     if (backend === "api" && apiProvider === "custom" && apiBaseUrl.trim() === "") {
       onNotice({ tone: "brick", text: "L'URL de base est requise pour un fournisseur custom." });
-      return;
+      return null;
     }
 
     const payload: AssistantSettingsPayload = { backend };
@@ -948,7 +969,19 @@ function SettingsForm({
       };
     }
 
-    save.mutate(payload);
+    return payload;
+  };
+
+  const submit = () => {
+    onNotice(null);
+    const payload = buildPayload();
+    if (payload !== null) save.mutate(payload);
+  };
+
+  const tryEngine = () => {
+    onNotice(null);
+    const payload = buildPayload();
+    if (payload !== null) test.mutate(payload);
   };
 
   const disabled = !isAdmin || save.isPending || reset.isPending;
@@ -1180,6 +1213,10 @@ function SettingsForm({
       >
         <button className="btn primary" onClick={submit} disabled={disabled}>
           {save.isPending ? "Enregistrement…" : "Enregistrer"}
+        </button>
+
+        <button className="btn ghost" onClick={tryEngine} disabled={disabled || test.isPending}>
+          {test.isPending ? "Test…" : "Tester"}
         </button>
 
         {settings.backend !== "env" && (

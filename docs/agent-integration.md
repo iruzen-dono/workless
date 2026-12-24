@@ -97,6 +97,11 @@ rest and write-only — the API answers `has_api_key`, never the value, and an e
 on save keeps the stored key. An agent's HTTP `base_url` goes through the same target
 guard as the `ai` step: a private address needs `WORKLESS_HTTP_ALLOW_PRIVATE=true`.
 
+The **Tester** button in the Moteur panel does not save: it posts the same payload to
+`POST /api/assistant/settings/test`, sends one short prompt through the transport the form
+describes, and answers `{ok, latency_ms, transport, reply | error}` — the refusal you would
+otherwise discover on the first real question. Same blank-key rule as the save, admin only.
+
 ## Reaching an agent from a container
 
 The image has no `hermes` binary. `backend/scripts/hermes-bridge.mjs` runs on the host and

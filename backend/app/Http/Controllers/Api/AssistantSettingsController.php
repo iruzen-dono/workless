@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssistantSetting;
+use App\Services\AssistantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,63 @@ class AssistantSettingsController extends Controller
     {
         $workspace = $request->attributes->get('workspace');
 
-        $validated = $request->validate([
+        $validated = $request->validate($this->rules());
+
+        $setting = AssistantSetting::query()->where('workspace_id', $workspace->id)->first();
+        $existing = $this->configOf($setting);
+        ['config' => $config, 'cleared' => $cleared] = $this->merged($validated, $existing);
+
+        $setting = AssistantSetting::updateOrCreate(
+            ['workspace_id' => $workspace->id],
+            ['backend' => $validated['backend'], 'config' => $config],
+        );
+
+        return response()->json([
+            'message' => 'Assistant settings saved.',
+            'data' => $this->payload($setting),
+            // What this save dropped, so the panel can say it instead of
+            // leaving the admin to discover a key that quietly vanished.
+            'cleared' => $cleared,
+        ]);
+    }
+
+    /**
+     * Try the engine the form describes, without saving it.
+     *
+     * The payload is the one update() takes, and the blank-secret rule is the
+     * same: an empty key field means "the stored key". One short prompt goes
+     * through the exact transport the Assistant would use, and the answer is
+     * its round trip, its reply, or its own refusal — so the panel can say
+     * "ça répond" before an admin saves a config that would only fail on the
+     * next real question.
+     */
+    public function test(Request $request, AssistantService $assistant): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        $validated = $request->validate($this->rules());
+
+        $setting = AssistantSetting::query()->where('workspace_id', $workspace->id)->first();
+        $existing = $this->configOf($setting);
+        ['config' => $config] = $this->merged($validated, $existing);
+
+        $backend = match ($validated['backend']) {
+            'agent' => ['type' => 'agent', 'agent' => $config['agent'] ?? []],
+            'api' => ['type' => 'api', 'api' => $config['api'] ?? []],
+            default => ['type' => 'env'],
+        };
+
+        return response()->json(['data' => $assistant->probe($backend)]);
+    }
+
+    /**
+     * The validation both the save and the test share.
+     *
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
             'backend' => ['required', Rule::in(['env', 'agent', 'api'])],
 
             'agent' => ['array'],
@@ -48,16 +105,25 @@ class AssistantSettingsController extends Controller
             'api.api_key' => ['nullable', 'string', 'max:500'],
             'api.model' => ['nullable', 'string', 'max:200'],
             'api.base_url' => ['nullable', 'string', 'max:500', 'required_if:api.provider,custom'],
-        ]);
+        ];
+    }
 
-        $setting = AssistantSetting::query()->where('workspace_id', $workspace->id)->first();
-        $existing = $this->configOf($setting);
+    /**
+     * The config update() would store for this payload, without storing it.
+     *
+     * Only the backend being saved keeps a block. A key left behind by the
+     * other one is still a secret in the row, and `has_api_key` kept
+     * reporting it long after the workspace stopped using provider keys.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $existing
+     * @return array{config: array<string, mixed>, cleared: list<string>}
+     */
+    private function merged(array $validated, array $existing): array
+    {
         $config = $existing;
         $backend = $validated['backend'];
 
-        // Only the backend being saved keeps a block. A key left behind by the
-        // other one is still a secret in the row, and `has_api_key` kept
-        // reporting it long after the workspace stopped using provider keys.
         $cleared = array_values(array_filter(
             ['agent', 'api'],
             fn (string $key) => $key !== $backend && array_key_exists($key, $config),
@@ -96,18 +162,7 @@ class AssistantSettingsController extends Controller
             ];
         }
 
-        $setting = AssistantSetting::updateOrCreate(
-            ['workspace_id' => $workspace->id],
-            ['backend' => $backend, 'config' => $config],
-        );
-
-        return response()->json([
-            'message' => 'Assistant settings saved.',
-            'data' => $this->payload($setting),
-            // What this save dropped, so the panel can say it instead of
-            // leaving the admin to discover a key that quietly vanished.
-            'cleared' => $cleared,
-        ]);
+        return ['config' => $config, 'cleared' => $cleared];
     }
 
     /**

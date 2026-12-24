@@ -9,7 +9,7 @@ version and additions land in minor releases (`docs/RELEASING.md`).
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 78 routes
+cd backend && php artisan route:list --path=api      # 79 routes
 ```
 
 ## A real session
@@ -379,6 +379,7 @@ method and path.
 | DELETE | `/api/assistant/messages` |
 | GET | `/api/assistant/settings` |
 | PUT | `/api/assistant/settings` |
+| POST | `/api/assistant/settings/test` |
 | DELETE | `/api/assistant/settings` |
 | POST | `/api/approvals/{approvalRequest}/respond` |
 | POST | `/api/auth/login` |
