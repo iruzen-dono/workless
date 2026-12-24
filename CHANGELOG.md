@@ -6,7 +6,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Fixed
+- **Le desktop parle français à son tour.** `statusLabel` lit `STATUS_LABELS` (en attente, en cours,
+  en pause, terminé, terminé avec erreurs, échec, annulé, ignoré) — la pastille du Cockpit, des
+  Runs et du RunDetail affichait « completed with errors » ; `fmtDuration` gagne heures et jours
+  (un run en pause 72 h lit `3 j 0 h` au lieu de `4320 min 0 s`) ; le Cockpit affiche `brouillon`
+  / `actif` via `workflowStatusLabel` (#223).
 
 ## [1.0.0] - 2026-12-23
 
