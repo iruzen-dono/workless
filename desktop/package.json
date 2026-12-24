@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "node e2e/prepare.mjs && playwright test",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -33,6 +34,8 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tauri-apps/cli": "^2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

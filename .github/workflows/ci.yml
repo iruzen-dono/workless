@@ -185,6 +185,17 @@ jobs:
         working-directory: frontend
         run: npm run test:e2e
 
+      # The desktop shell is a React build: its UI runs unchanged in a browser,
+      # so the same job that has PHP and Chromium already serves it too (its
+      # own sqlite file and ports, see desktop/playwright.config.ts).
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Run the desktop browser suite
+        working-directory: desktop
+        run: npm run test:e2e
+
 
   docker:
     name: docker (images build)
