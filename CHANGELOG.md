@@ -6,7 +6,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **Un job CI `audits`** : `composer audit` + `npm audit --omit=dev --audit-level=high` sur le
+  frontend et le desktop — une vuln high connue ne peut plus passer en silence (CI à 10 checks).
+
+### Fixed
+- **`es-toolkit` 1.47.1 → 1.54.0** (via `recharts` 3.11.3) : `npm audit` signalait une vuln
+  high (GHSA-mc5p-3gj7-h877). `npm audit --omit=dev` : 0 vuln ; tsc 0, 66 tests vitest, lint, build OK.
 
 ## [1.1.1] - 2026-12-24
 
