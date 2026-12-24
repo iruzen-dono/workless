@@ -27,9 +27,20 @@ export function fmtRelative(iso: string | null | undefined): string {
 export function fmtDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return "—";
   if (ms < 1000) return `${Math.round(ms)} ms`;
-  const s = ms / 1000;
-  if (s < 60) return `${s.toFixed(1)} s`;
-  return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+
+  // Hours and days, like the web's formatDuration: a run paused 72 h on an
+  // approval gate used to read "4320 min 0 s".
+  const totalSeconds = Math.round(ms / 1000);
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days > 0) return `${days} j ${hours} h`;
+  if (hours > 0) return `${hours} h ${minutes} min`;
+
+  return `${minutes} min ${seconds} s`;
 }
 
 export type Ink = "ok" | "brick" | "ochre" | "signal" | "idle";
@@ -53,8 +64,36 @@ export function statusInk(status: string): Ink {
   }
 }
 
+/**
+ * French words for the statuses the API returns in English — the same words
+ * the web client prints (STATUS_LABELS in frontend/src/lib/status-styles.ts).
+ * The fallback keeps an unknown status readable.
+ */
+const STATUS_LABELS: Record<string, string> = {
+  pending: "en attente",
+  running: "en cours",
+  paused: "en pause",
+  completed: "terminé",
+  completed_with_errors: "terminé avec erreurs",
+  failed: "échec",
+  cancelled: "annulé",
+  skipped: "ignoré",
+};
+
 export function statusLabel(status: string): string {
-  return status.replace(/_/g, " ");
+  return STATUS_LABELS[status] ?? status.replace(/_/g, " ");
+}
+
+/** Workflow states: the words the Workflows page uses, for the places that print them raw. */
+const WORKFLOW_STATUS_LABELS: Record<string, string> = {
+  draft: "brouillon",
+  active: "actif",
+  paused: "en pause",
+  archived: "archivé",
+};
+
+export function workflowStatusLabel(status: string): string {
+  return WORKFLOW_STATUS_LABELS[status] ?? status;
 }
 
 /** True when the run will not change any more. Matches the API's terminal set. */

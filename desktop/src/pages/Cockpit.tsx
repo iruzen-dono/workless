@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { approvalsApi, executionsApi, workflowsApi } from "../lib/api";
 import { fetchMetrics } from "../lib/metrics";
 import { Empty, ErrorCard, StatusPill } from "../components/ui";
-import { fmtDuration, fmtRelative } from "../lib/format";
+import { fmtDuration, fmtRelative, workflowStatusLabel } from "../lib/format";
 
 function Tile({
   label,
@@ -223,7 +223,7 @@ export default function Cockpit() {
                         </td>
                         <td>
                           <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
-                            {w.status}
+                            {workflowStatusLabel(w.status)}
                           </span>
                         </td>
                         <td style={{ textAlign: "right" }}>
