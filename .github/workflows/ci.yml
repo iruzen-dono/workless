@@ -119,10 +119,11 @@ jobs:
           php-version: "8.3"
           coverage: none
 
-      # Reads composer.lock — no vendor install needed.
+      # Reads composer.lock — no vendor install needed; without --locked Composer
+      # refuses: "No installed packages found."
       - name: composer audit
         working-directory: backend
-        run: composer audit --no-interaction
+        run: composer audit --locked --no-interaction
 
       - name: Set up Node
         uses: actions/setup-node@v7
