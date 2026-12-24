@@ -13,7 +13,7 @@ export function ExecutionStatus({
   label?: string;
 }) {
   return (
-    <span className={["stamp", STATUS_INK[status] ?? "text-muted"].join(" ")}>
+    <span className={["stamp", STATUS_INK[status] ?? "text-muted"].join(" ")} data-status={status}>
       {label ?? STATUS_LABELS[status] ?? status.replace(/_/g, " ")}
     </span>
   );

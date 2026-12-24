@@ -7,6 +7,7 @@ import { executionsApi, workflowsApi } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
 import { formatDuration } from "@/lib/format";
+import { CountUp } from "@/components/motion/motion";
 
 function timeAgo(iso: string | null): string {
   if (!iso) return "—";
@@ -78,11 +79,13 @@ export default function DashboardPage() {
           {
             label: "workflows",
             value: String(workflows.data?.data?.length ?? "—"),
+            count: workflows.data?.data?.length,
             note: "définitions dans cet espace",
           },
           {
             label: "exécutions",
             value: String(total),
+            count: total,
             note: "depuis l'installation",
           },
           {
@@ -106,7 +109,9 @@ export default function DashboardPage() {
             }
           >
             <p className="eyebrow">{stat.label}</p>
-            <p className="numeral mt-3 text-[40px] leading-none">{stat.value}</p>
+            <p className="numeral mt-3 text-[40px] leading-none">
+              {typeof stat.count === "number" ? <CountUp value={stat.count} /> : stat.value}
+            </p>
             <p className="mt-2 text-[11px] text-faint">{stat.note}</p>
           </div>
         ))}

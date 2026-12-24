@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Terminal } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 
 /**
  * The landing opens the way every other page does: a masthead, a figure you can
@@ -117,9 +118,11 @@ export default function HomePage() {
 
       <main>
         <section className="mx-auto max-w-[1180px] px-6 pb-14 pt-14 md:pb-20 md:pt-20">
-          <p className="eyebrow">open source · MIT · auto-hébergé</p>
+          <Reveal>
+            <p className="eyebrow">open source · MIT · auto-hébergé</p>
+          </Reveal>
           <div className="mt-6 grid min-w-0 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-16">
-            <div>
+            <Reveal delay={0.06}>
               <h1 className="max-w-[18ch] font-display text-[clamp(38px,5.2vw,62px)] leading-[1.02] tracking-tight">
                 Chaque exécution laisse une <span className="text-signal-text">trace</span>.
               </h1>
@@ -145,7 +148,7 @@ export default function HomePage() {
                   GitHub
                 </a>
               </div>
-            </div>
+            </Reveal>
 
             <figure className="min-w-0 border border-rule bg-surface">
               <div className="flex items-baseline justify-between gap-4 border-b border-rule px-5 py-3">
@@ -160,15 +163,15 @@ export default function HomePage() {
                   <p className="font-mono text-[11px] text-muted">épinglée v7</p>
                 </div>
 
-                <div className="mt-4 flex h-8 gap-[3px]" aria-hidden>
+                <Stagger className="mt-4 flex h-8 gap-[3px]" aria-hidden>
                   {RUN_STEPS.map((step) => (
-                    <span
+                    <StaggerItem
                       key={step.n}
                       style={{ flexBasis: 0, flexGrow: step.weight / total }}
-                      className={`min-w-[3px] ${SEGMENT[step.state]}`}
+                      className={`min-w-[3px] origin-bottom ${SEGMENT[step.state]}`}
                     />
                   ))}
-                </div>
+                </Stagger>
                 <div className="mt-2 flex justify-between font-mono text-[10px] text-faint">
                   <span>0</span>
                   <span>1 420 ms</span>

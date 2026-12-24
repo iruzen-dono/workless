@@ -145,3 +145,32 @@ actually ask at 2am is *where it stopped being the run it was supposed to be*.
 - Icon-only status colours without a word (colour alone is not a label).
 - Illustrations or empty-state drawings. An empty state is one title and one
   line of instruction.
+
+## Motion
+
+The vocabulary stays small on purpose: an entrance fades and travels 6 px, an
+overlay takes 150 ms, a list marches 45 ms apart, and the only loop is the
+running stamp's dot.
+
+| Token | Value | Where it runs |
+| --- | --- | --- |
+| ease | `cubic-bezier(0.2, 0.7, 0.2, 1)` | every entrance (`EASE_OUT` in `components/motion/motion.tsx`) |
+| fast | 120 ms | hover / press |
+| base | 180 ms | overlays, page arrival (`.page-enter`, `app/dashboard/template.tsx`) |
+| enter | 320–420 ms | `Reveal` (420 ms), `StaggerItem` (320 ms) |
+| stagger | 45 ms | children of `Stagger` (the landing run strip) |
+| travel | 6 px | `y: 6 → 0` on `Reveal` / `StaggerItem` |
+| loop | 1.8 s | `.stamp[data-status="running"]::before` — the only infinite animation |
+
+Rules:
+
+- only `opacity` and `transform` are animated — never `width`, `height`, `top` or `left`;
+- `MotionProvider` (in `providers.tsx`) sets `reducedMotion="user"`, and
+  `globals.css` stops CSS animation and transition under
+  `prefers-reduced-motion: reduce`: a reader who asked for less motion gets the
+  final frame, and a number lands at once;
+- figures count with tabular numerals (`CountUp`, adapted from Craftwork's
+  Number Ticker / Magic UI, licence header kept in the file);
+- one entrance per region on load; nothing moves once it has arrived — no
+  parallax, no scroll hijack, no ambient looping in the app;
+- status colour never animates: the running dot breathes, every other state is still.
