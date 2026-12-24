@@ -9,6 +9,7 @@ use App\Models\Execution;
 use App\Models\ExecutionStepResult;
 use App\Models\Workflow;
 use App\Services\ExecutionReplay;
+use App\Support\SecretRedactor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -221,7 +222,7 @@ class ExecutionController extends Controller
             'version' => $execution->workflowVersion ? [
                 'id' => $execution->workflowVersion->id,
                 'version_number' => $execution->workflowVersion->version_number,
-                'definition' => $execution->workflowVersion->definition,
+                'definition' => SecretRedactor::definition($execution->workflowVersion->definition),
             ] : null,
             'execution' => array_diff_key($snapshot, array_flip([
                 'workflow', 'workflow_version', 'step_results', 'logs',
@@ -365,7 +366,7 @@ class ExecutionController extends Controller
             'version' => $version ? [
                 'id' => $version->id,
                 'version_number' => $version->version_number,
-                'definition' => $version->definition,
+                'definition' => SecretRedactor::definition($version->definition),
             ] : null,
             'execution' => [
                 'id' => $execution->id,
@@ -725,8 +726,13 @@ class ExecutionController extends Controller
         // Stable, friendly keys for the UI (relations serialise as snake_case
         // of the method name, which leaked Eloquent internals into the client).
         $data = $execution->toArray();
-        $data['step_results'] = $execution->executionStepResults->toArray();
-        $data['logs'] = $execution->executionLogs->toArray();
+        $data['step_results'] = SecretRedactor::stepRows($execution->executionStepResults->toArray());
+        $data['logs'] = SecretRedactor::stepRows($execution->executionLogs->toArray());
+        // The snapshot embeds the pinned definition too (workflow_version.definition)
+        // — the same credentials, in another place.
+        if (isset($data['workflow_version']) && is_array($data['workflow_version'])) {
+            $data['workflow_version']['definition'] = SecretRedactor::definition($data['workflow_version']['definition'] ?? null);
+        }
         unset($data['execution_step_results'], $data['execution_logs']);
 
         return $data;

@@ -120,8 +120,11 @@ curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer $TOKEN" 
 
 `GET /api/executions/{id}/audit` is the artefact you hand to someone who asks
 "show me what ran": the pinned definition, the execution row, every step result
-with its attempt count, and the logs. Nothing secret is included — integrations
-are never resolved. It is served as a download
+with its attempt count, and the logs. Nothing secret is included: integrations are
+never resolved, and the credential values of the embedded definition (`api_key`,
+`bot_token`, `webhook_url`, `headers` — see `App\Support\SecretRedactor`) are
+masked `[redacted]`, since the share link below opens the same document to
+someone without an account. It is served as a download
 (`Content-Disposition: attachment`).
 
 A run can also be **shared**, without giving anyone an account:
