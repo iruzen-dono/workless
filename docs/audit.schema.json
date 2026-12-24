@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:workless:execution-audit:v1",
   "title": "Workless execution audit pack",
-  "description": "The body returned by GET /api/executions/{id}/audit. The `schema` field is a const: a breaking change means a new /v2 file, never an edit of this one. Nested Eloquent rows stay open (additionalProperties) so a new column does not break a downstream parser; the top level and the hand-built objects are closed because their shape is deliberate.",
+  "description": "The body returned by GET /api/executions/{id}/audit. The `schema` field is a const: a breaking change means a new /v2 file, never an edit of this one. Nested Eloquent rows stay open (additionalProperties) so a new column does not break a downstream parser; the top level and the hand-built objects are closed because their shape is deliberate. Step config values whose key names a credential (api_key, *_token, webhook_url, headers, …) are masked as `[redacted]` in the pack — the share link serves it without an account.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -57,16 +57,26 @@
   },
   "definitions": {
     "timestamp": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "date-time"
     },
     "json_value": {
-      "type": ["object", "array", "null"]
+      "type": [
+        "object",
+        "array",
+        "null"
+      ]
     },
     "workspace": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name"],
+      "required": [
+        "id",
+        "name"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -79,7 +89,11 @@
     "workflow": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "status"],
+      "required": [
+        "id",
+        "name",
+        "status"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -95,7 +109,11 @@
     "version": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version_number", "definition"],
+      "required": [
+        "id",
+        "version_number",
+        "definition"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -111,7 +129,10 @@
     "definition": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["steps", "connections"],
+      "required": [
+        "steps",
+        "connections"
+      ],
       "properties": {
         "steps": {
           "type": "array",
@@ -130,7 +151,11 @@
     "step": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "workflow_id", "step_type"],
+      "required": [
+        "id",
+        "workflow_id",
+        "step_type"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -145,13 +170,22 @@
           "$ref": "#/definitions/json_value"
         },
         "position_x": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "position_y": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "label": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "created_at": {
           "$ref": "#/definitions/timestamp"
@@ -164,7 +198,12 @@
     "connection": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "workflow_id", "source_step_id", "target_step_id"],
+      "required": [
+        "id",
+        "workflow_id",
+        "source_step_id",
+        "target_step_id"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -179,13 +218,22 @@
           "type": "integer"
         },
         "type": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "source_port": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "target_port": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "condition_expression": {
           "$ref": "#/definitions/json_value"
@@ -201,7 +249,12 @@
     "execution": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "workflow_id", "status", "triggered_by"],
+      "required": [
+        "id",
+        "workflow_id",
+        "status",
+        "triggered_by"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -210,7 +263,10 @@
           "type": "integer"
         },
         "workflow_version_id": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "triggered_by": {
           "type": "string"
@@ -228,10 +284,16 @@
           "$ref": "#/definitions/timestamp"
         },
         "duration_ms": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "error_message": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "input_data": {
           "$ref": "#/definitions/json_value"
@@ -247,7 +309,12 @@
     "step_result": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "execution_id", "step_id", "status"],
+      "required": [
+        "id",
+        "execution_id",
+        "step_id",
+        "status"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -256,16 +323,25 @@
           "type": "integer"
         },
         "step_id": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "status": {
           "type": "string"
         },
         "attempt_number": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "pass": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "input_data": {
           "$ref": "#/definitions/json_value"
@@ -274,7 +350,10 @@
           "$ref": "#/definitions/json_value"
         },
         "error_message": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "started_at": {
           "$ref": "#/definitions/timestamp"
@@ -296,7 +375,12 @@
     "log": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "execution_id", "level", "message"],
+      "required": [
+        "id",
+        "execution_id",
+        "level",
+        "message"
+      ],
       "properties": {
         "id": {
           "type": "integer"
@@ -305,7 +389,10 @@
           "type": "integer"
         },
         "step_id": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "level": {
           "type": "string"
