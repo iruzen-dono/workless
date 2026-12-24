@@ -11,6 +11,9 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   frontend et le desktop — une vuln high connue ne peut plus passer en silence (CI à 10 checks).
 
 ### Fixed
+- **`league/commonmark` 2.10.15 → 2.11.4** (advisory medium PKSA-pfdn-kcbw-n4m7, 32 KB de
+  Markdown qui épuisent un `memory_limit` de 128 M — Laravel l'embarque pour les mails
+  Markdown). Trouvé par le job `audits` dès son premier run vert.
 - **`es-toolkit` 1.47.1 → 1.54.0** (via `recharts` 3.11.3) : `npm audit` signalait une vuln
   high (GHSA-mc5p-3gj7-h877). `npm audit --omit=dev` : 0 vuln ; tsc 0, 66 tests vitest, lint, build OK.
 
