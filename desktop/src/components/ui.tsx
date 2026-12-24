@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { statusInk, statusLabel } from "../lib/format";
 
 export function StatusPill({ status }: { status: string }) {
-  return <span className={`pill ${statusInk(status)}`}>{statusLabel(status)}</span>;
+  return (
+    <span className={`pill ${statusInk(status)}`} data-status={status}>
+      {statusLabel(status)}
+    </span>
+  );
 }
 
 export function PageHeader({
