@@ -8,6 +8,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **Un langage de mouvement pour le web** (`motion ^15`, `MotionProvider` →
+  `MotionConfig reducedMotion="user"`) : `Reveal` (6 px + fondu, 420 ms), `Stagger`
+  (45 ms entre enfants), `CountUp` (compteur sur ressort, chiffres tabulaires, fr-FR —
+  adapté du Number Ticker de Craftwork / Magic UI, licence conservée). La landing ouvre
+  en deux temps puis les neuf blocs de la bande défilent ; le tableau de bord compte ses
+  deux figures ; chaque navigation remonte de 4 px en 180 ms (`dashboard/template.tsx`,
+  `.page-enter`) ; le point du statut `running` respire à 1,8 s — seul état animé en
+  boucle. `prefers-reduced-motion` coupe tout ; `docs/design.md` gagne la table Motion et
+  ses règles.
+- **Le desktop branche enfin `motion`** : `MotionConfig reducedMotion="user"`,
+  `CommandPalette` qui entre *et sort* (`AnimatePresence` dans `Shell`), pastille
+  `running` avec un point qui respire (1,8 s), `prefers-reduced-motion` étendu.
+
 ## [1.1.2] - 2026-12-24
 
 ### Added
