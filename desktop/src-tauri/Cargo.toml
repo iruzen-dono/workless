@@ -1,6 +1,6 @@
 [package]
 name = "workless-desktop"
-version = "1.1.0"
+version = "1.1.1"
 description = "Workless Desktop — the companion app for a Workless instance"
 authors = ["Iruzen"]
 edition = "2024"
