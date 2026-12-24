@@ -13,7 +13,7 @@ with its own design (the web stays the browser client).
 | Shell | Tauri 2 — Rust (`desktop/src-tauri`), tray icon + menu, single instance |
 | UI | React 19 + TypeScript + Vite (`desktop/src`), hash routing |
 | Data | `@tanstack/react-query` against `src/lib/api.ts` — the web client's API surface, ported |
-| Design | « Workless Noir » — black & white: near-black ground, paper-white ink, light hairlines, one encre lumineuse accent, film grain, no gradient/blur, one theme |
+| Design | « Workless Noir » — black & white (zinc): near-black ground, paper-white ink, light hairlines, the accent is white (no colour accent — only status inks), Newsreader titles, Inter UI, JetBrains Mono data, film grain, no gradient/blur, one theme — `desktop/DESIGN.md` |
 
 The API client is a port, not a copy-paste of the UI: same endpoints and types
 (`src/lib/types.ts` borrowed from the web), but `apiBase()` follows the server
@@ -25,7 +25,12 @@ redirect.
 
 - `tauri-plugin-single-instance` — a second launch focuses the window.
 - Tray (`workless` id) — « Ouvrir Workless » / « Quitter », left click shows.
-- `tauri-plugin-notification`, `-store`, `-dialog`, `-os`, `-process`, `-opener`.
+- `tauri-plugin-notification`, `-store`, `-dialog`, `-os`, `-process`, `-opener`, `-updater`.
+- `keyring` (crate, Windows-native) — the token lives in the **Windows Credential
+  Manager** (service `app.workless.desktop`), behind three commands:
+  `keychain_set` / `keychain_get` / `keychain_delete`. The webview keeps a
+  localStorage mirror so `getToken()` stays synchronous and rehydrates it from
+  the vault before the first render; clearing localStorage no longer signs you out.
 - Capabilities: `desktop/src-tauri/capabilities/default.json`.
 
 ## Dev
@@ -50,11 +55,13 @@ desktop/
   src/
     main.tsx, router.tsx        hash router + QueryClient
     lib/api.ts                  the API client (all endpoints)
-    lib/session.ts              instance URL + token + user (localStorage until the keychain lands)
+    lib/session.ts              instance URL + user; token mirror (the token itself is in the keychain)
+    lib/keychain.ts             wraps the three Rust keychain commands
+    lib/metrics.ts, notify.ts, windows.ts   cockpit metrics, notifications, run windows
     lib/format.ts               dates, durations, status ink
-    components/Shell.tsx        sidebar + topbar + ⌘K palette
-    components/CommandPalette.tsx
-    components/ui.tsx           StatusPill, PageHeader, ErrorCard, Empty
+    components/Shell.tsx        sidebar + content shell
+    components/TitleBar.tsx     44 px custom titlebar: drag region, resize edges, breadcrumb, Ctrl K, Lancer, window controls
+    components/CommandPalette.tsx, UpdatePanel.tsx, NoticeWatcher.tsx, RequireAuth.tsx, ui.tsx
     pages/…                     Cockpit, Runs, Workflows, Builder, Approvals, Schedules,
                                 Queue, Analytics, Integrations, Keys, Assistant, Settings, Login
     styles/tokens.css, base.css Workless Noir tokens and atoms
@@ -64,8 +71,8 @@ desktop/
 
 ## What works today
 
-- login against any instance (URL + credentials), session in localStorage
-  (keychain-backed store is the next native step), 401 → login screen
+- login against any instance (URL + credentials), token in the Windows Credential
+  Manager (localStorage mirror), 401 → login screen
 - shell: sidebar, Ctrl K palette, Cockpit (up, heartbeat, queue, approvals,
   recent runs, launch)
 - Runs list + RunDetail: SSE live stream, cancel/retry/replay, pin, audit
@@ -76,8 +83,9 @@ desktop/
 - Approvals, Schedules, Queue, Analytics, Integrations, Keys, Assistant
   (stream), Settings
 - Native: tray (Ouvrir / Quitter), single instance, notifications on a new
-  failed run / pending approval (NoticeWatcher, 30 s), app icon
-- Tests: vitest (format, session, api 401 + bearer, palette)
+  failed run / pending approval (NoticeWatcher, 30 s), app icon, keychain,
+  in-app updates (below)
+- Tests: vitest — 15 tests in 4 files (api 401 + bearer, format, session, CommandPalette)
 
 CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, `npm test`, the vite
 build and `cargo check` on `windows-latest`.

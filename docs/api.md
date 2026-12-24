@@ -3,6 +3,9 @@
 All routes are under `/api`. Everything except `POST /auth/register`,
 `POST /auth/login` and `POST /webhook/{token}` requires a Sanctum bearer token.
 
+**Frozen at 1.0.0.** From `v1.0.0` on, a breaking change to `/api` is a major
+version and additions land in minor releases (`docs/RELEASING.md`).
+
 Full list, generated from the app itself:
 
 ```bash

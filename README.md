@@ -43,7 +43,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Failure alerts | one webhook call per failed run — run, version, step, error; `generic` / Slack / Discord bodies, refused on private targets like any step | `FailureNotificationTest` |
 | Failure threshold | `failure_threshold_count` + `failure_threshold_minutes` per workflow: when the run that crosses N failures in the window is recorded, one `workflow.failure_threshold` goes out on the same webhook, then silence until the window slides (one alert per window) | `FailureThresholdTest` |
 | Schedule health | `workless:schedule-health` counts the occurrences an active schedule owed since its last run (cron + timezone, 2 min grace), records `missed_since`/`missed_count` and can ring the workflow webhook — a schedule that stopped is otherwise indistinguishable from a schedule that works | `ScheduleHealthTest` |
-| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), and each page asserts a number it computed against the API's own; logout and the 401 redirect are still hand checks |
+| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), logout and the 401 redirect have their own browser tests, and each page asserts a number it computed against the API's own |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 
 ## Scope
@@ -72,7 +72,7 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **32 browser tests across 15 specs, not a suite.** Playwright drives the login and
+- **33 browser tests across 15 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).
@@ -184,7 +184,7 @@ every minute, with no external dependency.
 ```bash
 cp .env.example .env
 php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
-docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
+docker compose up -d          # postgres, redis, migrate, backend, nginx, sandbox, queue-worker, scheduler, frontend
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
 
 # the demo workspace is seeded by `migrate` on first run: three workflows and a
@@ -206,8 +206,8 @@ docker compose up -d --force-recreate
 ```
 
 PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue
-worker, the scheduler and the Next.js standalone server, on ports 8000 (API) and
-3000 (UI). `migrate` runs once, seeds the demo workspace, and the three PHP
+worker, the scheduler, a `sandbox` for the `code` step and the Next.js standalone
+server, on ports 8000 (API) and 3000 (UI). `migrate` runs once, seeds the demo workspace, and the three PHP
 services wait for it, so a fresh `docker compose up -d` is immediately usable —
 no manual migration step and no empty dashboard. Both
 images are built on every push in CI.
@@ -241,7 +241,7 @@ healthy with `/up` answering 200.
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason. An unanswered request expires after `WORKLESS_APPROVAL_TTL_HOURS` (72): `workless:reap` fails the run and rings the failure webhook |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS`, scheduled daily at 03:15. A **pinned** run is exempt (`POST /executions/{id}/pin`), which is what keeps "this run can be proven later" from being deleted by a cron job |
 | **Backup** | `make backup` writes a `pg_dump -Fc` **and the `APP_KEY` it was encrypted with** (`backups/`, gitignored, rotated); `make restore FILE=…` stops the writers, restores with `--clean --if-exists`, migrates and restarts. A dump alone is a trap: credentials restore as unreadable blobs under a different key, so the two files travel together |
-| **Scrape** | `docker-compose.ops.yml` runs Prometheus + Alertmanager against the stack's own network, with the five alerts of `docs/operations.md` as code (`ops/prometheus/alerts.yml`). Alertmanager ships without an integration: the alerts are visible and nothing is pushed until you name a webhook |
+| **Scrape** | `docker-compose.ops.yml` runs Prometheus + Alertmanager against the stack's own network, with the six alerts of `docs/operations.md` as code (`ops/prometheus/alerts.yml`). Alertmanager ships without an integration: the alerts are visible and nothing is pushed until you name a webhook |
 | **Assistant usage** | every answer stores `tokens_in` / `tokens_out` when its transport reports them, and `GET /api/assistant/messages` totals them per workspace in `meta.usage`; the page shows it beside **Moteur**. `NULL` means "not measured" — an agent CLI reports none — and the total counts only what was measured |
 | **Assistant stream** | `POST /api/assistant/messages/stream` returns the same exchange as server-sent events: `delta` chunks while a provider writes, then `done` with the stored exchange. An agent transport answers once, so the deltas never come and the page keeps its waiting bubble |
 | **Metrics** | `GET /api/metrics` in Prometheus text format: counts per status, queue depth, whether the code step is enabled. Aggregate only — no names, no payloads. No token needed, so it is throttled per IP (`WORKLESS_METRICS_RATE_LIMIT`, default 60/min). The bucket is per address, not per scraper: several Prometheus instances behind one NAT share it, so either scrape from a single host or raise the limit — otherwise the dashboards start showing 429s |
@@ -281,8 +281,9 @@ sub-workflow inputs.
 
 `POST /api/templates/{key}` copies a starter workflow into your workspace:
 
-`slack-notify` · `ai-triage` · `daily-report` · `http-health-check` ·
-`ai-email-summary` · `sql-digest` · `approval-publish` · `loop-batch`
+`saas-health-telegram` · `deploy-smoke-test` · `quote-followup` ·
+`sonarr-episode` · `ai-triage` · `approval-publish` · `runs-digest` ·
+`github-release-discord`
 
 Three more, written for a purpose and importable as files — an uptime probe, a
 human-in-the-loop ticket flow and a nightly S3 export — with the credentials each
@@ -321,17 +322,20 @@ GET  /executions/1          → status: completed | duration_ms: 706
 |---|---|
 | [`docs/architecture.md`](./docs/architecture.md) | Engine internals: dispatch loop, states, revision, retry, error port |
 | [`docs/api.md`](./docs/api.md) | Verified API session, endpoint by endpoint |
-| [`docs/operations.md`](./docs/operations.md) | What to scrape, the four alerts and what each one means, the two commands that repair |
+| [`docs/operations.md`](./docs/operations.md) | What to scrape, the six alerts and what each one means, the two commands that repair |
 | [`docs/steps.md`](./docs/steps.md) | Every step type: config keys, defaults, returns, failures, and how to add one |
 | [`docs/agent-integration.md`](./docs/agent-integration.md) | Calling an agent (Hermes first): transports, what the step guarantees, how to add a second agent |
-| [`docs/desktop.md`](./docs/desktop.md) | The desktop client (Tauri 2 + Rust shell + React webview): stack, native pieces, dev, layout |
+| [`docs/desktop.md`](./docs/desktop.md) | The desktop client (Tauri 2 + Rust shell + React webview): stack, native pieces, dev, layout, updates |
+| [`docs/design.md`](./docs/design.md) | The web design system (« Noir »): palette with measured contrast, type, components, per-surface rules |
+| [`docs/recipes.md`](./docs/recipes.md) | Three importable workflows (uptime probe, human gate, nightly export) with the credentials each expects |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 
 ## CLI
 
-Seven commands, and exit codes that mean something — that is what makes them usable in a
-pipeline rather than a convenience wrapper around the API.
+Ten `workless:*` commands (plus `schedule:check` for the cron loop), and exit codes that mean
+something — that is what makes them usable in a pipeline rather than a convenience wrapper
+around the API.
 
 | Command | What it does |
 |---|---|
@@ -344,6 +348,7 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:purge-executions` | retention: finished runs older than `WORKLESS_RETENTION_DAYS`, and Assistant messages past theirs; scheduled daily at 03:15 |
 | `workless:reap [--minutes=] [--pending-minutes=] [--dry-run]` | fail an execution whose worker disappeared: `running` past `WORKLESS_REAP_MINUTES` (30), `pending` past `WORKLESS_REAP_PENDING_MINUTES` (60), or `paused` on an approval past its deadline; rings the failure webhook; scheduled every 5 min |
 | `workless:schedule-health [--notify] [--dry-run]` | report active schedules that stopped firing: count the occurrences the cron owed since the last run, store `missed_since` / `missed_count`, and with `--notify` ring the workflow webhook (one alert per 6 h); scheduled hourly at :05 |
+| `workless:heartbeat [--show]` | record (or show) the scheduler tick `/api/metrics` exposes as `workless_heartbeat_timestamp`; scheduled every minute — the alert lives in the scraper |
 
 ```bash
 php artisan workless:validate ./workflow.json
@@ -435,7 +440,7 @@ the [Code of Conduct](./CODE_OF_CONDUCT.md).
 If you have Docker, the whole loop is four commands:
 
 ```bash
-make up        # db, redis, migrate, api, queue, scheduler, ui
+make up        # the whole stack: postgres, redis, migrate, backend, nginx, sandbox, queue-worker, scheduler, frontend
 make demo      # a workspace with a week of runs and a pending approval
 make test      # backend suite + frontend types and lint
 make fmt       # Pint, the same formatter the backend job checks

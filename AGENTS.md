@@ -10,10 +10,10 @@ commit.
 sandbox/                the code step's container: Node vm behind POST /run
   server.cjs, runner.cjs  (internal network, read_only, cap_drop ALL, 128m/0.5cpu/128pids)
 backend/                Laravel 13 API, owns the graph and runs it
-  app/Http/Controllers/Api/   one controller per resource (17 files)
+  app/Http/Controllers/Api/   one controller per resource (18 files)
   app/Http/Middleware/        SetCurrentWorkspace, EnsureRole (role:admin), AuthenticateApiKey
   app/Jobs/DispatcherJob.php  the dispatch loop
-  app/Models/                 18 Eloquent models
+  app/Models/                 19 Eloquent models
   app/Services/StepRunner/    one runner per step type + StepRunnerService
                               + HttpTargetGuard (URL parsing and pinning) and the
                               InheritsEffectScope contract for runners that start a run
@@ -22,6 +22,11 @@ backend/                Laravel 13 API, owns the graph and runs it
                               FailureThreshold (the rate rule, evaluated on the failing run)
   app/Support/                StepBudget (per-step ceilings), TargetAddress (judges an address)
   app/Services/Mail/          ImapMailbox: the IMAP client behind mail_list / mail_fetch
+  app/Services/Agent/         AgentClient: the cli / http transports behind the agent step
+                              and the Assistant
+  app/Services/Approvals/     ApprovalExpiry: fails a run whose approval passed its deadline
+  app/Services/ScheduleSync.php      keeps the schedules table in step with the graph
+  app/Services/ExecutionStarter.php  creates an execution, pins the snapshot, dispatches
   app/Services/Integrations/  IntegrationResolver (workspace credentials → step config)
   app/Services/WorkflowSnapshot.php  pins the definition an execution runs
   app/Services/ExecutionReplay.php   replays a pinned definition on a throwaway copy
@@ -30,8 +35,8 @@ backend/                Laravel 13 API, owns the graph and runs it
                               TypesCommand, LogsCommand, AuditConditionsCommand, ValidateCommand,
                               ReapExecutions, ScheduleHealth, Heartbeat
   config/templates.php        the 8 starter workflows
-  database/migrations/        52 migrations
-  routes/api.php              72 routes under /api
+  database/migrations/        55 migrations
+  routes/api.php              78 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
   src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
@@ -40,9 +45,13 @@ frontend/               Next.js 16 App Router client (React Flow canvas)
                               (list, detail, compare with a field-level diff), analytics, queue,
                               schedules, approvals, integrations, keys, assistant
   src/components/ui/query-error.tsx  what a page shows when its query failed
-  e2e/                        Playwright suite: 15 specs, 32 tests
+  e2e/                        Playwright suite: 15 specs, 33 tests
+desktop/                Tauri 2 client (Rust shell + React 19 webview, its own design)
+                        docs/desktop.md, DESIGN.md, scripts/latest-json.mjs
 docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
-                        RELEASING.md, demo.gif, cover.png, engine.svg
+                        desktop.md, agent-integration.md, RELEASING.md, audit.schema.json,
+                        recipes/, demo.gif, cover.png, engine.svg
+.github/workflows/      ci.yml (7 jobs) + codeql.yml (JS/TS) → 9 checks
 WORKLESS.md             the full specification
 ```
 
@@ -53,7 +62,7 @@ WORKLESS.md             the full specification
 cd backend
 php artisan test                                  # the suite
 ./vendor/bin/pint                                 # format; CI runs pint --test
-php artisan route:list --path=api                 # 72 routes
+php artisan route:list --path=api                 # 78 routes
 php artisan workless:demo                         # demo workspace + run history
 
 # the engine's own health (see docs/operations.md)
@@ -75,12 +84,13 @@ npm run test:e2e    # serves the standalone build on :3100, no dev server needed
 
 With Docker: `make up`, `make test`, `make fmt`, `make demo`.
 
-CI (`.github/workflows/ci.yml`) has six jobs: backend (PostgreSQL service, Pint
-then PHPUnit), frontend (lint, types, vitest, build), e2e (Playwright against a
-real backend), docker (builds both images), `analyse` (CodeQL for
-JavaScript/TypeScript — PHP is not a CodeQL language, so the job says so), and
-`analyse (PHP)` (PHPStan + Larastan, level 5, with a baseline that may only
-shrink). The e2e job is pinned to `ubuntu-24.04`: on 26.04, `playwright install
+CI reports nine checks: seven jobs in `ci.yml` — backend (PostgreSQL service,
+Pint then PHPUnit), frontend (lint, types, vitest, build), e2e (Playwright against
+a real backend), docker (builds both images), `ops (promtool rules)`, desktop
+(Tauri: tsc, vitest, vite build, `cargo check` on windows-latest) and `analyse
+(PHP)` (PHPStan + Larastan, level 5, with a baseline that may only shrink) — plus
+CodeQL for JavaScript/TypeScript (PHP is not a CodeQL language, so the job says
+so). The e2e job is pinned to `ubuntu-24.04`: on 26.04, `playwright install
 --with-deps` cannot find the font packages it asks apt for and dies before the
 first test.
 
@@ -94,7 +104,7 @@ Nobody commits straight to `main`, not even the owner. The sequence is always:
 3. commit in small steps, **no `CHANGELOG.md` hunk** — the entry is written by the
    maintainer at merge, under `## [Unreleased]`, because one shared block makes
    every open PR conflict with every other;
-4. open a PR, wait for the six CI jobs, squash-merge.
+4. open a PR, wait for the nine CI checks, squash-merge.
 
 `main` is protected for everyone but admins, and the admin bypass exists only so
 a release fix is possible — not as a shortcut. A direct push skips the review
@@ -196,7 +206,7 @@ so that a stopped thing is *visible* — do not add one without the others in mi
   minute) writes the tick into the cache, `/api/metrics` exposes
   `workless_heartbeat_timestamp`, and the alert (`time() - ts > 300`) lives in
   the scraper — the only place an engine can report its own death from.
-  `docs/operations.md` documents the four alerts worth arming.
+  `docs/operations.md` documents the six alerts worth arming.
 
 ## Frontend reality
 
@@ -218,7 +228,7 @@ object with one field changed must not require eyeballing two blobs.
 
 ## Known gaps
 
-- The browser suite (15 specs, 32 tests) reaches every page; one spec POSTs a **signed
+- The browser suite (15 specs, 33 tests) reaches every page; one spec POSTs a **signed
   webhook** against the real server (raw body, HMAC from Node's crypto, idempotency
   replay) and one ticks the scheduler itself — `php artisan schedule:check` in the same
   SQLite file — because the e2e environment has no scheduler running.
