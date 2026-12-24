@@ -211,6 +211,7 @@ export default function Builder() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [configText, setConfigText] = useState("{}");
   const [configErr, setConfigErr] = useState<string | null>(null);
+  const [showRawConfig, setShowRawConfig] = useState(false);
   const [removedSteps, setRemovedSteps] = useState<number[]>([]);
   const [removedConns, setRemovedConns] = useState<number[]>([]);
   const counter = useRef(1);
@@ -235,6 +236,7 @@ export default function Builder() {
     if (!selectedNode) return;
     setConfigText(JSON.stringify(selectedNode.data.config ?? {}, null, 2));
     setConfigErr(null);
+    setShowRawConfig(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
@@ -380,6 +382,14 @@ export default function Builder() {
   };
 
   const types = typesQ.data?.data ?? [];
+  // The runner describes its own config (GET /api/steps/types → fields): the
+  // form is drawn from that, never from a copy in the client. A type with no
+  // fields (registered without DescribesConfig) falls back to raw JSON.
+  const selectedTypeInfo = selectedNode
+    ? types.find((t) => t.type === selectedNode.data.step_type)
+    : undefined;
+  const configFields = selectedTypeInfo?.fields ?? [];
+  const hasConfigForm = configFields.length > 0;
   const workflow = wfQ.data?.data;
   const stepCountLabel = `${nodes.length} étape${nodes.length > 1 ? "s" : ""}`;
   const linkCountLabel = `${edges.length} lien${edges.length > 1 ? "s" : ""}`;
@@ -582,41 +592,140 @@ export default function Builder() {
                     }}
                   >
                     <label className="eyebrow" htmlFor="b-config">
-                      Config (JSON)
+                      {hasConfigForm && !showRawConfig ? "Configuration" : "Config (JSON)"}
                     </label>
                     <span
                       className="eyebrow"
                       style={{ textTransform: "none", letterSpacing: 0, color: "var(--faint)" }}
                     >
-                      objet JSON
+                      {hasConfigForm && !showRawConfig
+                        ? `${configFields.length} champ${configFields.length > 1 ? "s" : ""}`
+                        : "objet JSON"}
                     </span>
                   </div>
-                  <textarea
-                    id="b-config"
-                    className="input"
-                    style={{ minHeight: 170, borderColor: configErr ? "var(--brick)" : undefined }}
-                    spellCheck={false}
-                    aria-invalid={configErr != null}
-                    value={configText}
-                    onChange={(e) => {
-                      const text = e.target.value;
-                      setConfigText(text);
-                      try {
-                        const parsed = JSON.parse(text || "{}");
-                        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-                          throw new Error("objet JSON attendu");
-                        }
-                        setConfigErr(null);
-                        updateNodeData(selectedNode.id, { config: parsed as Record<string, unknown> });
-                      } catch (err) {
-                        setConfigErr(err instanceof Error ? err.message : "JSON invalide");
-                      }
-                    }}
-                  />
-                  {configErr && (
+
+                  {hasConfigForm && !showRawConfig ? (
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {configFields.map((field) => {
+                        const cfg = (selectedNode.data.config ?? {}) as Record<string, unknown>;
+                        const raw = cfg[field.key];
+                        const value = raw === undefined || raw === null ? "" : String(raw);
+                        const setValue = (next: string) => {
+                          const merged = { ...cfg };
+                          if (next === "") delete merged[field.key];
+                          else merged[field.key] = next;
+                          updateNodeData(selectedNode.id, { config: merged });
+                        };
+                        const fieldId = `b-field-${field.key}`;
+                        return (
+                          <div key={field.key}>
+                            <label
+                              className="eyebrow"
+                              htmlFor={fieldId}
+                              style={{ display: "block", marginBottom: 4 }}
+                            >
+                              {field.label}
+                              {field.required ? " *" : ""}
+                            </label>
+                            {field.type === "select" ? (
+                              <select
+                                id={fieldId}
+                                className="input"
+                                value={value}
+                                onChange={(e) => setValue(e.target.value)}
+                              >
+                                <option value="">—</option>
+                                {(field.options ?? []).map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : field.type === "textarea" ? (
+                              <textarea
+                                id={fieldId}
+                                className="input"
+                                style={{ minHeight: 80 }}
+                                placeholder={field.placeholder}
+                                value={value}
+                                onChange={(e) => setValue(e.target.value)}
+                              />
+                            ) : (
+                              <input
+                                id={fieldId}
+                                className="input"
+                                type={
+                                  field.type === "number"
+                                    ? "number"
+                                    : field.type === "password"
+                                      ? "password"
+                                      : "text"
+                                }
+                                placeholder={field.placeholder}
+                                value={value}
+                                onChange={(e) => setValue(e.target.value)}
+                              />
+                            )}
+                            {field.help && (
+                              <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 4 }}>
+                                {field.help}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <>
+                      <textarea
+                        id="b-config"
+                        className="input"
+                        style={{ minHeight: 170, borderColor: configErr ? "var(--brick)" : undefined }}
+                        spellCheck={false}
+                        aria-invalid={configErr != null}
+                        value={configText}
+                        onChange={(e) => {
+                          const text = e.target.value;
+                          setConfigText(text);
+                          try {
+                            const parsed = JSON.parse(text || "{}");
+                            if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+                              throw new Error("objet JSON attendu");
+                            }
+                            setConfigErr(null);
+                            updateNodeData(selectedNode.id, { config: parsed as Record<string, unknown> });
+                          } catch (err) {
+                            setConfigErr(err instanceof Error ? err.message : "JSON invalide");
+                          }
+                        }}
+                      />
+                      {!hasConfigForm && (
+                        <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 5 }}>
+                          Ce type ne décrit pas ses champs : écris sa config en JSON (voir docs/steps.md).
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {configErr && !(hasConfigForm && !showRawConfig) && (
                     <div role="alert" style={{ color: "var(--brick)", fontSize: 11, marginTop: 5 }}>
                       {configErr}
                     </div>
+                  )}
+                  {hasConfigForm && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      style={{ marginTop: 8 }}
+                      onClick={() => {
+                        if (!showRawConfig) {
+                          setConfigText(JSON.stringify(selectedNode.data.config ?? {}, null, 2));
+                          setConfigErr(null);
+                        }
+                        setShowRawConfig(!showRawConfig);
+                      }}
+                    >
+                      {showRawConfig ? "Revenir au formulaire" : "Éditer la config brute (JSON)"}
+                    </button>
                   )}
                 </div>
               </div>

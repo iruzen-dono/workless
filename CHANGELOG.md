@@ -6,11 +6,20 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.1.2] - 2026-12-24
+
 ### Added
 - **Un job CI `audits`** : `composer audit` + `npm audit --omit=dev --audit-level=high` sur le
   frontend et le desktop — une vuln high connue ne peut plus passer en silence (CI à 10 checks).
 
 ### Fixed
+- **Builder desktop : un formulaire par type.** Le panneau d'étape ne montrait que
+  « Config (JSON) » ; il rend maintenant les champs que le runner décrit
+  (`GET /api/steps/types`) — libellé, aide, requis, select/textarea/number/password — et
+  garde « Éditer la config brute (JSON) » pour le reste. Un type sans description reste en
+  JSON, avec un mot d'explication.
 - **`league/commonmark` 2.10.15 → 2.11.4** (advisory medium PKSA-pfdn-kcbw-n4m7, 32 KB de
   Markdown qui épuisent un `memory_limit` de 128 M — Laravel l'embarque pour les mails
   Markdown). Trouvé par le job `audits` dès son premier run vert.
