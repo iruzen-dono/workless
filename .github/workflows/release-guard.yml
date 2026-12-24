@@ -1,0 +1,86 @@
+name: Release guard
+
+# The desktop app reads its update manifest from
+#   https://github.com/<repo>/releases/latest/download/latest.json
+# and "latest" follows whatever release carries the Latest badge — whatever its
+# tag. A server-only release cut without a desktop bundle (1.0.1, 1.1.1) lands
+# as Latest with no latest.json, and every installed app reads a 404.
+#
+# This workflow watches for that: when a published release has no latest.json,
+# it copies the manifest of the previous release that has one onto it, then
+# waits for the public URL to answer 200.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  updater-manifest:
+    name: latest.json on the latest release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Copy the updater manifest when the release has none
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+
+          # A pre-release is not what "latest" resolves to: nothing to guard.
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "$TAG is a pre-release — skipped"
+            exit 0
+          fi
+
+          has_manifest() {
+            gh release view "$1" --json assets -q '.assets[].name' | grep -qx 'latest.json'
+          }
+
+          if has_manifest "$TAG"; then
+            echo "$TAG carries latest.json"
+            exit 0
+          fi
+
+          echo "::warning::$TAG has no latest.json — the desktop updater would read a 404. Copying the last one."
+
+          source=""
+          for t in $(gh release list --limit 30 --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[].tagName'); do
+            [ "$t" = "$TAG" ] && continue
+            if has_manifest "$t"; then
+              source="$t"
+              break
+            fi
+          done
+
+          if [ -z "$source" ]; then
+            echo "::error::no release carries latest.json to copy"
+            exit 1
+          fi
+
+          gh release download "$source" --pattern latest.json --dir "$RUNNER_TEMP/manifest" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/manifest/latest.json"
+          echo "latest.json from $source copied onto $TAG"
+
+          # The public URL only answers when this release is the Latest one, and
+          # the CDN takes a few seconds to see the new asset.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$latest" = "$TAG" ]; then
+            for _ in $(seq 1 12); do
+              code=$(curl -sL -o /dev/null -w '%{http_code}' \
+                "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" || true)
+              if [ "$code" = "200" ]; then
+                echo "public latest.json answers $code"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "::error::latest.json public still not 200 after a minute"
+            exit 1
+          fi
+          echo "$TAG is not the Latest release — manifest copied, public URL not checked"

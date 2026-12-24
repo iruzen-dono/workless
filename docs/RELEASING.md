@@ -112,6 +112,31 @@ they could not before; what changed in behaviour; what is still a known limit.
 Numbers in the notes are measured (`git rev-list --count vPREV..vX.Y.Z`,
 `git diff --shortstat vPREV..vX.Y.Z`), never estimated.
 
+### The updater manifest (`latest.json`)
+
+`desktop/latest.json` is built by `node desktop/scripts/latest-json.mjs vX.Y.Z notes.md`
+(it is a generated artifact and stays out of git) and attached to the release that ships
+a new desktop bundle. The app reads it from
+`https://github.com/<repo>/releases/latest/download/latest.json` — a URL that follows the
+**Latest** release, whatever its tag.
+
+A release cut without a desktop bundle (a server-only patch, like 1.1.1) lands as Latest
+with no `latest.json`, and every installed app reads a 404. For those releases, attach the
+manifest of the last bundle (`desktop/latest.json` on disk, or the asset of the previous
+release):
+
+```bash
+gh release upload vX.Y.Z desktop/latest.json
+curl -sL -o /dev/null -w '%{http_code}\n' \
+  https://github.com/iruzen-dono/workless/releases/latest/download/latest.json   # 200
+```
+
+`.github/workflows/release-guard.yml` does the same on `release: published`: a release with
+no `latest.json` gets the manifest of the previous release that has one copied onto it, and
+the public URL is polled until it answers 200. The manual step above is for when the
+workflow is disabled (a fork, an outage); a red release-guard run means the app updater is
+broken.
+
 ## After
 
 ```bash
