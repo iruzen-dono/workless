@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Execution;
 use App\Models\Step;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workflow;
+use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -62,6 +64,36 @@ class AuditHtmlTest extends TestCase
         Sanctum::actingAs($stranger);
 
         $this->get("/api/executions/{$executionId}/audit.html")->assertNotFound();
+    }
+
+    public function test_the_document_uses_the_french_words_and_hours_days(): void
+    {
+        [, $executionId] = $this->seedRun();
+
+        $html = $this->get("/api/executions/{$executionId}/audit.html")->assertOk()->getContent();
+
+        $this->assertStringContainsString('>terminé<', $html, 'The status reads the word the app uses.');
+        $this->assertStringNotContainsString('>completed<', $html, 'The API enum does not leak into the document.');
+
+        // A run that waited 72 h on an approval gate: the document used to print "4320 min 0 s".
+        $workspaceId = (int) Workflow::query()->firstOrFail()->workspace_id;
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspaceId, 'status' => 'active']);
+        $version = WorkflowVersion::factory()->create(['workflow_id' => $workflow->id]);
+
+        $completed = now();
+        $long = Execution::factory()->create([
+            'workflow_id' => $workflow->id,
+            'workflow_version_id' => $version->id,
+            'status' => 'failed',
+            'started_at' => $completed->copy()->subDays(4)->subHours(17),
+            'completed_at' => $completed,
+        ]);
+
+        $longHtml = $this->get("/api/executions/{$long->id}/audit.html")->assertOk()->getContent();
+
+        $this->assertStringContainsString('4 j 17 h', $longHtml);
+        $this->assertStringContainsString('>échec<', $longHtml);
+        $this->assertStringNotContainsString('min 0 s', $longHtml);
     }
 
     /**

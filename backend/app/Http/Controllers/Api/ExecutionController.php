@@ -398,7 +398,23 @@ class ExecutionController extends Controller
             return number_format($ms / 1000, 1).' s';
         }
 
-        return intdiv($ms, 60000).' min '.round(($ms % 60000) / 1000).' s';
+        // Hours and days, like the web's formatDuration: a run that waited 72 h
+        // on an approval gate used to read "4320 min 0 s".
+        $totalSeconds = intdiv($ms, 1000);
+        $days = intdiv($totalSeconds, 86400);
+        $hours = intdiv($totalSeconds % 86400, 3600);
+        $minutes = intdiv($totalSeconds % 3600, 60);
+        $seconds = $totalSeconds % 60;
+
+        if ($days > 0) {
+            return $days.' j '.$hours.' h';
+        }
+
+        if ($hours > 0) {
+            return $hours.' h '.$minutes.' min';
+        }
+
+        return $minutes.' min '.$seconds.' s';
     }
 
     /**

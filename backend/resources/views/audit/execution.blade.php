@@ -154,6 +154,22 @@
     </style>
 </head>
 <body>
+    @php
+        // The words the app uses (STATUS_LABELS, web #221 / desktop #223): the pack
+        // is a French document, the API enum is not.
+        $statusLabels = [
+            'pending' => 'en attente',
+            'running' => 'en cours',
+            'paused' => 'en pause',
+            'completed' => 'terminé',
+            'completed_with_errors' => 'terminé avec erreurs',
+            'failed' => 'échec',
+            'cancelled' => 'annulé',
+            'skipped' => 'ignoré',
+        ];
+        $label = fn (string $status): string => $statusLabels[$status] ?? str_replace('_', ' ', $status);
+    @endphp
+
 <div class="sheet">
     <header class="top">
         <div>
@@ -166,7 +182,7 @@
     <div class="facts">
         <div class="fact">
             <div class="k">statut</div>
-            <div class="v"><span class="stamp s-{{ $execution['status'] }}">{{ str_replace('_', ' ', $execution['status']) }}</span></div>
+            <div class="v"><span class="stamp s-{{ $execution['status'] }}">{{ $label($execution['status']) }}</span></div>
         </div>
         <div class="fact">
             <div class="k">durée</div>
@@ -190,7 +206,7 @@
         <div class="ribbon" role="img" aria-label="Déroulé des {{ count($steps) }} étapes">
             @foreach ($steps as $step)
                 <div>
-                    <span class="b-{{ $step['status'] }}" title="{{ $step['label'] }} — {{ $step['status'] }}"></span>
+                    <span class="b-{{ $step['status'] }}" title="{{ $step['label'] }} — {{ $label($step['status']) }}"></span>
                     <span class="n">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                 </div>
             @endforeach
@@ -224,7 +240,7 @@
                     @endif
                 </td>
                 <td class="mono">{{ $step['type'] ?? '—' }}</td>
-                <td class="mono s-{{ $step['status'] }}">{{ str_replace('_', ' ', $step['status']) }}</td>
+                <td class="mono s-{{ $step['status'] }}">{{ $label($step['status']) }}</td>
                 <td class="num">{{ $step['attempts'] }}</td>
                 <td class="num">{{ $step['duration'] }}</td>
             </tr>
