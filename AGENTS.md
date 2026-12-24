@@ -36,7 +36,7 @@ backend/                Laravel 13 API, owns the graph and runs it
                               ReapExecutions, ScheduleHealth, Heartbeat
   config/templates.php        the 8 starter workflows
   database/migrations/        55 migrations
-  routes/api.php              78 routes under /api
+  routes/api.php              79 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
   src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
@@ -62,7 +62,7 @@ WORKLESS.md             the full specification
 cd backend
 php artisan test                                  # the suite
 ./vendor/bin/pint                                 # format; CI runs pint --test
-php artisan route:list --path=api                 # 78 routes
+php artisan route:list --path=api                 # 79 routes
 php artisan workless:demo                         # demo workspace + run history
 
 # the engine's own health (see docs/operations.md)
@@ -134,6 +134,14 @@ Two sessions can share one checkout: check `git status` and
 - **Secrets never enter logs or API responses.** `Integration` exposes decrypted
   config only through its accessor and hides `config_encrypted`; a step gets the
   workspace credentials filled in by `IntegrationResolver` (step config wins).
+  Where the line runs for *step* config: a workflow definition — and its versions,
+  diff and export — is readable by every workspace member, because they edit the
+  graph, so a credential a step writes itself (`api_key`, `bot_token`,
+  `webhook_url`, `headers`) is visible to them; that is accepted. Anything that
+  leaves the workspace is masked: the audit pack (`audit.html`, `/audit`), the
+  signed share link and the run snapshot (`step_results`, `logs`,
+  `workflow_version.definition`) go through `App\Support\SecretRedactor`
+  (`[redacted]`), held by `AuditSecretsTest`.
 - **An execution cites the graph it ran.** `WorkflowSnapshot::pin()` runs at every
   entry point (manual, webhook, schedule, sub-workflow) and mints a version only
   when steps or connections changed. It ignores layout and canonicalises keys,
