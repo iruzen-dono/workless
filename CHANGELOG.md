@@ -6,7 +6,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.1.0] - 2026-12-24
+
 ### Added
+- **Une suite e2e pour le desktop** (`desktop/e2e`, Playwright + axe, lancée dans le job e2e) :
+  le build `vite` réel est servi et branché sur un backend sqlite de test ; login → Cockpit →
+  Workflows, mauvais mot de passe, et les trois règles a11y (`html-has-lang`, `label`,
+  `form-field-multiple-labels`) sur login, Cockpit et Workflows.
 - **Un bouton « Tester » dans le panneau Moteur de l'Assistant** (`POST /api/assistant/settings/test`) :
   un prompt court passe par le transport décrit par le formulaire (agent, clé provider ou env)
   et l'admin lit la latence, la réponse ou le refus exact — avant d'enregistrer un réglage qui
