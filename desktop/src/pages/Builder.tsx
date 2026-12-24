@@ -21,7 +21,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { connectionsApi, stepTypesApi, stepsApi, workflowsApi } from "../lib/api";
 import { ErrorCard } from "../components/ui";
-import type { Step, StepConnection } from "../lib/types";
+import type { Step, StepConnection, StepTypeField } from "../lib/types";
 
 /**
  * The builder: the graph, literally.
@@ -57,6 +57,41 @@ const TYPE_INK: Record<string, string> = {
 function typeInk(stepType: string): string {
   return TYPE_INK[stepType] ?? "var(--ok)";
 }
+
+/**
+ * Palette du builder : libellés lisibles pour un humain (« Email », pas
+ * « email_send »), et les deux déclencheurs en tête — ce ne sont pas des
+ * runners, donc GET /api/steps/types ne les liste pas. Ce sont exactement les
+ * types que DispatcherJob::TRIGGER_TYPES accepte à la création.
+ */
+const STEP_LABELS: Record<string, string> = {
+  webhook: "Webhook",
+  schedule: "Schedule",
+  http_request: "HTTP Request",
+  condition: "Condition",
+  delay: "Delay",
+  email: "Email",
+  email_send: "Email (envoi)",
+  action: "Action",
+  transform: "Transform",
+  code: "Code",
+  error_handler: "Error Handler",
+  loop: "Loop",
+  approval: "Approval",
+  ai: "AI",
+  image: "Image",
+  slack_message: "Slack",
+  discord_message: "Discord",
+  telegram_message: "Telegram",
+  whatsapp_message: "WhatsApp",
+  database_query: "SQL (lecture)",
+  mail_list: "Lire la boîte",
+  mail_fetch: "Lire un message",
+  sub_workflow: "Sous-workflow",
+  file_upload: "Écrire un fichier",
+  agent: "Agent (opt-in)",
+};
+const TRIGGER_TYPES = ["webhook", "schedule"] as const;
 
 /** Variables React Flow branchées sur les tokens Workless Noir. */
 const FLOW_VARS = {
@@ -383,12 +418,49 @@ export default function Builder() {
 
   const types = typesQ.data?.data ?? [];
   // The runner describes its own config (GET /api/steps/types → fields): the
-  // form is drawn from that, never from a copy in the client. A type with no
-  // fields (registered without DescribesConfig) falls back to raw JSON.
+  // form is drawn from that, never from a copy in the client. Three types are
+  // not runners (schedule, trigger, webhook) and database_query has no
+  // DescribesConfig: their fields are written here, as StepConfigPanel does on
+  // the web side.
+  const datasets: string[] = typesQ.data?.meta?.datasets ?? ["executions", "workflows", "steps"];
+  const manualFields: Record<string, StepTypeField[]> = {
+    schedule: [
+      {
+        key: "cron",
+        label: "Quand (cron)",
+        type: "text",
+        required: true,
+        placeholder: "0 9 * * 1-5",
+        help:
+          "5 champs : minute heure jour mois jour-semaine. 0 9 * * 1-5 = 9 h, du lundi au vendredi ; " +
+          "*/15 * * * * = toutes les 15 min.",
+      },
+    ],
+    database_query: [
+      {
+        key: "dataset",
+        label: "Dataset",
+        type: "select",
+        required: true,
+        options: datasets.map((d) => ({ label: d, value: d })),
+        help: "Les lignes de cette table dans ton workspace ; le moteur écrit la requête (pas de SQL libre).",
+      },
+      {
+        key: "limit",
+        label: "Row limit",
+        type: "number",
+        required: false,
+        placeholder: "100",
+        help: "Plafonné à 1000 par le runner.",
+      },
+    ],
+  };
+  const stepTypeOfSelection = selectedNode?.data.step_type ?? "";
+  const isTriggerNoConfig = stepTypeOfSelection === "webhook";
   const selectedTypeInfo = selectedNode
     ? types.find((t) => t.type === selectedNode.data.step_type)
     : undefined;
-  const configFields = selectedTypeInfo?.fields ?? [];
+  const configFields = manualFields[stepTypeOfSelection] ?? selectedTypeInfo?.fields ?? [];
   const hasConfigForm = configFields.length > 0;
   const workflow = wfQ.data?.data;
   const stepCountLabel = `${nodes.length} étape${nodes.length > 1 ? "s" : ""}`;
@@ -515,7 +587,7 @@ export default function Builder() {
           }}
         >
           {selectedNode ? (
-            <div className="card">
+            <div className="card" style={{ flexShrink: 0 }}>
               <div
                 style={{
                   padding: "11px 13px 10px",
@@ -592,7 +664,11 @@ export default function Builder() {
                     }}
                   >
                     <label className="eyebrow" htmlFor="b-config">
-                      {hasConfigForm && !showRawConfig ? "Configuration" : "Config (JSON)"}
+                      {hasConfigForm && !showRawConfig
+                        ? "Configuration"
+                        : isTriggerNoConfig
+                          ? "Déclencheur"
+                          : "Config (JSON)"}
                     </label>
                     <span
                       className="eyebrow"
@@ -600,7 +676,9 @@ export default function Builder() {
                     >
                       {hasConfigForm && !showRawConfig
                         ? `${configFields.length} champ${configFields.length > 1 ? "s" : ""}`
-                        : "objet JSON"}
+                        : isTriggerNoConfig
+                          ? ""
+                          : "objet JSON"}
                     </span>
                   </div>
 
@@ -675,6 +753,10 @@ export default function Builder() {
                         );
                       })}
                     </div>
+                  ) : isTriggerNoConfig ? (
+                    <p style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, margin: 0 }}>
+                      Rien à configurer : le moteur génère l&apos;URL du webhook à l&apos;enregistrement.
+                    </p>
                   ) : (
                     <>
                       <textarea
@@ -743,13 +825,22 @@ export default function Builder() {
                 <span className="eyebrow" style={{ textTransform: "none", letterSpacing: 0 }}>
                   {selectedNode.data.stepId == null ? "nouvelle étape" : `step #${selectedNode.data.stepId}`}
                 </span>
-                <button className="btn sm danger" onClick={deleteSelected} title="Retirer l'étape du plan">
-                  <Trash2 size={11} /> Supprimer
-                </button>
+                <span style={{ display: "inline-flex", gap: 6 }}>
+                  <button
+                    className="btn sm"
+                    onClick={() => setSelectedId(null)}
+                    title="Revenir à la palette pour ajouter une étape"
+                  >
+                    <Plus size={11} /> Étape
+                  </button>
+                  <button className="btn sm danger" onClick={deleteSelected} title="Retirer l'étape du plan">
+                    <Trash2 size={11} /> Supprimer
+                  </button>
+                </span>
               </div>
             </div>
           ) : (
-            <div className="card">
+            <div className="card" style={{ flexShrink: 0 }}>
               <div style={{ padding: "11px 13px 10px", borderBottom: "1px solid var(--rule)" }}>
                 <div className="eyebrow">Ajouter une étape</div>
                 <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 3 }}>
@@ -778,7 +869,10 @@ export default function Builder() {
                     Aucun type disponible.
                   </div>
                 )}
-                {types.map((t) => (
+                {[
+                  ...TRIGGER_TYPES.map((type) => ({ type, label: STEP_LABELS[type] ?? type })),
+                  ...types.map((t) => ({ type: t.type, label: STEP_LABELS[t.type] ?? t.type })),
+                ].map((t) => (
                   <button
                     key={t.type}
                     className="btn ghost sm"
@@ -803,16 +897,14 @@ export default function Builder() {
                         }}
                       />
                       <span
-                        className="mono"
                         style={{
-                          fontSize: 11.5,
-                          fontWeight: 400,
+                          fontSize: 12,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {t.type}
+                        {t.label}
                       </span>
                     </span>
                     <Plus size={11} style={{ color: "var(--faint)", flexShrink: 0 }} />
