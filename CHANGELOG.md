@@ -6,6 +6,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.0.1] - 2026-12-24
+
+### Changed
+- **Documentation réalignée sur l'arbre 1.0** (#222) : compteurs (18 controllers, 19 models,
+  55 migrations, 78 routes, 33 tests Playwright, 9 checks CI, 6 alertes), vraies clés de templates
+  dans le README, noms des services compose, keyring/updater dans `docs/desktop.md`, note
+  « contract frozen » dans `docs/api.md`, `desktop` comme second client dans `architecture.md`.
+
 ### Fixed
 - **Le desktop parle français à son tour.** `statusLabel` lit `STATUS_LABELS` (en attente, en cours,
   en pause, terminé, terminé avec erreurs, échec, annulé, ignoré) — la pastille du Cockpit, des
