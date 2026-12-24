@@ -8,7 +8,7 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
-## [1.0.2] - 2026-12-24
+## [1.1.1] - 2026-12-24
 
 ### Security
 - **Le pack d'audit ne transporte plus les identifiants des étapes.** Le document embarque la
