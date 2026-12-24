@@ -444,11 +444,32 @@ kbd {
 .anim-pop {
   animation: popIn var(--med) var(--ease) both;
 }
+/* The running pill is the only loop: a 5px dot breathes while the run is
+   live. Every other pill is still. */
+.pill[data-status="running"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pillBreathe 1.8s ease-in-out infinite;
+}
+@keyframes pillBreathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-in,
   .anim-pop,
   .skeleton,
-  .spinner {
+  .spinner,
+  .pill[data-status="running"]::before {
     animation: none;
   }
   * {

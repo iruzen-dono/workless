@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
+import { motion } from "motion/react";
 
 const DESTINATIONS = [
   { to: "/", label: "Cockpit", hint: "santé, runs récents, approbations" },
@@ -48,10 +49,14 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-label="Palette de commandes"
       onClick={onClose}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.12 }}
       style={{
         position: "fixed",
         inset: 0,
@@ -61,19 +66,21 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         alignItems: "flex-start",
         paddingTop: "14vh",
         zIndex: 100,
-        animation: "fadeIn 120ms var(--ease) both",
       }}
     >
-      <div
+      <motion.div
         className="card-raised"
         onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: -6, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -4, scale: 0.99 }}
+        transition={{ duration: 0.16, ease: [0.2, 0.7, 0.2, 1] }}
         style={{
           width: 560,
           maxWidth: "90vw",
           borderRadius: "var(--r-lg)",
           boxShadow: "var(--shadow-pop)",
           overflow: "hidden",
-          animation: "popIn 190ms var(--ease) both",
         }}
       >
         <div
@@ -170,7 +177,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             <kbd>↵</kbd> ouvrir
           </span>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

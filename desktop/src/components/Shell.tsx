@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -394,7 +395,9 @@ export function Shell() {
         </main>
       </div>
 
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      <AnimatePresence>
+        {paletteOpen && <CommandPalette key="palette" onClose={() => setPaletteOpen(false)} />}
+      </AnimatePresence>
       <NoticeWatcher />
     </div>
   );
