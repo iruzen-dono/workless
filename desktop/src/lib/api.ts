@@ -56,7 +56,16 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
-    throw new ApiError(err.message || `API Error: ${res.status}`, res.status);
+    // A 422 from Laravel keeps the field errors in `errors`: show them, not
+    // just « Validation failed. » — the person needs to know what to fix.
+    const details =
+      err && typeof err === "object" && "errors" in err && err.errors
+        ? Object.values(err.errors as Record<string, string[]>)
+            .flat()
+            .filter(Boolean)
+            .join(" · ")
+        : "";
+    throw new ApiError(details || err.message || `API Error: ${res.status}`, res.status);
   }
 
   if (res.status === 204) {

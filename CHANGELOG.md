@@ -8,6 +8,30 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.1] - 2026-12-24
+
+### Fixed
+- **Builder desktop : le panneau d'étape défile.** La carte était compressée par le flex
+  (`.card { overflow: hidden }`) : sur 5 champs, 3 étaient coupés sans moyen d'atteindre les
+  autres. `flex-shrink: 0` sur les cartes du panneau → l'aside défile (1097 px de contenu
+  pour 621 px visibles, mesuré).
+- **Builder desktop : la palette parle humain.** Libellés lisibles (HTTP Request, Email,
+  SQL (lecture), Lire la boîte…), et les deux déclencheurs (Webhook, Schedule) en tête — ce
+  ne sont pas des runners, donc absents de `/api/steps/types` (les seuls types que
+  `DispatcherJob::TRIGGER_TYPES` accepte).
+- **Builder desktop : un formulaire pour les types que le serveur ne décrit pas.**
+  `schedule` → champ « Quand (cron) » avec aide ; `database_query` → Dataset (select) +
+  Row limit ; `webhook` → « Rien à configurer : le moteur génère l'URL ».
+- **Builder desktop : bouton « + Étape »** dans le panneau — il ramène la palette (avant, il
+  fallait cliquer dans le vide pour la retrouver).
+- **Erreurs de validation lisibles** (desktop) : un 422 affiche les messages des champs
+  (`errors`) au lieu du seul « Validation failed. ».
+
+### Added
+- **e2e desktop : `builder.spec.ts`** — 4 tests : formulaire + valeur relue après
+  rechargement, type sans fields → JSON expliqué, `schedule` cron + `webhook` sans JSON, et
+  le parcours webhook → Enregistrer → Déployer → Exécuter → `completed`.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
