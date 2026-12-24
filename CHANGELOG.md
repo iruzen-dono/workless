@@ -8,6 +8,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.0.2] - 2026-12-24
+
+### Security
+- **Le pack d'audit ne transporte plus les identifiants des étapes.** Le document embarque la
+  définition épinglée (`steps[].config`) et le lien de partage signé le sert sans compte :
+  `api_key`, `bot_token`, `webhook_url` et en-têtes `Authorization` voyageaient avec le lien.
+  `App\Support\SecretRedactor` masque la valeur des clés porteuses d'identifiant (`api_key`,
+  `*_token`, `*_secret`, `*_password`, `webhook_url`, `headers`… → `[redacted]`) dans
+  `auditDocument()` (HTML + page partagée), le JSON `/audit` et `snapshot()` (`step_results`,
+  `logs`, `workflow_version.definition` — donc `/api/executions/{id}` et les frames SSE). (#224)
+
+### Fixed
+- **Le document d'audit parle français et lit les heures et les jours.** `readableDuration()` :
+  `4 j 17 h` au lieu de `6787 min 13 s` ; le blade mappe les statuts sur les mots de l'app
+  (terminé, échec, terminé avec erreurs…) — l'énumération JSON reste pour les machines. (#225)
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
