@@ -34,7 +34,8 @@ DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 | Frontend lint | `cd frontend && npm run lint` | `npm ci` |
 | Frontend build | `cd frontend && npm run build` | `npm ci` |
 | Browser smoke (Playwright) | `cd frontend && npm run test:e2e` | `npx playwright install chromium` |
-| Accessibility (axe on login, schedules, integrations) | `cd frontend && npx playwright test e2e/a11y.spec.ts` | `npx playwright install chromium` |
+| Accessibility (axe: login, schedules, integrations, and colour contrast across ten dashboard pages) | `cd frontend && npx playwright test e2e/a11y.spec.ts` | `npx playwright install chromium` |
+| Desktop (Tauri) | `cd desktop && npm run typecheck && npm test && npm run build` then `cargo check` in `desktop/src-tauri` | Rust (MSVC) + npm |
 
 `phpunit.xml` points at PostgreSQL (`workless_test` / `workless` /
 `workless_secret`). CI starts that database as a service; locally the fastest
@@ -98,7 +99,7 @@ and an approval waiting for a decision, so every page has something in it.
   release — but the section is one shared block, and every open PR that adds a
   line to it conflicts with every other. (This *used* to be the instruction, which
   is why older branches carry the line: it is dropped at merge, not by rebasing.)
-- `main` is protected: your PR cannot merge until the six CI jobs are green (backend, frontend, e2e, images, CodeQL, PHPStan), and
+- `main` is protected: your PR cannot merge until the nine CI checks are green (backend, frontend, e2e, images, desktop, ops, analyse PHP, analyse TS / CodeQL), and
   the branch cannot be force-pushed.
 
 ## Releasing

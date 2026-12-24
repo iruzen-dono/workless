@@ -1,11 +1,12 @@
 # Architecture
 
-Workless is two deployables: a Laravel API that owns the graph and executes it,
-and a Next.js client that edits the graph and reads executions. Nothing in the
-client is required for a run to happen.
+Workless is a Laravel API that owns the graph and executes it, plus the clients
+that edit the graph and read executions: a Next.js web app and a Tauri desktop
+app (`docs/desktop.md`) — both speak the same `/api`. Nothing in a client is
+required for a run to happen.
 
 ```
-client (Next.js)  ──HTTP──▶  Laravel API  ──▶  DispatcherJob (queue)
+web / desktop     ──HTTP──▶  Laravel API  ──▶  DispatcherJob (queue)
                                    │                  │
                                    ▼                  ▼
                               PostgreSQL          StepRunner

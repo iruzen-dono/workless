@@ -6,14 +6,15 @@ Nothing here is decoration — every line has a command whose output decides.
 
 ## What a version number means
 
-`0.x.y` while the API is not frozen.
+The `/api` contract is frozen since `1.0.0` (`docs/api.md`): from there, semver proper —
+breaking changes are majors, additions minors, fixes patches.
 
 | Change | Bump |
 | --- | --- |
 | New endpoint, new step type, new capability | **minor** (`0.2.0` → `0.3.0`) |
 | Fix, doc, internal refactor | **patch** (`0.3.0` → `0.3.1`) |
 | Breaking API change (route removed, payload reshaped) | **minor**, and say it loudly in the notes |
-| Anything, once `1.0.0` exists | semver proper: breaking → **major** |
+| From `1.0.0` on (the API is frozen) | semver proper: breaking → **major**, additions → **minor**, fixes → **patch** |
 
 A release ships what the roadmap says it ships. If `WORKLESS.md` still shows a
 feature as open, either it lands before the tag or the notes say why it did not.

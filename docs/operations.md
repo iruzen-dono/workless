@@ -9,7 +9,7 @@ scheduler, an empty queue worker, a database that stopped answering. That is the
 
 ## Scrape
 
-The five alerts below are shipped, not described: `docker-compose.ops.yml` runs
+The six alerts below are shipped, not described: `docker-compose.ops.yml` runs
 Prometheus and Alertmanager against the stack's own network.
 
 ```bash
@@ -18,7 +18,7 @@ docker compose -f docker-compose.ops.yml down
 ```
 
 Prometheus scrapes `nginx:80/api/metrics` every 30 s and loads `ops/prometheus/alerts.yml`;
-its **Status → Targets** page must show `workless` UP, and **Alerts** shows the five rules
+its **Status → Targets** page must show `workless` UP, and **Alerts** shows the six rules
 with their state. Both UIs bind to `127.0.0.1` only.
 
 Nothing is pushed anywhere until you say where: `ops/alertmanager/alertmanager.yml` ships a
@@ -47,7 +47,7 @@ needs a cache store **shared by the API and the scheduler** — Redis in the shi
 `CACHE_STORE=array` instance the gauge is always `0` and the alert below would fire forever: do not
 arm it there.
 
-## Five alerts, and what each one means
+## Six alerts, and what each one means
 
 | Alert | Expression | What it means | First thing to do |
 |---|---|---|---|
@@ -56,6 +56,7 @@ arm it there.
 | **Jobs are failing** | `workless_queue_failed > 0` for 15 min | `failed_jobs` is a gauge and a corpse stays in the table until someone retries or forgets it: the alert holds as long as failed jobs are waiting. The dispatcher crashed outside its own try block (fatal error, OOM). The `DispatcherJob::failed()` handler marks the run failed and rings the webhook, but the job left a corpse. | `GET /queue/failed` in the UI, read the exception, then retry or forget. |
 | **Nothing runs at all** | `sum(increase(workless_executions_total[24h])) == 0` while `workless_workflows_total{status="active"} > 0` | Either nobody uses it, or creation is broken (webhooks 401, schedules disabled). The per-status `workless_executions_total` series are gauges: sum them before comparing, or a flat status fires the alert while runs are completing. | Check `workless_schedules_total{is_active="active"}`; run `php artisan workless:schedule-health`. |
 | **Runs are slowing down** | `histogram_quantile(0.95, sum by (le) (rate(workless_execution_duration_seconds_bucket[1h]))) > 30 and > 2 * histogram_quantile(0.95, sum by (le) (rate(workless_execution_duration_seconds_bucket[24h] offset 1d)))` | The engine still finishes runs, but p95 is twice what it was at the same hour yesterday — a slow provider, a heavier graph, a saturated database. Nothing else in this table catches it: every other alert asks *is it broken*, this one asks *is it worse*. | Compare the workflow that grew with its last definitions (`/history` → diff) before touching the worker pool; a doubled p95 is usually one step, not the queue. |
+| **Metrics unreachable** | `up{job="workless"} == 0` for 5 min | Prometheus cannot scrape the instance: the API is down or `/api/metrics` moved. The one failure the engine's own gauges cannot cover — nobody is reporting. | `docker compose ps backend`, `curl -i localhost:8000/api/metrics`; check `WORKLESS_METRICS_ENABLED` and the nginx route. |
 
 The expressions are evaluated by `promtool test rules ops/prometheus/alerts.test.yml` in CI:
 `promtool check rules` only parses the file and said SUCCESS on three rules that could never
