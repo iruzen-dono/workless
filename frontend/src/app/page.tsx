@@ -9,8 +9,9 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
  * are drawn with the measured durations of one run, so the call that broke owns
  * 90% of the line before you read a single label.
  *
- * Everything on this page is true of the release it names: 18 step types, 69 API
- * routes, 367 tests (v0.4.1), MIT, self-hosted.
+ * Everything on this page is true of the release it names: 22 step types, 79 API
+ * routes, 635 tests (v1.2.1), MIT, self-hosted. Re-measure with the counts in
+ * WORKLESS.md §7 when they move.
  */
 
 const RUN_STEPS = [
@@ -70,9 +71,9 @@ const FACTS = [
 ];
 
 const FIGURES: [string, string][] = [
-  ["types d'étapes", "18"],
-  ["routes d'API", "69"],
-  ["tests", "367"],
+  ["types d'étapes", "22"],
+  ["routes d'API", "79"],
+  ["tests", "635"],
   ["licence", "MIT"],
 ];
 
