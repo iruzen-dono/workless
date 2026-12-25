@@ -193,3 +193,131 @@ export function CountUp({
     </span>
   );
 }
+
+/**
+ * A segment that draws itself from its left edge when it first enters the
+ * viewport. For the landing « trace » band: a 6 px fade is invisible on a
+ * 32 px band, the scaleX is what the eye reads as "the run is filling up".
+ */
+export function DrawIn({
+  children,
+  className,
+  style,
+  delay = 0,
+  duration = 0.45,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  delay?: number;
+  duration?: number;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-10% 0px" });
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      style={{ ...style, transformOrigin: "left center" }}
+      initial={reduceMotion ? false : { scaleX: 0 }}
+      animate={inView || reduceMotion ? { scaleX: 1 } : undefined}
+      transition={{ duration, ease: EASE_OUT, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * A one-line sparkline drawn from a series: `pathLength=1` normalises the
+ * curve to [0,1], so the stroke-dashoffset trick draws it without measuring
+ * anything in JS. Fewer than two points draws nothing — never a made-up line.
+ */
+export function Sparkline({
+  values,
+  className,
+  strokeWidth = 1.5,
+  height = 28,
+  label,
+}: {
+  values: number[];
+  className?: string;
+  strokeWidth?: number;
+  height?: number;
+  label?: string;
+}) {
+  const ref = React.useRef<SVGSVGElement>(null);
+  const inView = useInView(ref, { once: true, margin: "0px" });
+  const reduceMotion = useReducedMotion();
+  const numbers = values.filter((v) => Number.isFinite(v));
+  if (numbers.length < 2) return null;
+
+  const W = 100;
+  const H = 30;
+  const min = Math.min(...numbers);
+  const max = Math.max(...numbers);
+  const span = max - min || 1;
+  const points = numbers
+    .map((v, i) => {
+      const x = (i / (numbers.length - 1)) * W;
+      const y = H - ((v - min) / span) * (H - 4) - 2;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(" ");
+  const drawn = inView || reduceMotion;
+
+  return (
+    <svg
+      ref={ref}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      className={cn("block w-full", className)}
+      style={{ height }}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        pathLength={1}
+        strokeDasharray={1}
+        strokeDashoffset={drawn ? 0 : 1}
+        style={{
+          transition: reduceMotion
+            ? undefined
+            : "stroke-dashoffset 900ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        }}
+      />
+    </svg>
+  );
+}
+
+/** Une ligne de titre qui monte (22 px, 700 ms) — le hero de la landing. */
+export function Rise({
+  children,
+  delay = 0,
+  className,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.span
+      className={className}
+      initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.7, ease: EASE_OUT, delay }}
+    >
+      {children}
+    </motion.span>
+  );
+}

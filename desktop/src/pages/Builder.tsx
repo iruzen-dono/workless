@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { motion } from "motion/react";
 import { ArrowLeft, PlayCircle, Plus, Rocket, Save, Trash2 } from "lucide-react";
 import {
   Background,
@@ -21,6 +22,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { connectionsApi, stepTypesApi, stepsApi, workflowsApi } from "../lib/api";
 import { ErrorCard } from "../components/ui";
+import { EASE_OUT } from "../components/motion";
 import type { Step, StepConnection, StepTypeField } from "../lib/types";
 
 /**
@@ -587,7 +589,14 @@ export default function Builder() {
           }}
         >
           {selectedNode ? (
-            <div className="card" style={{ flexShrink: 0 }}>
+            <motion.div
+              key={selectedNode.id}
+              className="card"
+              style={{ flexShrink: 0 }}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.24, ease: EASE_OUT }}
+            >
               <div
                 style={{
                   padding: "11px 13px 10px",
@@ -838,7 +847,7 @@ export default function Builder() {
                   </button>
                 </span>
               </div>
-            </div>
+            </motion.div>
           ) : (
             <div className="card" style={{ flexShrink: 0 }}>
               <div style={{ padding: "11px 13px 10px", borderBottom: "1px solid var(--rule)" }}>

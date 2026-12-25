@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Terminal } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
+import { DrawIn, Reveal, Rise } from "@/components/motion/motion";
 
 /**
  * The landing opens the way every other page does: a masthead, a figure you can
@@ -125,7 +125,10 @@ export default function HomePage() {
           <div className="mt-6 grid min-w-0 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-16">
             <Reveal delay={0.06}>
               <h1 className="max-w-[18ch] font-display text-[clamp(38px,5.2vw,62px)] leading-[1.02] tracking-tight">
-                Chaque exécution laisse une <span className="text-signal-text">trace</span>.
+                <Rise className="block">Chaque exécution</Rise>
+                <Rise className="block" delay={0.1}>
+                  laisse une <span className="text-signal-text">trace</span>.
+                </Rise>
               </h1>
               <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-muted">
                 Quelle étape a échoué, avec quelle entrée, à quelle tentative, sur quelle
@@ -164,15 +167,17 @@ export default function HomePage() {
                   <p className="font-mono text-[11px] text-muted">épinglée v7</p>
                 </div>
 
-                <Stagger className="mt-4 flex h-8 gap-[3px]" aria-hidden>
-                  {RUN_STEPS.map((step) => (
-                    <StaggerItem
+                <div className="mt-4 flex h-8 gap-[3px]" aria-hidden>
+                  {RUN_STEPS.map((step, index) => (
+                    <DrawIn
                       key={step.n}
+                      delay={index * 0.045}
+                      duration={step.state === "failed" ? 0.85 : 0.4}
                       style={{ flexBasis: 0, flexGrow: step.weight / total }}
-                      className={`min-w-[3px] origin-bottom ${SEGMENT[step.state]}`}
+                      className={`min-w-[3px] ${SEGMENT[step.state]}`}
                     />
                   ))}
-                </Stagger>
+                </div>
                 <div className="mt-2 flex justify-between font-mono text-[10px] text-faint">
                   <span>0</span>
                   <span>1 420 ms</span>

@@ -8,6 +8,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.3] - 2026-12-25
+
+### Added
+- **Le mouvement se voit.** Le hero de la landing arrive par ligne (22 px, 700 ms) ; la
+  bande-trace se dessine segment par segment au scroll (`DrawIn`, scaleX, le segment d'échec
+  en 850 ms) ; trois sparklines animées sur le Cockpit web — volume 14 j, taux de succès
+  cumulé, durées (`Sparkline`, tracé par stroke-dashoffset) ; le Cockpit desktop arrive en
+  deux `Reveal` décalés ; le panneau d'étape du Builder desktop glisse à la sélection
+  (x 16 px, 240 ms).
+- `Rise` / `Sparkline` / `DrawIn` dans `motion.tsx` ; `prefers-reduced-motion` les coupe
+  comme le reste du vocabulaire.
+
 ## [1.2.2] - 2026-12-25
 
 ### Fixed
