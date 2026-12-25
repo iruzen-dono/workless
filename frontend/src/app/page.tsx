@@ -1,7 +1,16 @@
 import Link from "next/link";
-import { ExternalLink, Terminal } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DrawIn, Reveal, Rise } from "@/components/motion/motion";
+import { CopyInstall } from "@/components/copy-install";
+import { LogTabs } from "@/components/log-tabs";
+import { DotPattern } from "@/components/ui/dot-pattern";
+import { ScrollProgress } from "@/components/ui/scroll-progress";
+import ClickSpark from "@/components/effects/click-spark";
+import DecryptedText from "@/components/effects/decrypted-text";
+import Magnet from "@/components/effects/magnet";
+import { StarCta } from "@/components/effects/star-cta";
+import { ShinyText } from "@/components/effects/shiny-text";
 
 /**
  * The landing opens the way every other page does: a masthead, a figure you can
@@ -32,25 +41,7 @@ const SEGMENT: Record<string, string> = {
   never: "border border-rule-strong",
 };
 
-const RETRY_LOG: [string, string][] = [
-  ["# reprend à l'étape 06, avec la même entrée", "text-faint"],
-  ["$ php artisan workless:run 1284 --wait", ""],
-  ["  01–05  déjà terminées", "text-faint"],
-  ["  06     envoi à la finance … 200", ""],
-  ["  07–09  terminées", "text-faint"],
-  ["", ""],
-  ["  completed en 2 907 ms · exit 0", "text-ok"],
-];
 
-const REPLAY_LOG: [string, string][] = [
-  ["# la définition telle quelle, plus tard", "text-faint"],
-  ["$ php artisan workless:replay 1284", ""],
-  ["  épinglée    v7 · 2026-11-28", ""],
-  ["  run         nº 1391 démarré", ""],
-  ["  identique   9 étapes, mêmes entrées", ""],
-  ["", ""],
-  ["  divergences : 0", "text-ok"],
-];
 
 const FACTS = [
   {
@@ -77,23 +68,21 @@ const FIGURES: [string, string][] = [
   ["licence", "MIT"],
 ];
 
-function Log({ lines }: { lines: [string, string][] }) {
-  return (
-    <pre className="overflow-x-auto border border-rule bg-surface p-4 font-mono text-[11.5px] leading-[1.7]">
-      {lines.map(([line, className], index) => (
-        <div key={index} className={className || undefined}>
-          {line || "\u00A0"}
-        </div>
-      ))}
-    </pre>
-  );
-}
 
 export default function HomePage() {
   const total = RUN_STEPS.reduce((sum, step) => sum + step.weight, 0);
 
   return (
-    <div className="min-h-screen bg-ground text-paper">
+    <ClickSpark
+      sparkColor="#fafafa"
+      sparkSize={10}
+      sparkRadius={18}
+      sparkCount={8}
+      duration={420}
+      glow={0.35}
+      className="min-h-screen bg-ground text-paper"
+    >
+      <ScrollProgress />
       <header className="border-b border-rule">
         <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-6 px-6">
           <Link href="/" className="flex items-center gap-2.5">
@@ -118,9 +107,16 @@ export default function HomePage() {
       </header>
 
       <main>
-        <section className="mx-auto max-w-[1180px] px-6 pb-14 pt-14 md:pb-20 md:pt-20">
+        <section className="relative mx-auto max-w-[1180px] px-6 pb-14 pt-14 md:pb-20 md:pt-20">
+          <DotPattern
+            style={{
+              maskImage: "radial-gradient(ellipse 72% 60% at 50% 0%, black 0%, transparent 72%)",
+              WebkitMaskImage:
+                "radial-gradient(ellipse 72% 60% at 50% 0%, black 0%, transparent 72%)",
+            }}
+          />
           <Reveal>
-            <p className="eyebrow">open source · MIT · auto-hébergé</p>
+            <ShinyText className="eyebrow">open source · MIT · auto-hébergé</ShinyText>
           </Reveal>
           <div className="mt-6 grid min-w-0 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-16">
             <Reveal delay={0.06}>
@@ -131,17 +127,27 @@ export default function HomePage() {
                 </Rise>
               </h1>
               <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-muted">
-                Quelle étape a échoué, avec quelle entrée, à quelle tentative, sur quelle
-                définition épinglée. Puis on reprend à cette étape — ou on rejoue la version
-                exacte, des mois plus tard.
+                <DecryptedText
+                  text="Quelle étape a échoué, avec quelle entrée, à quelle tentative, sur quelle définition épinglée. Puis on reprend à cette étape — ou on rejoue la version exacte, des mois plus tard."
+                  animateOn="view"
+                  speed={40}
+                  maxIterations={10}
+                  effect="scramble"
+                  className="text-muted"
+                  encryptedClassName="opacity-50"
+                />
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-3">
-                <Link href="/register" className={buttonVariants({ size: "lg" })}>
-                  Démarrer
-                </Link>
-                <a href="#trace" className={buttonVariants({ variant: "outline", size: "lg" })}>
-                  Voir un run
-                </a>
+                <Magnet magnetStrength={0.25} maxOffset={6} padding={14}>
+                  <Link href="/register" className={buttonVariants({ size: "lg" })}>
+                    Démarrer
+                  </Link>
+                </Magnet>
+                <Magnet magnetStrength={0.25} maxOffset={6} padding={14}>
+                  <a href="#trace" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                    Voir un run
+                  </a>
+                </Magnet>
                 <a
                   href="https://github.com/iruzen-dono/workless"
                   className="ml-1 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:text-paper"
@@ -265,10 +271,7 @@ export default function HomePage() {
                   quelle, des mois plus tard, pour répondre à « est-ce que ça se reproduirait ? ».
                 </p>
               </div>
-              <div className="min-w-0 space-y-4">
-                <Log lines={RETRY_LOG} />
-                <Log lines={REPLAY_LOG} />
-              </div>
+              <LogTabs />
             </div>
           </div>
         </section>
@@ -280,17 +283,7 @@ export default function HomePage() {
               Votre machine, vos données, aucune licence par siège.
             </h2>
             <div className="mt-8 grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-              <div className="min-w-0 overflow-hidden border border-rule bg-surface p-4">
-                <div className="flex items-center gap-2 border-b border-rule pb-3">
-                  <Terminal className="h-3.5 w-3.5 text-muted" aria-hidden />
-                  <p className="eyebrow">quatre minutes, depuis un clone</p>
-                </div>
-                <pre className="mt-3 overflow-x-auto font-mono text-[11.5px] leading-[1.8]">
-                  {"$ git clone https://github.com/iruzen-dono/workless\n" +
-                    "$ cd workless && docker compose up -d\n" +
-                    "  → builder :3000 · api :8000 · queue et scheduler"}
-                </pre>
-              </div>
+              <CopyInstall />
               <dl className="grid min-w-0 grid-cols-2 border-t border-rule sm:border-l sm:border-t-0">
                 {FIGURES.map(([label, value], index) => (
                   <div
@@ -320,10 +313,8 @@ export default function HomePage() {
                 Arrêtez de deviner quel run a cassé. Demandez au moteur.
               </h2>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/register" className={buttonVariants({ size: "lg" })}>
-                Démarrer
-              </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <StarCta href="/register">Démarrer</StarCta>
               <a
                 href="https://github.com/iruzen-dono/workless"
                 className={buttonVariants({ variant: "outline", size: "lg" })}
@@ -356,6 +347,6 @@ export default function HomePage() {
           <span className="ml-auto">auto-hébergé · sans télémétrie</span>
         </div>
       </footer>
-    </div>
+    </ClickSpark>
   );
 }
