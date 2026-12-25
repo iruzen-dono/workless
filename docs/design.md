@@ -192,7 +192,9 @@ Motion) — chacun adapté aux tokens Noir, licence conservée dans l'en-tête.
 | `StarBorder` | `components/effects/star-border.tsx` + `star-cta.tsx` | CTA final « Démarrer » |
 | `ClickSpark` | `components/effects/click-spark.tsx` | racine de la landing |
 
-Règles tenues : le `glow` de DotPattern (points en boucle) n'est pas repris — Noir
-n'a qu'une boucle, le point `running` ; `prefers-reduced-motion` coupe tout ; tout
+Règles tenues : le `glow` de DotPattern (points en boucle) n'est pas repris ; le fond de la
+landing (champ de glyphes `glyph-background.tsx` + `aurora.tsx`, animate-ui / React Bits,
+et la bande `.landing-scan` de globals.css) boucle en permanence — hors application ;
+`prefers-reduced-motion` coupe tout ; tout
 nouveau composant client passe par un wrapper client quand il transporte une
 fonction (`as={Link}` ne se sérialise pas depuis un Server Component).

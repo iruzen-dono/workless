@@ -336,3 +336,37 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Landing : une bande de balayage lente, comme le terminal du portfolio.
+   La seule boucle d'ambiance du site — coupée si l'OS demande moins de mouvement. */
+.landing-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 26%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(255, 255, 255, 0.05) 55%,
+    transparent
+  );
+  animation: landingScan 9s linear infinite;
+  will-change: transform;
+}
+@keyframes landingScan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(520%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-scan {
+    animation: none;
+    opacity: 0;
+  }
+}

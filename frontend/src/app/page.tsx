@@ -7,10 +7,11 @@ import { LogTabs } from "@/components/log-tabs";
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
 import ClickSpark from "@/components/effects/click-spark";
-import DecryptedText from "@/components/effects/decrypted-text";
 import Magnet from "@/components/effects/magnet";
 import { StarCta } from "@/components/effects/star-cta";
 import { ShinyText } from "@/components/effects/shiny-text";
+import { GlyphBackground } from "@/components/effects/glyph-background";
+import Aurora from "@/components/effects/aurora";
 
 /**
  * The landing opens the way every other page does: a masthead, a figure you can
@@ -80,8 +81,16 @@ export default function HomePage() {
       sparkCount={8}
       duration={420}
       glow={0.35}
-      className="min-h-screen bg-ground text-paper"
+      className="min-h-screen"
     >
+      <GlyphBackground
+        glowColor="#a1a1aa"
+        shapeColor="#fafafa"
+        fontSize={15}
+        interactive
+        className="min-h-screen bg-ground text-paper"
+      >
+      <div aria-hidden="true" className="landing-scan" />
       <ScrollProgress />
       <header className="border-b border-rule">
         <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-6 px-6">
@@ -108,6 +117,22 @@ export default function HomePage() {
 
       <main>
         <section className="relative mx-auto max-w-[1180px] px-6 pb-14 pt-14 md:pb-20 md:pt-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <Aurora
+              colorStops={["#a1a1aa", "#52525b", "#71717a"]}
+              amplitude={0.85}
+              blend={0.55}
+              speed={0.6}
+              height={0.5}
+              glow={0.5}
+              brightness={1.1}
+              opacity={0.5}
+              mouseInteraction
+            />
+          </div>
           <DotPattern
             style={{
               maskImage: "radial-gradient(ellipse 72% 60% at 50% 0%, black 0%, transparent 72%)",
@@ -127,15 +152,9 @@ export default function HomePage() {
                 </Rise>
               </h1>
               <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-muted">
-                <DecryptedText
-                  text="Quelle étape a échoué, avec quelle entrée, à quelle tentative, sur quelle définition épinglée. Puis on reprend à cette étape — ou on rejoue la version exacte, des mois plus tard."
-                  animateOn="view"
-                  speed={40}
-                  maxIterations={10}
-                  effect="scramble"
-                  className="text-muted"
-                  encryptedClassName="opacity-50"
-                />
+                Quelle étape a échoué, avec quelle entrée, à quelle tentative, sur quelle
+                définition épinglée. Puis on reprend à cette étape — ou on rejoue la version
+                exacte, des mois plus tard.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <Magnet magnetStrength={0.25} maxOffset={6} padding={14}>
@@ -347,6 +366,7 @@ export default function HomePage() {
           <span className="ml-auto">auto-hébergé · sans télémétrie</span>
         </div>
       </footer>
+      </GlyphBackground>
     </ClickSpark>
   );
 }
