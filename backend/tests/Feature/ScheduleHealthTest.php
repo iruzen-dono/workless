@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Schedule;
+use Carbon\CarbonImmutable;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +28,11 @@ class ScheduleHealthTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Horloge gelée : le cron « 0 2 * * * » ne doit pas dépendre de l'heure
+        // du run — entre 02:00 et 02:30 UTC, « il y a 30 min » tombe après
+        // l'occurrence du jour et le test voit 1 manque au lieu de 0.
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 12:00:00', 'UTC'));
 
         Http::fake(['93.184.216.34/*' => Http::response('', 200)]);
 
