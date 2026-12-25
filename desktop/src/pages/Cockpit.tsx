@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { approvalsApi, executionsApi, workflowsApi } from "../lib/api";
 import { fetchMetrics } from "../lib/metrics";
 import { Empty, ErrorCard, StatusPill } from "../components/ui";
+import { Reveal } from "../components/motion";
 import { fmtDuration, fmtRelative, workflowStatusLabel } from "../lib/format";
 
 function Tile({
@@ -115,7 +116,7 @@ export default function Cockpit() {
         </div>
       )}
 
-      <div
+      <Reveal
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
@@ -146,9 +147,12 @@ export default function Cockpit() {
           hint="en attente de réponse"
           dot={pending.length > 0 ? "ok" : "idle"}
         />
-      </div>
+      </Reveal>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.55fr 1fr", gap: 18, alignItems: "start" }}>
+      <Reveal
+        delay={0.08}
+        style={{ display: "grid", gridTemplateColumns: "1.55fr 1fr", gap: 18, alignItems: "start" }}
+      >
         <div>
           <SectionTitle
             aside={
@@ -278,7 +282,7 @@ export default function Cockpit() {
             ))}
           </div>
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { executionsApi, workflowsApi } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
 import { formatDuration } from "@/lib/format";
-import { CountUp } from "@/components/motion/motion";
+import { CountUp, Sparkline } from "@/components/motion/motion";
 
 function timeAgo(iso: string | null): string {
   if (!iso) return "—";
@@ -52,6 +52,48 @@ export default function DashboardPage() {
 
   const recent = runs.slice(0, 8);
 
+  // Les séries des sparklines : dérivées des runs déjà lus, dans l'ordre
+  // chronologique. Rien d'inventé — une série de moins de deux points ne
+  // dessine rien (Sparkline rend null).
+  const ordered = [...runs].sort((a, b) =>
+    (a.started_at ?? a.created_at ?? "").localeCompare(b.started_at ?? b.created_at ?? "")
+  );
+  const finishedInOrder = ordered.filter((run) =>
+    ["completed", "completed_with_errors", "failed"].includes(run.status)
+  );
+  const successSeries = (() => {
+    const last = finishedInOrder.slice(-30);
+    if (last.length < 2) return [];
+    const out: number[] = [];
+    for (let i = 3; i <= last.length; i += 3) {
+      const window = last.slice(0, i);
+      out.push((window.filter((r) => r.status === "completed").length / window.length) * 100);
+    }
+    return out;
+  })();
+  const durationSeries = ordered
+    .map((r) => r.duration_ms)
+    .filter((value): value is number => typeof value === "number")
+    .slice(-30);
+  const volumeSeries = (() => {
+    const days: Record<string, number> = {};
+    // L'ancre est le jour du run le plus récent, pas l'horloge : le rendu
+    // reste pur (react-hooks/purity) et la série ne bouge pas entre deux
+    // rendus du même jeu de données.
+    const last = ordered[ordered.length - 1];
+    if (!last) return [];
+    const anchor = Date.parse(last.started_at ?? last.created_at ?? "");
+    if (!Number.isFinite(anchor)) return [];
+    for (let d = 13; d >= 0; d--) {
+      days[new Date(anchor - d * 86_400_000).toISOString().slice(0, 10)] = 0;
+    }
+    for (const r of ordered) {
+      const key = (r.started_at ?? r.created_at ?? "").slice(0, 10);
+      if (key in days) days[key] += 1;
+    }
+    return Object.values(days);
+  })();
+
   return (
     <div>
       <Masthead
@@ -75,7 +117,7 @@ export default function DashboardPage() {
 
       {/* The statement: four figures on one line, separated by hairlines */}
       <section className="grid grid-cols-2 border-b border-rule md:grid-cols-4">
-        {[
+        {([
           {
             label: "workflows",
             value: String(workflows.data?.data?.length ?? "—"),
@@ -87,18 +129,22 @@ export default function DashboardPage() {
             value: String(total),
             count: total,
             note: "depuis l'installation",
+            spark: volumeSeries,
           },
           {
             label: "taux de succès",
             value: successRate,
             note: `${finished.length} derniers runs terminés`,
+            spark: successSeries,
           },
           {
             label: "durée médiane",
             value: formatDuration(median),
             note: `${durations.length} runs mesurés`,
+            spark: durationSeries,
           },
-        ].map((stat, index) => (
+        ] as { label: string; value: string; count?: number; note: string; spark?: number[] }[]).map(
+          (stat, index) => (
           <div
             key={stat.label}
             className={
@@ -113,6 +159,13 @@ export default function DashboardPage() {
               {typeof stat.count === "number" ? <CountUp value={stat.count} /> : stat.value}
             </p>
             <p className="mt-2 text-[11px] text-faint">{stat.note}</p>
+            {stat.spark && stat.spark.length > 1 && (
+              <Sparkline
+                values={stat.spark}
+                className="mt-3 text-signal-text"
+                label={`${stat.label} — évolution récente`}
+              />
+            )}
           </div>
         ))}
       </section>
