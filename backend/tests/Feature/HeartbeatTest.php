@@ -24,12 +24,18 @@ class HeartbeatTest extends TestCase
             ->assertOk()
             ->assertSee('workless_heartbeat_timestamp 0', false);
 
+        $before = now()->timestamp;
         $this->artisan('workless:heartbeat')->assertSuccessful();
 
         $shown = $this->get('/api/metrics')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/^workless_heartbeat_timestamp \d{10}$/m', $shown);
-        $this->assertStringContainsString('workless_heartbeat_timestamp '.now()->timestamp, $shown);
+        // Le tick est daté à la seconde : entre l'écriture et la lecture,
+        // l'horloge peut avoir tourné — on borne au lieu d'exiger l'égalité.
+        preg_match('/^workless_heartbeat_timestamp (\d{10})$/m', $shown, $match);
+        $this->assertNotEmpty($match, 'the metrics page carries the heartbeat gauge');
+        $this->assertGreaterThanOrEqual($before, (int) $match[1]);
+        $this->assertLessThanOrEqual(now()->timestamp, (int) $match[1]);
     }
 
     public function test_the_show_flag_reports_it_instead_of_writing(): void
