@@ -8,6 +8,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.2] - 2026-12-25
+
+### Fixed
+- **La landing dit ses vrais chiffres.** Le carré sous « Installer » était figé à v0.4.1 :
+  18 types d'étapes, 69 routes d'API, 367 tests — la mesure à v1.2.1 est **22 / 79 / 635**
+  (2 677 assertions). `WORKLESS.md` §7 : specs Playwright desktop **8 sur 3** (la 1.2.1 a
+  ajouté `builder.spec.ts`). (#231)
+
 ## [1.2.1] - 2026-12-24
 
 ### Fixed
