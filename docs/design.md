@@ -174,3 +174,25 @@ Rules:
 - one entrance per region on load; nothing moves once it has arrived — no
   parallax, no scroll hijack, no ambient looping in the app;
 - status colour never animates: the running dot breathes, every other state is still.
+
+## Effets de la landing (MCP de design)
+
+La landing emprunte aux composants du portfolio (React Bits, Craftwork Blank,
+Motion) — chacun adapté aux tokens Noir, licence conservée dans l'en-tête.
+
+| Effet | Fichier | Où |
+| --- | --- | --- |
+| `DotPattern` | `components/ui/dot-pattern.tsx` (Blank, Craftwork) | derrière le hero, grille statique, masque radial |
+| `ScrollProgress` | `components/ui/scroll-progress.tsx` (Blank) | cheveu blanc 1 px en haut de page |
+| `LogTabs` | `components/log-tabs.tsx` | section 02 — onglets Reprendre / Rejouer (`layoutId`) |
+| `CopyInstall` | `components/copy-install.tsx` | section 03 — bouton Copier |
+| `ShinyText` | `components/effects/shiny-text.tsx` | eyebrow du hero |
+| `DecryptedText` | `components/effects/decrypted-text.tsx` | paragraphe du hero |
+| `Magnet` | `components/effects/magnet.tsx` | les deux CTA du hero |
+| `StarBorder` | `components/effects/star-border.tsx` + `star-cta.tsx` | CTA final « Démarrer » |
+| `ClickSpark` | `components/effects/click-spark.tsx` | racine de la landing |
+
+Règles tenues : le `glow` de DotPattern (points en boucle) n'est pas repris — Noir
+n'a qu'une boucle, le point `running` ; `prefers-reduced-motion` coupe tout ; tout
+nouveau composant client passe par un wrapper client quand il transporte une
+fonction (`as={Link}` ne se sérialise pas depuis un Server Component).
