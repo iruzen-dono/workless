@@ -257,3 +257,67 @@ test("the landing scrolls by keyboard and prints the package version", async ({ 
   expect(violations, violations.join("; ")).toEqual([]);
   await expect(page.getByText(`v${pkg.version} —`, { exact: false })).toBeVisible();
 });
+
+/**
+ * The rail numbers its sections 01..10 in nav order; the masthead of each page
+ * prints the same number ("06 — moteur"). They drifted once — 09 printed twice
+ * (Clés d'API and Analytics), Queue and Analytics off by one, and Workflows had
+ * no masthead at all. This walks the rail and opens every page it names.
+ */
+test("each rail entry and its page masthead agree on the number", async ({ page }) => {
+  test.setTimeout(120_000);
+
+  const api = await playwrightRequest.newContext({ baseURL: API });
+  const register = await api.post("/api/auth/register", {
+    data: {
+      name: "E2E rail",
+      email: `e2e-rail-${Date.now()}@workless.test`,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "E2E rail",
+    },
+  });
+  expect(register.status()).toBe(201);
+  const token: string = (await register.json()).data.token;
+  await api.dispose();
+
+  await page.addInitScript(([value]) => {
+    window.localStorage.setItem("workless.token", value as string);
+  }, [token]);
+
+  await page.goto("/dashboard");
+  await page.waitForLoadState("domcontentloaded");
+  await page.waitForSelector('aside[aria-label="Index des sections"] nav a');
+
+  const entries = await page
+    .locator('aside[aria-label="Index des sections"] nav a')
+    .evaluateAll((links) =>
+      links.map((a) => ({
+        href: a.getAttribute("href") || "",
+        num: (a.querySelector("span")?.textContent || "").trim(),
+      }))
+    );
+
+  expect(entries).toHaveLength(10);
+
+  const failures: string[] = [];
+  for (const { href, num } of entries) {
+    await page.goto(href);
+    await page.waitForLoadState("domcontentloaded");
+    await page.waitForTimeout(900);
+    const eyebrow = (await page.locator(".masthead .eyebrow").first().innerText()).trim();
+    if (!eyebrow.startsWith(num)) failures.push(`${href}: rail ${num} vs masthead "${eyebrow}"`);
+  }
+
+  expect(failures, failures.join("\n")).toEqual([]);
+});
+
+/** Une adresse inconnue : la 404 française du site, pas la page blanche de Next. */
+test("an unknown address answers a French 404", async ({ page }) => {
+  const response = await page.goto("/cette-page-n-existe-pas");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Cette page n'existe pas." })
+  ).toBeVisible();
+  await audit(page, "/404");
+});

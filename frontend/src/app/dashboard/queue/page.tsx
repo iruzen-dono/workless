@@ -380,7 +380,7 @@ export default function QueueMonitorPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        index="08 — système"
+        index="09 — système"
         title="Queue"
         description="Ce que les workers ont en main, et ce qui attend derrière."
         meta={

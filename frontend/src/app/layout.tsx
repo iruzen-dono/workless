@@ -7,9 +7,19 @@ import { Providers } from "./providers";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const DESCRIPTION =
+  "Moteur de workflows auto-hébergé : chaque exécution laisse une trace, l'étape échouée se reprend sans rejouer le reste, l'audit s'exporte. 22 types d'étapes, MIT.";
+
 export const metadata: Metadata = {
-  title: "Workless — Workflow Engine",
-  description: "Open-source workflow automation engine",
+  title: "Workless — chaque exécution laisse une trace",
+  description: DESCRIPTION,
+  openGraph: {
+    title: "Workless — chaque exécution laisse une trace",
+    description: DESCRIPTION,
+    type: "website",
+    locale: "fr_FR",
+    siteName: "Workless",
+  },
 };
 
 export default function RootLayout({

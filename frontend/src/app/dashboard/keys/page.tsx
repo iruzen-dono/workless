@@ -105,7 +105,7 @@ export default function ApiKeysPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        index="09 — système"
+        index="08 — système"
         title="Clés d'API"
         description="Les clés qui appellent l'API depuis l'extérieur, leur plafond de requêtes et leur expiration. Une clé révoquée ne revient pas."
         meta={

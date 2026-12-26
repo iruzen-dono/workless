@@ -8,6 +8,27 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.5] - 2026-12-26
+
+### Fixed
+- **Le sommaire et le rail disent le même numéro.** Le rail numérote ses dix sections dans
+  l'ordre de la nav ; les mastheads en imprimaient d'autres : « 09 — système » deux fois
+  (Clés d'API et Analytics), Queue en 08, Analytics en 09. Corrigé : Clés d'API 08,
+  Queue 09, Analytics 10. Et la page Workflows, seule sans masthead (un `h1` `text-2xl` à
+  l'ancienne), ouvre maintenant comme les neuf autres (03 — moteur, meta workflows) ; la
+  recherche et Importer / + Créer partagent une même rangée.
+- **La 404 est française et au papier du site.** `app/not-found.tsx` : eyebrow « 404 —
+  rien ici », h1 serif, deux liens (accueil, tableau de bord). Avant : la page blanche
+  anglaise de Next.
+
+### Changed
+- **Titre, description et Open Graph en français.** `Workless — Workflow Engine` /
+  `Open-source workflow automation engine` → `Workless — chaque exécution laisse une
+  trace`, description FR, `openGraph` (locale fr_FR) ; image OG 1200×630
+  (`app/opengraph-image.png`, recadrée du cover).
+- `public/` : les cinq SVG du scaffold Next (`file.svg`, `globe.svg`, `next.svg`,
+  `vercel.svg`, `window.svg`) supprimés — aucun n'était référencé.
+
 ## [1.2.4] - 2026-12-26
 
 ### Fixed

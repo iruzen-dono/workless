@@ -97,7 +97,7 @@ export default function AnalyticsPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        index="09 — système"
+        index="10 — système"
         title="Analytics"
         description={`Exécutions réelles du workspace sur ${days} jours — rien n'est estimé.`}
         meta={

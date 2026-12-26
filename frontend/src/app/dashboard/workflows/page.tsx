@@ -29,6 +29,7 @@ import { workflowsApi } from "@/lib/api";
 import type { Step } from "@/types";
 import { useIsAdmin } from "@/lib/use-current-user";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
 
 const statusColors: Record<string, string> = {
   draft: "bg-raised text-muted",
@@ -160,12 +161,23 @@ export default function WorkflowsPage() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-paper">Workflows</h1>
-          <p className="text-sm text-faint mt-1">
-            Gérez vos automatisations
-          </p>
+      <Masthead
+        index="03 — moteur"
+        title="Workflows"
+        description="Les workflows de cet espace : ceux qui tournent, ceux qui dorment, ceux qu'on peut reprendre."
+        meta={<MetaItem label="workflows" value={workflows.length} />}
+      />
+
+      {/* Search and actions */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[14rem] flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
+          <Input
+            placeholder="Rechercher un workflow..."
+            className="pl-9 bg-surface border-rule text-paper placeholder:text-faint"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -191,17 +203,6 @@ export default function WorkflowsPage() {
             + Créer
           </Button>
         </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
-        <Input
-          placeholder="Rechercher un workflow..."
-          className="pl-9 bg-surface border-rule text-paper placeholder:text-faint"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
       </div>
 
       {/* Loading state */}
