@@ -10,7 +10,12 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const DESCRIPTION =
   "Moteur de workflows auto-hébergé : chaque exécution laisse une trace, l'étape échouée se reprend sans rejouer le reste, l'audit s'exporte. 22 types d'étapes, MIT.";
 
+// L'URL publique de l'instance : les meta og:image/og:url doivent être absolues.
+// Sans metadataBase, Next prend le port du serveur de build (3100 dans l'e2e).
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Workless — chaque exécution laisse une trace",
   description: DESCRIPTION,
   openGraph: {

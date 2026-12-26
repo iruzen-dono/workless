@@ -9,6 +9,9 @@ COPY frontend/ ./
 # Next inlines NEXT_PUBLIC_* at build time; docker-compose passes it as an arg.
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# L'URL publique de l'instance (og:image/og:url absolues). Rien ne casse si vide.
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build
 
 # Production stage

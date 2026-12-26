@@ -6,7 +6,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-_Nothing yet._
+### Fixed
+- **`og:image` ne pointe plus sur `localhost:3100`.** Sans `metadataBase`, Next prenait le
+  port du serveur de build (celui du harnais e2e) : `http://localhost:3100/opengraph-image.png`.
+  `metadataBase` lit `NEXT_PUBLIC_SITE_URL` (défaut `http://localhost:3000`) — passé en
+  build arg par `Dockerfile.frontend` et `docker-compose.yml`, documenté dans `.env.example`.
 
 ## [1.2.5] - 2026-12-26
 
