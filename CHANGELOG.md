@@ -20,6 +20,11 @@ _Nothing yet._
 - **La 404 est française et au papier du site.** `app/not-found.tsx` : eyebrow « 404 —
   rien ici », h1 serif, deux liens (accueil, tableau de bord). Avant : la page blanche
   anglaise de Next.
+- **`public/` garde un `.gitkeep`.** Le retrait des cinq SVG du scaffold vidait le dossier,
+  et l'image Docker tombait sur `COPY --from=build /app/public ./public` (`/app/public:
+  not found`). Le dossier existe à nouveau.
+- **`nesbot/carbon` 3.17.0** — deux advisories publiées le 26/12 (< 3.17.0 : PKSA-b3p7-s4gx-q5h5
+  medium, PKSA-nd2j-dhbc-377c low) ; `composer audit` est muet.
 
 ### Changed
 - **Titre, description et Open Graph en français.** `Workless — Workflow Engine` /
