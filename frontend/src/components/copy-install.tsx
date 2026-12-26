@@ -82,7 +82,7 @@ export function CopyInstall() {
           {copied ? "Copié" : "Copier"}
         </button>
       </div>
-      <pre className="mt-3 overflow-x-auto font-mono text-[11.5px] leading-[1.8]">
+      <pre tabIndex={0} className="mt-3 overflow-x-auto font-mono text-[11.5px] leading-[1.8]">
         {"$ " + COMMANDS[0] + "\n" + "$ " + COMMANDS[1] + "\n  → builder :3000 · api :8000 · queue et scheduler"}
       </pre>
     </div>

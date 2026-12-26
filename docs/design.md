@@ -160,7 +160,17 @@ running stamp's dot.
 | enter | 320–420 ms | `Reveal` (420 ms), `StaggerItem` (320 ms) |
 | stagger | 45 ms | children of `Stagger` (the landing run strip) |
 | travel | 6 px | `y: 6 → 0` on `Reveal` / `StaggerItem` |
+| rise | 22 px / 700 ms | `Rise` — le titre du hero arrive par ligne |
+| draw | 0.4 s (0.85 s sur le segment d'échec) | `DrawIn` — la bande-trace se dessine au scroll (`scaleX`) |
+| spark | 900 ms | `Sparkline` du Cockpit — `pathLength=1` puis `stroke-dashoffset` |
 | loop | 1.8 s | `.stamp[data-status="running"]::before` — the only infinite animation |
+
+Axe cannot compute `color-contrast` on the landing: the hero is overlapped by
+decorative layers (canvases, DotPattern), so the rule answers `incomplete` for
+every node. The tokens stay measured on the ground (table above), and the glyph
+field is capped at alpha 0.10 outside hover (`hoverInk` 0.30) — the worst case is
+still `--color-ground`. Contrast is enforced where axe can read the pixels
+(login, dashboard, builder), not here.
 
 Rules:
 
@@ -187,7 +197,8 @@ Motion) — chacun adapté aux tokens Noir, licence conservée dans l'en-tête.
 | `LogTabs` | `components/log-tabs.tsx` | section 02 — onglets Reprendre / Rejouer (`layoutId`) |
 | `CopyInstall` | `components/copy-install.tsx` | section 03 — bouton Copier |
 | `ShinyText` | `components/effects/shiny-text.tsx` | eyebrow du hero |
-| `DecryptedText` | `components/effects/decrypted-text.tsx` | paragraphe du hero |
+| `GlyphBackground` | `components/effects/glyph-background.tsx` (animate-ui) | fond vivant — enroule la landing (traînée pointeur, ondes au clic) ; `haze` 0.10, `hoverInk` 0.30 |
+| `Aurora` | `components/effects/aurora.tsx` (React Bits) | nappe grise dans le hero |
 | `Magnet` | `components/effects/magnet.tsx` | les deux CTA du hero |
 | `StarBorder` | `components/effects/star-border.tsx` + `star-cta.tsx` | CTA final « Démarrer » |
 | `ClickSpark` | `components/effects/click-spark.tsx` | racine de la landing |

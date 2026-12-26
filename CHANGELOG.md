@@ -8,6 +8,24 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.4] - 2026-12-26
+
+### Fixed
+- **Les versions affichées ne mentent plus.** La landing disait encore `v0.4.1` sous le CTA
+  final — la passe « chiffres » de la 1.2.2 avait raté cette ligne — et le Login du desktop
+  disait `v0.1.0 · pupitre` depuis toujours. Les deux lisent maintenant `package.json` :
+  la version ne peut plus vieillir avec un bump.
+- **Le bloc « installer » est atteignable au clavier sur téléphone.** En 390 px le `<pre>`
+  des deux commandes défile horizontalement (354 px de contenu pour 308 px de colonne) sans
+  `tabindex` — axe `scrollable-region-focusable`, serious. `tabIndex={0}` sur le bloc, et le
+  spec a11y gagne un test sur la landing (viewport 390) qui tient aussi la version égale au
+  paquet.
+- `docs/design.md` : la table des effets citait `DecryptedText` (fichier supprimé en
+  6e7593a) ; ajout de `GlyphBackground` / `Aurora` et des primitives `Rise` / `DrawIn` /
+  `Sparkline` (1.2.3), plus la note sur le contraste que axe ne peut pas calculer sur la
+  landing (overlays décoratifs) et la borne du champ de glyphes (alpha 0.10 hors survol).
+- **Desktop 1.1.4** : même correction de version sur le Login (bundle signé refait).
+
 ## [1.2.3] - 2026-12-25
 
 ### Added

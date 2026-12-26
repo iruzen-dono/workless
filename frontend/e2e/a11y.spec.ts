@@ -1,6 +1,7 @@
 import { test, expect, request as playwrightRequest } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import pkg from "../package.json";
 
 // No trailing /api: Playwright resolves a leading-slash path against the
 // origin, so "/api/..." must be written in full.
@@ -232,4 +233,27 @@ test("text contrast holds on the dashboard pages", async ({ page }) => {
   }
 
   expect(failures, failures.join("\n")).toEqual([]);
+});
+
+/**
+ * The landing has two traps of its own: the install block's <pre> scrolls
+ * sideways on a phone (354 px of command for 308 px of column) and must be
+ * reachable by keyboard — axe `scrollable-region-focusable`, serious; and the
+ * version printed under the closing CTA was typed by hand twice and went stale
+ * twice (v0.4.1 on a 1.2.x release). It is read from package.json now, and this
+ * holds it there.
+ */
+test("the landing scrolls by keyboard and prints the package version", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.waitForLoadState("domcontentloaded");
+  await page.waitForTimeout(800);
+
+  const results = await new AxeBuilder({ page })
+    .withRules(["html-has-lang", "scrollable-region-focusable"])
+    .analyze();
+  const violations = results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`);
+
+  expect(violations, violations.join("; ")).toEqual([]);
+  await expect(page.getByText(`v${pkg.version} —`, { exact: false })).toBeVisible();
 });

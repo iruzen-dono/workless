@@ -4,6 +4,7 @@ import { authApi, ApiError } from "../lib/api";
 import { getServerUrl, setServerUrl, setToken, setUser } from "../lib/session";
 import { Mark } from "../components/Mark";
 import { TitleBar } from "../components/TitleBar";
+import pkg from "../../package.json";
 
 const INK_BG = "#060607";
 const INK_TEXT = "#fafafa";
@@ -108,7 +109,7 @@ export default function Login() {
         </div>
 
         <div className="eyebrow" style={{ color: INK_FAINT }}>
-          v0.1.0 · pupitre
+          v{pkg.version} · pupitre
         </div>
       </aside>
 

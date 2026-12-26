@@ -12,6 +12,7 @@ import { StarCta } from "@/components/effects/star-cta";
 import { ShinyText } from "@/components/effects/shiny-text";
 import { GlyphBackground } from "@/components/effects/glyph-background";
 import Aurora from "@/components/effects/aurora";
+import pkg from "../../package.json";
 
 /**
  * The landing opens the way every other page does: a masthead, a figure you can
@@ -20,8 +21,10 @@ import Aurora from "@/components/effects/aurora";
  * 90% of the line before you read a single label.
  *
  * Everything on this page is true of the release it names: 22 step types, 79 API
- * routes, 635 tests (v1.2.1), MIT, self-hosted. Re-measure with the counts in
- * WORKLESS.md §7 when they move.
+ * routes, 635 tests (v1.2.4), MIT, self-hosted. The version printed under the
+ * closing CTA is read from package.json — it cannot go stale with a bump. Counts
+ * do not have that luck: re-measure with the counts in WORKLESS.md §7 when they
+ * move.
  */
 
 const RUN_STEPS = [
@@ -326,7 +329,7 @@ export default function HomePage() {
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-end justify-between gap-8 px-6 py-14 md:py-20">
             <div>
               <p className="eyebrow">
-                v0.4.1 — le moteur qui dit aussi ce qu&apos;il ne réparera pas
+                v{pkg.version} — le moteur qui dit aussi ce qu&apos;il ne réparera pas
               </p>
               <h2 className="mt-3 max-w-[26ch] font-display text-[clamp(28px,3.6vw,44px)] leading-[1.05]">
                 Arrêtez de deviner quel run a cassé. Demandez au moteur.
