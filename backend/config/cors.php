@@ -16,7 +16,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    // The SPA (http://localhost:3000), the desktop app's webview (Tauri: 
+    // The SPA (http://localhost:3000), the desktop app's webview (Tauri:
     // http://tauri.localhost on Windows, tauri://localhost elsewhere, and the
     // vite dev server on :1420), so the app works out of the box. A deployment
     // on another host sets CORS_ALLOWED_ORIGINS.
