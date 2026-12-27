@@ -89,6 +89,25 @@ export const authApi = {
   me: () => request<{ data: CurrentUser }>('/auth/me'),
 
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
+
+  /** Envoie un lien de réinitialisation (la réponse est la même que l'adresse existe ou non). */
+  forgotPassword: (email: string) =>
+    request<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  /** Consomme le lien de /reset-password : nouveau mot de passe + token. */
+  resetPassword: (data: {
+    token: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }) =>
+    request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 // --- Workflows ---

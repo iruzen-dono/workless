@@ -116,6 +116,15 @@ export default function LoginPage() {
               />
             </div>
 
+            <p className="-mt-2 text-right">
+              <Link
+                href="/forgot-password"
+                className="text-[12px] text-muted underline-offset-4 hover:text-paper hover:underline"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </p>
+
             {error && (
               <p
                 role="alert"

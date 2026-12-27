@@ -8,6 +8,19 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.7] - 2026-12-27
+
+### Added
+- **Mot de passe oublié.** `/forgot-password` (lien depuis /login) envoie le lien de
+  réinitialisation du broker Laravel (60 min, un usage) ; `/reset-password?token=…&email=…`
+  choisit un nouveau mot de passe et **révoque toutes les sessions**. La réponse de
+  `POST /auth/forgot-password` est la même que l'adresse existe ou non. Le mail est en
+  français et pointe sur le SPA (`FRONTEND_URL`, défaut http://localhost:3000). Sans SMTP :
+  `php artisan workless:reset-password <email>` imprime un lien valide. `User` implémente
+  `CanResetPassword` — le broker était configuré et la table existait, rien ne le branchait.
+  Routes `/auth/forgot-password` + `/auth/reset-password` (docs/api.md : 81 routes).
+- Tests : `PasswordResetTest` (6), pages vitest (5), + entrée doc.
+
 ## [1.2.6] - 2026-12-27
 
 ### Fixed

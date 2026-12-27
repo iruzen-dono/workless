@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Models\ApiKey;
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -84,5 +87,23 @@ class AppServiceProvider extends ServiceProvider
         // call. Keyed on the IP: there is no user to key on.
         RateLimiter::for('metrics', fn (Request $request) => Limit::perMinute((int) config('workless.metrics.rate_limit', 60))
             ->by((string) $request->ip()));
+
+        // Le lien de réinitialisation : le web client a la page /reset-password
+        // (token + email dans la query string), pas l'API. Le mail est en
+        // français comme le reste du produit.
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => $this->resetUrl($user, $token));
+
+        ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
+            ->subject('Workless — réinitialiser votre mot de passe')
+            ->line('Vous avez demandé à réinitialiser votre mot de passe Workless.')
+            ->action('Choisir un nouveau mot de passe', $this->resetUrl($user, $token))
+            ->line("Ce lien expire dans 60 minutes. Si vous n'êtes pas à l'origine de la demande, ignorez ce message."));
+    }
+
+    private function resetUrl(User $user, string $token): string
+    {
+        $base = rtrim((string) config('workless.frontend_url', 'http://localhost:3000'), '/');
+
+        return $base.'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset());
     }
 }

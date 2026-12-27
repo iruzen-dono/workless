@@ -1,7 +1,8 @@
 # API
 
 All routes are under `/api`. Everything except `POST /auth/register`,
-`POST /auth/login` and `POST /webhook/{token}` requires a Sanctum bearer token.
+`POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`
+and `POST /webhook/{token}` requires a Sanctum bearer token.
 
 **Frozen at 1.0.0.** From `v1.0.0` on, a breaking change to `/api` is a major
 version and additions land in minor releases (`docs/RELEASING.md`).
@@ -9,7 +10,7 @@ version and additions land in minor releases (`docs/RELEASING.md`).
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 79 routes
+cd backend && php artisan route:list --path=api      # 81 routes
 ```
 
 ## A real session
@@ -385,10 +386,12 @@ method and path.
 | POST | `/api/assistant/settings/test` |
 | DELETE | `/api/assistant/settings` |
 | POST | `/api/approvals/{approvalRequest}/respond` |
+| POST | `/api/auth/forgot-password` |
 | POST | `/api/auth/login` |
 | POST | `/api/auth/logout` |
 | GET | `/api/auth/me` |
 | POST | `/api/auth/register` |
+| POST | `/api/auth/reset-password` |
 | GET | `/api/executions` |
 | GET | `/api/executions/{execution}` |
 | GET | `/api/executions/{execution}/audit` |

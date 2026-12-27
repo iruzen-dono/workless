@@ -7,11 +7,13 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AuthController extends Controller
 {
@@ -48,7 +50,7 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
             'workspace_name' => ['sometimes', 'string', 'max:255'],
         ]);
 
@@ -140,5 +142,68 @@ class AuthController extends Controller
         $user->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    /**
+     * Demande un lien de réinitialisation. La réponse est la même que
+     * l'adresse existe ou non : ce formulaire ne doit pas devenir un oracle
+     * d'existence de compte (le register ne l'est plus non plus).
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email', 'max:255'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        Password::sendResetLink($request->only('email'));
+
+        return response()->json([
+            'message' => "Si un compte existe pour cette adresse, un lien de réinitialisation vient d'être envoyé.",
+        ]);
+    }
+
+    /**
+     * Consomme le lien : le broker vérifie le token et son expiration (60 min),
+     * le mot de passe change et toutes les sessions ouvertes tombent — un reset
+     * est un acte de récupération, un token d'avant peut être entre de mauvaises
+     * mains.
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'token' => ['required', 'string'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password): void {
+                $user->forceFill(['password' => $password])->save();
+
+                $user->tokens()->delete();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json(['message' => 'Mot de passe réinitialisé.']);
+        }
+
+        $message = 'Ce lien de réinitialisation est invalide ou expiré.';
+
+        return response()->json([
+            'message' => $message,
+            'errors' => ['token' => [$message]],
+        ], 422);
     }
 }

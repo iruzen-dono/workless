@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 // ========== Public Routes ==========
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:login');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:login');
 Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middleware('throttle:webhook');
 
 // Prometheus scrape target: aggregate counts only, no token needed (see the

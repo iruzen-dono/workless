@@ -284,4 +284,16 @@ return [
         'api' => (int) env('WORKLESS_RATE_LIMIT_API', 120),
         'api_write' => (int) env('WORKLESS_RATE_LIMIT_API_WRITE', 60),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Frontend URL
+    |--------------------------------------------------------------------------
+    |
+    | Where the web client is served. The password-reset link sent by email —
+    | and printed by `workless:reset-password` when no mail is configured —
+    | points at the SPA route that reads the token from the query string.
+    |
+    */
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 ];
