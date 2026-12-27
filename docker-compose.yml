@@ -39,8 +39,8 @@ x-app-env: &app-env
   # `http_request` refuses private & link-local targets unless this is true.
   WORKLESS_HTTP_ALLOW_PRIVATE: ${WORKLESS_HTTP_ALLOW_PRIVATE:-false}
   # Browser origins allowed to read an /api response (comma-separated) — see
-  # backend/config/cors.php. The compose web client is served on :3000.
-  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+  # backend/config/cors.php. Web client :3000, desktop Tauri webview, vite dev :1420.
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:1420,http://tauri.localhost,https://tauri.localhost,tauri://localhost}
 
 services:
   postgres:

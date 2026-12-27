@@ -28,8 +28,9 @@ _Nothing yet._
 ### Changed
 - **En-têtes** : nginx `server_tokens off` + `fastcgi_hide_header X-Powered-By` ; Next
   `poweredByHeader: false` ; **CORS restreinte** via `backend/config/cors.php`
-  (`CORS_ALLOWED_ORIGINS`, défaut `http://localhost:3000,http://127.0.0.1:3000`) — plus
-  d'`Access-Control-Allow-Origin: *` ; compose + `.env.example` + `CorsPolicyTest` (2).
+  (`CORS_ALLOWED_ORIGINS`, défaut : web `:3000`, webview Tauri `http://tauri.localhost` /
+  `tauri://localhost`, vite dev `:1420`) — plus d'`Access-Control-Allow-Origin: *` ;
+  compose + `.env.example` + `CorsPolicyTest` (2) + origines des harnais e2e (3100, 4173).
 - **Docs** : compteurs README / AGENTS.md / docs/desktop.md (36 tests e2e, 16 desktop) ;
   `WORKLESS.md` §11-§12 (roadmap semaines 1-3 et checklist initiale) retirés.
 

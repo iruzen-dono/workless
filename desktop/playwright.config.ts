@@ -46,6 +46,9 @@ export default defineConfig({
         CACHE_STORE: "array",
         SESSION_DRIVER: "array",
         WORKLESS_HTTP_ALLOW_PRIVATE: "true",
+        // The desktop SPA runs on :4173 and calls the API on :8002 — the CORS
+        // policy (backend/config/cors.php) only lets listed origins read a response.
+        CORS_ALLOWED_ORIGINS: "http://localhost:4173,http://127.0.0.1:4173",
       },
     },
     {
