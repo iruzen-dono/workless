@@ -6,11 +6,32 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.2.6] - 2026-12-27
+
 ### Fixed
+- **Le tableau de bord ne déconnecte plus sur une erreur réseau.** `dashboard/layout.tsx`
+  effaçait le token et renvoyait sur `/login` dès que `/auth/me` échouait — un 500, un 429,
+  une coupure réseau fermaient la session en plein travail. Seul le 401 ferme désormais la
+  session (déjà traité par le client API, `lib/api.ts`) ; toute autre erreur affiche un
+  écran « L'API n'a pas répondu » avec un bouton **Réessayer** (`refetch`). Trois tests
+  vitest (500, 429, Réessayer qui ramène le shell) — et le e2e `assistant-settings` qui
+  tombait sur `/login` n'est plus flaky.
+- **L'énumération d'email au register ne confirme plus le compte.** « The email has already
+  been taken. » → phrase neutre (« Ces informations ne permettent pas d'ouvrir un compte… »)
+  + test.
 - **`og:image` ne pointe plus sur `localhost:3100`.** Sans `metadataBase`, Next prenait le
-  port du serveur de build (celui du harnais e2e) : `http://localhost:3100/opengraph-image.png`.
-  `metadataBase` lit `NEXT_PUBLIC_SITE_URL` (défaut `http://localhost:3000`) — passé en
-  build arg par `Dockerfile.frontend` et `docker-compose.yml`, documenté dans `.env.example`.
+  port du serveur de build (celui du harnais e2e). `metadataBase` lit `NEXT_PUBLIC_SITE_URL`
+  (défaut `http://localhost:3000`) — build arg `Dockerfile.frontend` + compose, `.env.example`.
+
+### Changed
+- **En-têtes** : nginx `server_tokens off` + `fastcgi_hide_header X-Powered-By` ; Next
+  `poweredByHeader: false` ; **CORS restreinte** via `backend/config/cors.php`
+  (`CORS_ALLOWED_ORIGINS`, défaut `http://localhost:3000,http://127.0.0.1:3000`) — plus
+  d'`Access-Control-Allow-Origin: *` ; compose + `.env.example` + `CorsPolicyTest` (2).
+- **Docs** : compteurs README / AGENTS.md / docs/desktop.md (36 tests e2e, 16 desktop) ;
+  `WORKLESS.md` §11-§12 (roadmap semaines 1-3 et checklist initiale) retirés.
 
 ## [1.2.5] - 2026-12-26
 

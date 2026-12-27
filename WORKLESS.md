@@ -477,10 +477,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-26 (mesuré, pas estimé) :** 635 tests / 2 683 assertions
+**État au 2026-12-27 (mesuré, pas estimé) :** 638 tests / 2 687 assertions
 (tous passés sur PostgreSQL en CI), **79 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **55 migrations**, 10 commandes `workless:*` (+ `schedule:check`), **72 tests vitest**
-côté frontend (20 fichiers) et **16** côté desktop (4 fichiers), dans la CI, 36 tests Playwright sur 15 specs (web) et 8 sur 3 (desktop), CI à 10 checks
+`/api/steps/types`, 8 templates, **55 migrations**, 10 commandes `workless:*` (+ `schedule:check`), **75 tests vitest**
+côté frontend (21 fichiers) et **16** côté desktop (4 fichiers), dans la CI, 36 tests Playwright sur 15 specs (web) et 8 sur 3 (desktop), CI à 10 checks
 (backend Postgres, frontend, e2e, images Docker, desktop Tauri, ops promtool, analyse PHP,
 analyse TS, audits composer + npm, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
@@ -655,57 +655,3 @@ services:
 volumes:
   pgdata:
 ```
-
----
-
-## 11. Roadmap
-
-```
-Semaine 1 : Core Engine (phase 1)
-  ├─ J1 : Scaffold Laravel + Next.js + Docker
-  ├─ J2 : Modèles + Migrations + API Workflows
-  ├─ J3 : Engine (Dispatcher + StepRunner) + steps basiques
-  ├─ J4 : Builder visuel React Flow
-  └─ J5 : Intégration + Debug + Démo fonctionnelle
-
-Semaine 2 : Builder & Intégrations (phase 2)
-  ├─ Intégrations email, Discord, Telegram, Slack
-  ├─ Webhooks, schedules
-  ├─ Canvas avancé (undo, templates, validation)
-  └─ Import/export JSON
-
-Semaine 3+ : Écosystème (phase 3)
-  ├─ Multi-tenant
-  ├─ Code step (Docker sandbox)
-  ├─ Documentation + site
-  └─ Release publique
-```
-
----
-
-## 12. Ce dont on a besoin pour commencer
-
-### Aujourd'hui
-- [ ] `workless/backend` — Laravel 13 + PostgreSQL + Redis
-- [ ] `workless/frontend` — Next.js 16 + Tailwind + shadcn/ui + React Flow
-- [ ] `docker-compose.yml` pour le dev
-- [ ] Modèles de données (migrations)
-- [ ] API Workflows CRUD
-
-### Ce qu'il faudra installer sur le PC
-- Composer (déjà dispo via Laravel)
-- Node.js 24 (déjà dispo)
-- Redis (via Docker)
-- React Flow dans le frontend
-
----
-
-Prêt à démarrer ? Je propose de commencer par :
-
-1. Créer l'arborescence `workless/`
-2. `composer create-project laravel/laravel backend`
-3. `npx create-next-app@latest frontend`
-4. Config Docker + modèles de données
-5. Première API opérationnelle
-
-T'es chaud pour qu'on lance ça ? 🚀

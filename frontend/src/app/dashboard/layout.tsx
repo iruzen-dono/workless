@@ -18,7 +18,7 @@ import {
   Bot,
   KeyRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
@@ -51,18 +51,13 @@ export default function DashboardLayout({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
 
-  // No token means /auth/me answers 401: the API client clears it and redirects,
-  // so this component only has to wait for a user before rendering the shell.
-  const { data: me, isLoading, isError } = useCurrentUser();
+  // A 401 is already handled by the API client itself (clearToken + full
+  // reload to /login, lib/api.ts). Any other failure — 500, 429, offline —
+  // must NOT sign the user out: this used to clear the token on `isError`, so
+  // one flaky /auth/me logged the user out mid-work. Say so, offer a retry.
+  const { data: me, isLoading, isError, refetch } = useCurrentUser();
   const user = me?.data;
   const ready = !isLoading && Boolean(user);
-
-  useEffect(() => {
-    if (isError) {
-      clearToken();
-      router.replace("/login");
-    }
-  }, [isError, router]);
 
   const handleLogout = async () => {
     try {
@@ -74,6 +69,30 @@ export default function DashboardLayout({
       router.replace("/login");
     }
   };
+
+  if (isError && !user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-ground px-6">
+        <div className="w-full max-w-sm border-t border-rule pt-5">
+          <p className="eyebrow">session</p>
+          <h1 className="mt-3 font-display text-[24px] leading-tight">
+            L&apos;API n&apos;a pas répondu.
+          </h1>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">
+            Votre session n&apos;est pas fermée : le serveur n&apos;a pas répondu (réseau, 500,
+            trop de requêtes). Vérifiez l&apos;instance, puis réessayez.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-5 rounded-md border border-rule-strong px-3 py-1.5 text-[13px] text-paper transition-colors hover:bg-raised"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!ready) {
     return (

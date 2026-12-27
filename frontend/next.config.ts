@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
 
+  // No `X-Powered-By: Next.js` on every page — the API hides its own too
+  // (CLI: server_tokens off + fastcgi_hide_header X-Powered-By).
+  poweredByHeader: false,
+
   // The same four headers the API sends, for the screens a browser actually
   // renders. `frame-ancestors 'none'` via X-Frame-Options stops the builder
   // from being framed into a clickjacking page; `nosniff` stops a JSON error

@@ -85,7 +85,7 @@ desktop/
 - Native: tray (Ouvrir / Quitter), single instance, notifications on a new
   failed run / pending approval (NoticeWatcher, 30 s), app icon, keychain,
   in-app updates (below)
-- Tests: vitest — 15 tests in 4 files (api 401 + bearer, format, session, CommandPalette)
+- Tests: vitest — 16 tests in 4 files (api 401 + bearer, format, session, CommandPalette)
 
 CI: the `desktop` job runs `npm ci`, `tsc --noEmit`, `npm test`, the vite
 build and `cargo check` on `windows-latest`.

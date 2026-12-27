@@ -153,4 +153,24 @@ class AuthTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    public function test_a_taken_email_answers_a_generic_message(): void
+    {
+        User::factory()->create(['email' => 'taken@example.com']);
+
+        $response = $this->postJson('/api/auth/register', [
+            'name' => 'Second User',
+            'email' => 'taken@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $response->assertStatus(422);
+
+        // Nothing in the answer may confirm the account exists: the old message
+        // was Laravel's « The email has already been taken. ».
+        $message = (string) $response->json('errors.email.0');
+        $this->assertStringNotContainsString('already been taken', $message);
+        $this->assertStringContainsString('connectez-vous', $message);
+    }
 }

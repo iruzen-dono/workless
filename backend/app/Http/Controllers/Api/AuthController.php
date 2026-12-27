@@ -52,6 +52,14 @@ class AuthController extends Controller
             'workspace_name' => ['sometimes', 'string', 'max:255'],
         ]);
 
+        // « The email has already been taken. » confirms an account exists for
+        // that address — an enumeration oracle that the register throttle only
+        // slows. The sentence stays neutral: it says the address could not be
+        // used, not why.
+        $validator->setCustomMessages([
+            'email.unique' => "Ces informations ne permettent pas d'ouvrir un compte. Si vous avez déjà un compte, connectez-vous.",
+        ]);
+
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
         }

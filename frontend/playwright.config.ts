@@ -48,6 +48,9 @@ export default defineConfig({
         WORKLESS_AGENT_ENABLED: "true",
         WORKLESS_ASSISTANT_ENABLED: "true",
         WORKLESS_AGENT_BINARY: "php tests/Fixtures/fake-agent.php",
+        // The e2e SPA runs on :3100 and calls the API on :8001 — the CORS policy
+        // (backend/config/cors.php) only lets listed origins read a response.
+        CORS_ALLOWED_ORIGINS: "http://localhost:3100,http://127.0.0.1:3100",
       },
     },
     {
