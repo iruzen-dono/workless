@@ -19,7 +19,7 @@ import {
   KeyRound,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
@@ -201,7 +201,14 @@ export default function DashboardLayout({
         </button>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-ground">{children}</main>
+      <main className="flex-1 overflow-auto bg-ground">
+        {/* View transition : le contenu se repose d'une page à l'autre (crossfade
+            React 19.3), le rail et la barre restent en place — le document
+            tourne sa page, l'index ne bouge pas. */}
+        <ViewTransition key={pathname} name="dashboard-content" share="auto" enter="auto" default="none">
+          {children}
+        </ViewTransition>
+      </main>
     </div>
   );
 }
