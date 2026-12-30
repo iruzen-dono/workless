@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
-import { executionsApi, workflowsApi } from "@/lib/api";
+import { approvalsApi, executionsApi, workflowsApi } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
 import { formatDuration } from "@/lib/format";
@@ -34,7 +34,28 @@ export default function DashboardPage() {
     queryFn: () => executionsApi.all({ per_page: "100" }),
   });
 
+  const approvals = useQuery({
+    queryKey: ["approvals", "dashboard"],
+    queryFn: () => approvalsApi.pending(),
+  });
+
   const runs = executions.data?.data ?? [];
+  const pendingApprovals = approvals.data?.data ?? [];
+  // Ce qui a échoué dans les dernières 24 h : ce qui demande un regard, pas
+  // l'histoire complète (la liste des exécutions la porte). L'ancre est le run
+  // le plus récent, pas l'horloge — le rendu reste pur (react-hooks/purity).
+  const failedRecent = (() => {
+    const anchor = runs.reduce((max, run) => {
+      const when = Date.parse(run.started_at ?? run.created_at ?? "");
+      return Number.isFinite(when) && when > max ? when : max;
+    }, 0);
+    if (!anchor) return [];
+    return runs.filter((run) => {
+      if (run.status !== "failed") return false;
+      const when = Date.parse(run.started_at ?? run.created_at ?? "");
+      return Number.isFinite(when) && anchor - when < 24 * 3600 * 1000;
+    });
+  })();
   const total = executions.data?.total ?? 0;
   const finished = runs.filter((run) =>
     ["completed", "completed_with_errors", "failed"].includes(run.status)
@@ -114,6 +135,48 @@ export default function DashboardPage() {
           </>
         }
       />
+
+      {/* La file d'attention : ce qui demande une décision, en tête — pas une
+          grille de chiffres qui ne dit pas quoi faire. Rien à traiter = rien. */}
+      {(pendingApprovals.length > 0 || failedRecent.length > 0) && (
+        <section aria-label="À traiter" className="border-b border-rule">
+          <p className="eyebrow px-6 pt-5">à traiter</p>
+          <ul className="mt-2">
+            {pendingApprovals.length > 0 && (
+              <li className="border-t border-rule">
+                <Link
+                  href="/dashboard/approvals"
+                  className="group flex items-baseline justify-between gap-3 px-6 py-3 hover:bg-raised/40"
+                >
+                  <span className="text-[13px] text-paper group-hover:text-signal-text">
+                    {pendingApprovals.length} approbation
+                    {pendingApprovals.length > 1 ? "s" : ""} en attente
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    traiter →
+                  </span>
+                </Link>
+              </li>
+            )}
+            {failedRecent.length > 0 && (
+              <li className="border-t border-rule">
+                <Link
+                  href={`/dashboard/executions/${failedRecent[0].id}`}
+                  className="group flex items-baseline justify-between gap-3 px-6 py-3 hover:bg-raised/40"
+                >
+                  <span className="text-[13px] text-paper group-hover:text-signal-text">
+                    {failedRecent.length} run{failedRecent.length > 1 ? "s" : ""} en échec dans
+                    les dernières 24 h
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    dernier #{failedRecent[0].id} →
+                  </span>
+                </Link>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
       {/* The statement: four figures on one line, separated by hairlines */}
       <section className="grid grid-cols-2 border-b border-rule md:grid-cols-4">
