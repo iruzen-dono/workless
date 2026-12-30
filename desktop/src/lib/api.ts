@@ -736,3 +736,52 @@ export const schedulesApi = {
   remove: (id: number) =>
     request<{ message: string }>(`/schedules/${id}`, { method: 'DELETE' }),
 };
+
+// --- Membres & invitations ---
+export interface MemberRow {
+  id: number;
+  user_id: number;
+  name: string | null;
+  email: string | null;
+  role: "admin" | "member";
+  joined_at: string | null;
+}
+
+export interface InvitationRow {
+  id: number;
+  email: string;
+  role: "admin" | "member";
+  expires_at: string;
+  created_at: string | null;
+}
+
+export const membersApi = {
+  list: () => request<{ data: MemberRow[] }>('/members'),
+
+  add: (payload: { email: string; role: "admin" | "member" }) =>
+    request<{ message: string; data: MemberRow }>('/members', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  setRole: (id: number, role: "admin" | "member") =>
+    request<{ message: string; data: MemberRow }>(`/members/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+
+  remove: (id: number) => request<void>(`/members/${id}`, { method: 'DELETE' }),
+};
+
+export const invitationsApi = {
+  list: () => request<{ data: InvitationRow[] }>('/invitations'),
+
+  /** Le lien n'est rendu qu'une fois : le jeton est stocké haché. */
+  create: (payload: { email: string; role: "admin" | "member" }) =>
+    request<{ message: string; data: InvitationRow & { url: string } }>('/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  revoke: (id: number) => request<void>(`/invitations/${id}`, { method: 'DELETE' }),
+};

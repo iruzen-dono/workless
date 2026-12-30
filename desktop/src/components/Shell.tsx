@@ -17,6 +17,7 @@ import {
   Plug,
   Settings,
   Sparkles,
+  Users,
   Workflow as WorkflowIcon,
 } from "lucide-react";
 import { approvalsApi, authApi } from "../lib/api";
@@ -54,6 +55,7 @@ const SECTIONS: {
     items: [
       { to: "/integrations", label: "Intégrations", icon: Plug },
       { to: "/keys", label: "Clés API", icon: KeyRound },
+      { to: "/team", label: "Équipe", icon: Users },
       { to: "/settings", label: "Instance", icon: Settings },
     ],
   },

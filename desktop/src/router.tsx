@@ -14,6 +14,7 @@ import Queue from "./pages/Queue";
 import Analytics from "./pages/Analytics";
 import Integrations from "./pages/Integrations";
 import Keys from "./pages/Keys";
+import Team from "./pages/Team";
 import Assistant from "./pages/Assistant";
 import Settings from "./pages/Settings";
 
@@ -42,6 +43,7 @@ export const router = createHashRouter([
       { path: "analytics", element: <Analytics /> },
       { path: "integrations", element: <Integrations /> },
       { path: "keys", element: <Keys /> },
+      { path: "team", element: <Team /> },
       { path: "settings", element: <Settings /> },
     ],
   },
