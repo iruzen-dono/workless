@@ -719,3 +719,53 @@ export const apiKeysApi = {
       { method: 'POST' },
     ),
 };
+
+/* ---------- Membres & espaces ---------- */
+
+export interface MemberRow {
+  id: number;
+  user_id: number;
+  name: string | null;
+  email: string | null;
+  role: "admin" | "member";
+  joined_at: string | null;
+}
+
+/** One membership: the workspace, my role there, and whether I am in it now. */
+export interface WorkspaceRow {
+  id: number;
+  name: string;
+  slug: string;
+  role: "admin" | "member";
+  current: boolean;
+}
+
+export const membersApi = {
+  list: () => request<{ data: MemberRow[] }>('/members'),
+
+  /** Admins only: the address must belong to an account that already exists. */
+  add: (payload: { email: string; role: "admin" | "member" }) =>
+    request<{ message: string; data: MemberRow }>('/members', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  setRole: (id: number, role: "admin" | "member") =>
+    request<{ message: string; data: MemberRow }>(`/members/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+
+  remove: (id: number) => request<void>(`/members/${id}`, { method: 'DELETE' }),
+};
+
+export const workspacesApi = {
+  list: () => request<{ data: WorkspaceRow[] }>('/workspaces'),
+
+  /** Writes users.current_workspace_id: every following request follows it. */
+  switch: (id: number) =>
+    request<{ message: string; data: { id: number; name: string; slug: string } }>(
+      `/workspaces/${id}/switch`,
+      { method: 'POST' },
+    ),
+};

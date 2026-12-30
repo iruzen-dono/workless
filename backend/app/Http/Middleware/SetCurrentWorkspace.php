@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\TeamMember;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,8 +29,12 @@ class SetCurrentWorkspace
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // Get the first team member's team's workspace
-        $teamMember = $user->teamMembers()->with('team.workspace')->first();
+        // The workspace the user last chose (`POST /workspaces/{id}/switch`),
+        // when that pointer still names a membership; the first membership
+        // answers otherwise — the old behaviour, and the one a fresh account
+        // (a single workspace) always takes.
+        $teamMember = $this->membership($user, $user->current_workspace_id)
+            ?? $this->membership($user);
 
         if (! $teamMember || ! $teamMember->team || ! $teamMember->team->workspace) {
             return response()->json(['message' => 'No workspace found for this user.'], 404);
@@ -40,5 +46,16 @@ class SetCurrentWorkspace
         $request->attributes->set('workspace', $workspace);
 
         return $next($request);
+    }
+
+    private function membership(User $user, ?int $workspaceId = null): ?TeamMember
+    {
+        $query = $user->teamMembers()->with('team.workspace');
+
+        if ($workspaceId !== null) {
+            $query->whereHas('team', fn ($query) => $query->where('workspace_id', $workspaceId));
+        }
+
+        return $query->first();
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AssistantSettingsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExecutionController;
 use App\Http\Controllers\Api\IntegrationController;
+use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\QueueMonitorController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\StepConnectionController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WebhookTriggerController;
 use App\Http\Controllers\Api\WorkflowController;
 use App\Http\Controllers\Api\WorkflowVersionController;
+use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\SetCurrentWorkspace;
@@ -48,6 +50,15 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
 
     // Auth
     Route::get('/auth/me', [AuthController::class, 'me']);
+
+    // Workspaces & members: the active space is a pointer on the user (see
+    // SetCurrentWorkspace); an admin invites an existing account by e-mail.
+    Route::get('/workspaces', [WorkspaceController::class, 'index']);
+    Route::post('/workspaces/{workspace}/switch', [WorkspaceController::class, 'switch']);
+    Route::get('/members', [MemberController::class, 'index']);
+    Route::post('/members', [MemberController::class, 'store'])->middleware('role:admin');
+    Route::patch('/members/{member}', [MemberController::class, 'update'])->middleware('role:admin');
+    Route::delete('/members/{member}', [MemberController::class, 'destroy'])->middleware('role:admin');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->withoutMiddleware([SetCurrentWorkspace::class]);
 
     // API keys. Admin-only: a key must not mint or revoke keys.

@@ -36,7 +36,7 @@ backend/                Laravel 13 API, owns the graph and runs it
                               ReapExecutions, ScheduleHealth, Heartbeat
   config/templates.php        the 8 starter workflows
   database/migrations/        55 migrations
-  routes/api.php              81 routes under /api
+  routes/api.php              87 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
   src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
@@ -62,7 +62,7 @@ WORKLESS.md             the full specification
 cd backend
 php artisan test                                  # the suite
 ./vendor/bin/pint                                 # format; CI runs pint --test
-php artisan route:list --path=api                 # 81 routes
+php artisan route:list --path=api                 # 87 routes
 php artisan workless:demo                         # demo workspace + run history
 
 # the engine's own health (see docs/operations.md)

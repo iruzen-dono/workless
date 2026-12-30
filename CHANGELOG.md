@@ -8,6 +8,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.9] - 2026-12-30
+
+### Added
+- **Membres & espaces.** `GET/POST/PATCH/DELETE /api/members` : un admin invite un compte
+  existant par e-mail, change son rôle (`admin` / `member`) ou le retire ; l'espace garde
+  toujours au moins un admin (422 sur le dernier). `GET /api/workspaces` liste les espaces
+  d'un utilisateur et `POST /api/workspaces/{workspace}/switch` écrit
+  `users.current_workspace_id` — `SetCurrentWorkspace` le lit d'abord, puis retombe sur le
+  premier membership comme avant. Page `/dashboard/members` (Équipe) et sélecteur d'espace
+  dans la barre quand on en a plus d'un. 6 routes → 87.
+- Migration `users.current_workspace_id` ; `MemberTest` (12) + page Équipe (3 vitest).
+
 ## [1.2.8] - 2026-12-30
 
 ### Security

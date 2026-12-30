@@ -17,12 +17,14 @@ import {
   Loader2,
   Bot,
   KeyRound,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
+import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 
 /**
  * The shell is an index, not a menu: numbered sections on a hairline rail, the
@@ -40,6 +42,7 @@ const navItems = [
   { href: "/dashboard/keys", label: "Clés d'API", icon: KeyRound, section: "système" },
   { href: "/dashboard/queue", label: "Queue", icon: Activity, section: "système" },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système" },
+  { href: "/dashboard/members", label: "Équipe", icon: Users, section: "système" },
 ];
 
 export default function DashboardLayout({
@@ -157,6 +160,8 @@ export default function DashboardLayout({
             );
           })}
         </nav>
+
+        <WorkspaceSwitcher collapsed={collapsed} />
 
         {/* Account: initials in a square, the way a ledger signs a page */}
         <div className="hidden border-t border-rule px-4 py-3 md:block">

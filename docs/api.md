@@ -10,7 +10,7 @@ version and additions land in minor releases (`docs/RELEASING.md`).
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 81 routes
+cd backend && php artisan route:list --path=api      # 87 routes
 ```
 
 ## A real session
@@ -409,6 +409,10 @@ method and path.
 | GET | `/api/integrations` |
 | POST | `/api/integrations/{type}/connect` |
 | GET | `/api/metrics` |
+| GET | `/api/members` |
+| POST | `/api/members` |
+| PATCH | `/api/members/{member}` |
+| DELETE | `/api/members/{member}` |
 | GET | `/api/keys` |
 | POST | `/api/keys` |
 | POST | `/api/keys/{key}/rotate` |
@@ -429,6 +433,8 @@ method and path.
 | DELETE | `/api/webhooks/{webhookTrigger}` |
 | POST | `/api/webhooks/{webhookTrigger}/regenerate` |
 | POST | `/api/webhooks/{webhookTrigger}/toggle` |
+| GET | `/api/workspaces` |
+| POST | `/api/workspaces/{workspace}/switch` |
 | GET | `/api/workflows` |
 | POST | `/api/workflows` |
 | POST | `/api/workflows/import` |

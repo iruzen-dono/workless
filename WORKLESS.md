@@ -141,7 +141,7 @@ api_keys
 
 ## 3. Architecture API
 
-**81 routes** sous `/api`, générées depuis l'application :
+**87 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
@@ -477,10 +477,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Rétention honnête : `purge-executions` efface aussi les vieux messages Assistant
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
-**État au 2026-12-27 (mesuré, pas estimé) :** 644 tests / 2 703 assertions
-(tous passés sur PostgreSQL en CI), **81 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **55 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **80 tests vitest**
-côté frontend (23 fichiers) et **16** côté desktop (4 fichiers), dans la CI, 36 tests Playwright sur 15 specs (web) et 8 sur 3 (desktop), CI à 10 checks
+**État au 2026-12-30 (mesuré, pas estimé) :** 656 tests / 2 743 assertions
+(tous passés sur PostgreSQL en CI), **87 routes `/api`**, 22 types de steps servis par
+`/api/steps/types`, 8 templates, **56 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **83 tests vitest**
+côté frontend (24 fichiers) et **16** côté desktop (4 fichiers), dans la CI, 36 tests Playwright sur 15 specs (web) et 8 sur 3 (desktop), CI à 10 checks
 (backend Postgres, frontend, e2e, images Docker, desktop Tauri, ops promtool, analyse PHP,
 analyse TS, audits composer + npm, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la
