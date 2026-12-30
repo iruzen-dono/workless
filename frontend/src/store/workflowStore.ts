@@ -39,6 +39,13 @@ export interface StepExecutionStatus {
   error?: string;
 }
 
+/** What a step did in the last finished run — painted on the canvas between runs. */
+export interface RunStepResult {
+  stepId: string | number;
+  status: ExecutionStatus;
+  durationMs: number | null;
+}
+
 export type WorkflowState = {
   nodes: Node[];
   edges: Edge[];
@@ -89,6 +96,10 @@ export type WorkflowState = {
   setExecutionId: (id: string | number | null) => void;
   updateStepExecutionStatus: (stepId: string | number, status: ExecutionStatus, output?: Record<string, unknown>, error?: string) => void;
   clearExecutionStatus: () => void;
+
+  /** Le dernier run terminé, posé sur les nœuds quand rien n'est en cours. */
+  applyLastRun: (steps: RunStepResult[]) => void;
+  clearLastRun: () => void;
 };
 
 const typeToNodeType: Record<string, string> = {
@@ -379,6 +390,31 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       nodes: get().nodes.map((n) => ({
         ...n,
         data: { ...n.data, executionStatus: undefined },
+      })),
+    }),
+
+  applyLastRun: (steps) => {
+    const byId = new Map(steps.map((step) => [String(step.stepId), step]));
+
+    set({
+      nodes: get().nodes.map((n) => {
+        const nid = typeof n.id === "number" ? String(n.id) : n.id.replace("node_", "");
+        const hit = byId.get(String(nid));
+        if (!hit) return n;
+
+        return {
+          ...n,
+          data: { ...n.data, executionStatus: hit.status as string, runDurationMs: hit.durationMs },
+        };
+      }),
+    });
+  },
+
+  clearLastRun: () =>
+    set({
+      nodes: get().nodes.map((n) => ({
+        ...n,
+        data: { ...n.data, executionStatus: undefined, runDurationMs: undefined },
       })),
     }),
 }));

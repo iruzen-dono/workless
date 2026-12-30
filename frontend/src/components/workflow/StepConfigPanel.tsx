@@ -10,6 +10,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { integrationsApi, stepTypesApi, webhooksApi } from "@/lib/api";
 import { toast } from "sonner";
 import CronField from "./CronField";
+import { nodeInk } from "@/lib/node-ink";
+import { formatDuration } from "@/lib/format";
 
 interface ConfigField {
   key: string;
@@ -314,6 +316,21 @@ export default function StepConfigPanel({
             {stepType === "error_handler" && <ShieldAlert className="h-3 w-3 text-orange-400" />}
             {typeDisplayName}
           </p>
+          {typeof node.data?.executionStatus === "string" && (
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-faint">
+              <span
+                className="h-1.5 w-1.5 rounded-md"
+                style={{ backgroundColor: nodeInk(node.data.executionStatus as string) }}
+                aria-hidden="true"
+              />
+              {node.data.executionStatus as string}
+              {typeof node.data?.runDurationMs === "number" && (
+                <span className="font-mono tabular-nums">
+                  · {formatDuration(node.data.runDurationMs as number)}
+                </span>
+              )}
+            </p>
+          )}
         </div>
         <Button
           variant="ghost"

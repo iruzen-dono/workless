@@ -20,6 +20,8 @@ import { FailureAlertButton } from "@/components/workflow/FailureAlertButton";
 import { QueryError } from "@/components/ui/query-error";
 import { toast } from "sonner";
 import { announceExecution, executionHref } from "@/lib/execution-toast";
+import { formatDuration } from "@/lib/format";
+import { nodeInk } from "@/lib/node-ink";
 import { isPaletteActivation } from "@/lib/palette-activation";
 import {
   Play,
@@ -156,6 +158,16 @@ const categoryColors: Record<string, string> = {
 const categoryDotColors: Record<string, string> = {
   trigger: "bg-ok",
   action: "bg-signal",
+};
+
+const RUN_STATUS_LABEL: Record<string, string> = {
+  completed: "terminé",
+  completed_with_errors: "terminé avec erreurs",
+  failed: "en échec",
+  cancelled: "annulé",
+  paused: "en pause",
+  pending: "en attente",
+  running: "en cours",
 };
 
 export default function WorkflowBuilderPage() {
@@ -560,6 +572,7 @@ export default function WorkflowBuilderPage() {
           // it is announcing, and the state is nulled on the next line.
           const finishedId = executionId;
           setExecutionId(null);
+          void queryClient.invalidateQueries({ queryKey: ["last-run", workflowId] });
 
           if (finishedId) {
             announceExecution(router, finishedId, exec.status);
@@ -583,7 +596,7 @@ export default function WorkflowBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [executionId, router, setExecutionId, updateStepExecutionStatus]);
+  }, [executionId, router, setExecutionId, updateStepExecutionStatus, queryClient, workflowId]);
 
   // Drag & Drop handlers
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -944,6 +957,48 @@ export default function WorkflowBuilderPage() {
     handlePasteNode,
   ]);
 
+  // Le dernier run: quand rien n'est en cours, le canvas porte sa santé — les
+  // nœuds prennent le statut de leur résultat, et un bandeau dit lequel c'est.
+  // Ce n'est pas le live (`executionId`), c'est ce qui s'est passé la fois d'avant.
+  const { data: lastRun } = useQuery({
+    queryKey: ["last-run", workflowId],
+    queryFn: async () => {
+      const list = await executionsApi.list(workflowId);
+      const latest = list.data?.[0];
+      if (!latest) return null;
+      const detail = await executionsApi.get(latest.id);
+      return detail.data;
+    },
+    enabled: !executionId,
+  });
+
+  const lastRunSteps = useMemo(() => {
+    const results = lastRun?.step_results;
+    if (!results) return null;
+
+    return results.map((result) => ({
+      stepId: result.step_id,
+      status: (result.status === "skipped" ? "completed" : result.status) as
+        | "pending"
+        | "running"
+        | "completed"
+        | "failed",
+      durationMs:
+        result.started_at && result.completed_at
+          ? new Date(result.completed_at).getTime() - new Date(result.started_at).getTime()
+          : null,
+    }));
+  }, [lastRun]);
+
+  const applyLastRun = useWorkflowStore((state) => state.applyLastRun);
+  const clearLastRun = useWorkflowStore((state) => state.clearLastRun);
+
+  useEffect(() => {
+    if (executionId) return;
+    if (lastRunSteps) applyLastRun(lastRunSteps);
+    else clearLastRun();
+  }, [lastRunSteps, executionId, applyLastRun, clearLastRun]);
+
   if (workflowLoading) {
     return (
       <div className="flex items-center justify-center h-full bg-ground">
@@ -1198,6 +1253,31 @@ export default function WorkflowBuilderPage() {
           )}
         </div>
       </div>
+
+      {/* La santé du dernier run — pas le live, le résultat de la fois d'avant. */}
+      {!isExecuting && lastRun && (
+        <div className="flex items-center gap-3 border-b border-rule bg-surface px-4 py-1.5 text-[11px] text-faint">
+          <span className="flex items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-md"
+              style={{ backgroundColor: nodeInk(lastRun.status) }}
+              aria-hidden="true"
+            />
+            dernier run
+          </span>
+          <Link href={executionHref(lastRun.id)} className="font-mono text-muted hover:text-paper">
+            #{lastRun.id}
+          </Link>
+          <span>{RUN_STATUS_LABEL[lastRun.status] ?? lastRun.status}</span>
+          <span className="font-mono tabular-nums">{formatDuration(lastRun.duration_ms)}</span>
+          <span>
+            {new Date(lastRun.created_at).toLocaleString("fr-FR", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </span>
+        </div>
+      )}
 
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden relative">
