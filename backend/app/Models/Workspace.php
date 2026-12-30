@@ -24,6 +24,7 @@ class Workspace extends Model
         ];
     }
 
+    /** @return HasMany<Team, $this> */
     public function teams(): HasMany
     {
         return $this->hasMany(Team::class);

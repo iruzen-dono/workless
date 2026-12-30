@@ -217,18 +217,6 @@ parameters:
 			path: app/Http/Controllers/Api/ApprovalController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/AuthController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$team\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/AuthController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$definition\.$#'
 			identifier: property.notFound
 			count: 2
@@ -527,12 +515,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/MetricsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$team\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Middleware/SetCurrentWorkspace.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$input_data\.$#'

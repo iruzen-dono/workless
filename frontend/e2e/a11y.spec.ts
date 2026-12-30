@@ -209,6 +209,7 @@ test("text contrast holds on the dashboard pages", async ({ page }) => {
     "/dashboard/schedules",
     "/dashboard/integrations",
     "/dashboard/keys",
+    "/dashboard/members",
     "/dashboard/queue",
     "/dashboard/analytics",
     "/dashboard/assistant",
@@ -259,7 +260,7 @@ test("the landing scrolls by keyboard and prints the package version", async ({ 
 });
 
 /**
- * The rail numbers its sections 01..10 in nav order; the masthead of each page
+ * The rail numbers its sections 01..11 in nav order; the masthead of each page
  * prints the same number ("06 — moteur"). They drifted once — 09 printed twice
  * (Clés d'API and Analytics), Queue and Analytics off by one, and Workflows had
  * no masthead at all. This walks the rail and opens every page it names.
@@ -298,7 +299,7 @@ test("each rail entry and its page masthead agree on the number", async ({ page 
       }))
     );
 
-  expect(entries).toHaveLength(10);
+  expect(entries).toHaveLength(11);
 
   const failures: string[] = [];
   for (const { href, num } of entries) {

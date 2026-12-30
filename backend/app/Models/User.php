@@ -35,6 +35,7 @@ class User extends Authenticatable implements CanResetPasswordContract
         ];
     }
 
+    /** @return HasMany<TeamMember, $this> */
     public function teamMembers(): HasMany
     {
         return $this->hasMany(TeamMember::class);

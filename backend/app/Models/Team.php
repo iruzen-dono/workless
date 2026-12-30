@@ -24,11 +24,13 @@ class Team extends Model
         ];
     }
 
+    /** @return BelongsTo<Workspace, $this> */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
     }
 
+    /** @return HasMany<TeamMember, $this> */
     public function teamMembers(): HasMany
     {
         return $this->hasMany(TeamMember::class);
