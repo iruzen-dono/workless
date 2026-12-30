@@ -15,6 +15,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { QueryError } from "@/components/ui/query-error";
+import { EmptyState } from "@/components/shell/empty-state";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -214,22 +215,20 @@ export default function WorkflowsPage() {
         /* List */
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <Card className="border-rule bg-surface p-12 text-center">
-              <Workflow className="h-12 w-12 text-faint mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-muted mb-2">
-                Aucun workflow
-              </h3>
-              <p className="text-sm text-faint mb-4">
-                Créez votre premier workflow pour commencer
-              </p>
-              <Button
-                className="bg-signal hover:bg-signal"
-                onClick={() => setShowTemplates(true)}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Créer un workflow
-              </Button>
-            </Card>
+            <EmptyState
+              label="workflows"
+              title="Aucun workflow"
+              body="Créez votre premier workflow pour commencer — un graphe d'étapes qui s'exécute, se rejoue et se prouve."
+              action={
+                <Button
+                  className="bg-signal hover:bg-signal"
+                  onClick={() => setShowTemplates(true)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Créer un workflow
+                </Button>
+              }
+            />
           ) : (
             filtered.map((wf) => (
               <Link

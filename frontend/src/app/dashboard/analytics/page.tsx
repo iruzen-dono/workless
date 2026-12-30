@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Masthead } from "@/components/shell/masthead";
+import { EmptyState } from "@/components/shell/empty-state";
 import { formatDuration } from "@/lib/format";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -188,9 +189,12 @@ export default function AnalyticsPage() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="py-16 text-center text-sm text-faint">
-                Aucune exécution sur les {days} derniers jours.
-              </p>
+              <EmptyState
+                bare
+                compact
+                title={`Aucune exécution sur les ${days} derniers jours`}
+                body="Choisissez une autre fenêtre, ou lancez un workflow."
+              />
             )}
           </Card>
 
@@ -199,7 +203,12 @@ export default function AnalyticsPage() {
               <h2 className="text-sm font-medium text-paper">Workflows les plus exécutés</h2>
             </div>
             {summary.workflows.length === 0 ? (
-              <p className="p-6 text-sm text-faint">Pas encore de données.</p>
+              <EmptyState
+                bare
+                compact
+                title="Pas encore de données"
+                body="Le classement se remplit dès qu'un workflow s'exécute."
+              />
             ) : (
               <table className="w-full text-sm">
                 <thead>

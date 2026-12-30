@@ -11,6 +11,7 @@ import { EXECUTION_FILTERS, STATUS_LABELS } from "@/lib/status-styles";
 import { formatDuration } from "@/lib/format";
 import { ExecutionStatus } from "@/components/execution-status";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { EmptyState } from "@/components/shell/empty-state";
 import type { Execution } from "@/types";
 
 function isFinished(execution: Execution): boolean {
@@ -157,12 +158,12 @@ export default function ExecutionsPage() {
       ) : isLoading ? (
         <p className="px-6 py-10 text-[13px] text-faint">Lecture…</p>
       ) : executions.length === 0 ? (
-        <div className="px-6 py-16">
-          <p className="font-display text-[22px] text-paper">Aucune exécution</p>
-          <p className="mt-2 max-w-md text-[13px] text-muted">
-            Lancez un workflow pour voir apparaître une ligne ici — c&apos;est le seul
-            endroit où l&apos;état d&apos;un run est écrit.
-          </p>
+        <div className="px-6 py-10">
+          <EmptyState
+            label="exécutions"
+            title="Aucune exécution"
+            body="Lancez un workflow pour voir apparaître une ligne ici — c'est le seul endroit où l'état d'un run est écrit."
+          />
         </div>
       ) : (
         <div className="overflow-x-auto">

@@ -12,17 +12,20 @@ export function EmptyState({
   body,
   action,
   compact = false,
+  bare = false,
 }: {
   label?: string;
   title: string;
   body?: string;
   action?: ReactNode;
   compact?: boolean;
+  /** Dans une Card déjà bordée : pas de second cadre, pas de second fond. */
+  bare?: boolean;
 }) {
   return (
     <div
       className={
-        "rounded-lg border border-rule bg-surface text-center " +
+        (bare ? "text-center " : "rounded-lg border border-rule bg-surface text-center ") +
         (compact ? "px-6 py-8" : "px-8 py-12")
       }
     >
