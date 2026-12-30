@@ -45,7 +45,7 @@ frontend/               Next.js 16 App Router client (React Flow canvas)
                               (list, detail, compare with a field-level diff), analytics, queue,
                               schedules, approvals, integrations, keys, assistant
   src/components/ui/query-error.tsx  what a page shows when its query failed
-  e2e/                        Playwright suite: 15 specs, 36 tests
+  e2e/                        Playwright suite: 16 specs, 38 tests
 desktop/                Tauri 2 client (Rust shell + React 19 webview, its own design)
                         docs/desktop.md, DESIGN.md, scripts/latest-json.mjs
 docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
@@ -236,7 +236,7 @@ object with one field changed must not require eyeballing two blobs.
 
 ## Known gaps
 
-- The browser suite (15 specs, 36 tests) reaches every page; one spec POSTs a **signed
+- The browser suite (16 specs, 38 tests) reaches every page; one spec POSTs a **signed
   webhook** against the real server (raw body, HMAC from Node's crypto, idempotency
   replay) and one ticks the scheduler itself — `php artisan schedule:check` in the same
   SQLite file — because the e2e environment has no scheduler running.
