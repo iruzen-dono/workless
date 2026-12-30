@@ -8,6 +8,28 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- **Le builder : la carte de santé du dernier run.** Quand rien n'est en cours, le canvas
+  porte le résultat de la fois d'avant : chaque nœud prend le statut de son step, et un
+  bandeau « dernier run #id · statut · durée · heure » (lien vers l'exécution) le dit.
+  Pendant un run live, le live reprend la main ; le panneau de config affiche statut et
+  durée du nœud sélectionné. (`applyLastRun` / `clearLastRun` dans le store.)
+- **View transitions.** Le contenu du dashboard se repose d'une page à l'autre
+  (`<ViewTransition>` React 19.3, key=pathname, crossfade 180 ms) ; désactivé sous
+  `prefers-reduced-motion`. Le rail et la barre ne bougent pas.
+- **Le Tableau : la file d'attention en tête.** Une section « à traiter » (approbations en
+  attente, runs en échec < 24 h) seulement s'il y a quelque chose — liens directs.
+- **États vides harmonisés.** `EmptyState` gagne une prop `bare` ; executions, workflows
+  (avec l'action « Créer un workflow ») et analytics passent par le gabarit.
+- **Desktop : page Équipe.** Membres (rôle modifiable, retirer), ajouter un compte existant,
+  invitation par lien (copier le lien), invitations en attente — route `team` + entrée nav.
+- **Desktop : Cockpit.** Bandeau « à traiter » (approbations, échecs 24 h, jobs en échec
+  dans la queue) au-dessus des tuiles.
+- Tests : `workflowStore` (2), page Tableau (2, + stub IntersectionObserver), desktop
+  Équipe (2) — vitest web **91** (26 fichiers), desktop **18** (5 fichiers).
+
 ## [1.3.0] - 2026-12-30
 
 ### Added
