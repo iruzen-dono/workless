@@ -762,6 +762,13 @@ export const membersApi = {
 export const workspacesApi = {
   list: () => request<{ data: WorkspaceRow[] }>('/workspaces'),
 
+  /** Admin only in that workspace: the name invitations and the rail show. */
+  rename: (id: number, name: string) =>
+    request<{ message: string; data: { id: number; name: string; slug: string } }>(
+      `/workspaces/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ name }) },
+    ),
+
   /** Writes users.current_workspace_id: every following request follows it. */
   switch: (id: number) =>
     request<{ message: string; data: { id: number; name: string; slug: string } }>(

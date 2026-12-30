@@ -200,4 +200,38 @@ class MemberTest extends TestCase
 
         $this->assertNull($this->admin->fresh()->current_workspace_id);
     }
+
+    public function test_an_admin_renames_the_workspace(): void
+    {
+        $this->patchJson("/api/workspaces/{$this->workspace->id}", ['name' => 'Acme Labs'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Acme Labs');
+
+        $this->assertSame('Acme Labs', $this->workspace->fresh()->name);
+    }
+
+    public function test_a_member_cannot_rename_the_workspace(): void
+    {
+        $bob = User::factory()->create(['email' => 'bob@example.test']);
+        TeamMember::factory()->create(['team_id' => $this->team->id, 'user_id' => $bob->id, 'role' => 'member']);
+
+        Sanctum::actingAs($bob);
+
+        $this->patchJson("/api/workspaces/{$this->workspace->id}", ['name' => 'Autre nom'])->assertStatus(403);
+        $this->assertSame('Acme', $this->workspace->fresh()->name);
+    }
+
+    public function test_renaming_a_foreign_workspace_is_a_404(): void
+    {
+        $stranger = User::factory()->create(['email' => 'stranger@example.test']);
+        $foreign = $this->workspaceOf($stranger);
+
+        $this->patchJson("/api/workspaces/{$foreign->id}", ['name' => 'Autre nom'])->assertStatus(404);
+        $this->assertSame('Elsewhere', $foreign->fresh()->name);
+    }
+
+    public function test_a_workspace_name_is_required(): void
+    {
+        $this->patchJson("/api/workspaces/{$this->workspace->id}", ['name' => ''])->assertStatus(422);
+    }
 }

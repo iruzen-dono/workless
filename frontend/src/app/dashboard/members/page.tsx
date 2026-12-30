@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
-import { membersApi, type MemberRow } from "@/lib/api";
+import { membersApi, workspacesApi, type MemberRow } from "@/lib/api";
 import { useCurrentUser, useIsAdmin } from "@/lib/use-current-user";
 
 function fmtDate(iso: string | null): string {
@@ -32,6 +32,12 @@ export default function MembersPage() {
   const isAdmin = useIsAdmin();
   const { data: me } = useCurrentUser();
   const myId = me?.data.id;
+  const workspace = me?.data.workspace;
+
+  // A draft: null follows the workspace from the API, a string is what the
+  // admin is typing. The displayed value is derived — no effect needed.
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const wsName = draftName ?? workspace?.name ?? "";
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"admin" | "member">("member");
@@ -42,6 +48,17 @@ export default function MembersPage() {
   });
 
   const members: MemberRow[] = data?.data ?? [];
+
+  const rename = useMutation({
+    mutationFn: () => workspacesApi.rename(workspace!.id, wsName.trim()),
+    onSuccess: () => {
+      setDraftName(null);
+      queryClient.invalidateQueries({ queryKey: ["current-user"] });
+      queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+      toast.success("Espace renommé");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
 
   const add = useMutation({
     mutationFn: () => membersApi.add({ email: email.trim(), role }),
@@ -95,6 +112,41 @@ export default function MembersPage() {
           />
         }
       />
+
+      {isAdmin && workspace && (
+        <Card className="border-rule bg-surface p-5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (wsName.trim() === "") {
+                toast.error("Un nom est requis");
+                return;
+              }
+              if (wsName.trim() === workspace.name) return;
+              rename.mutate();
+            }}
+            className="flex flex-wrap items-end gap-4"
+          >
+            <div className="min-w-[14rem] flex-1">
+              <label
+                htmlFor="workspace-name"
+                className="mb-1 block text-[11px] uppercase tracking-[0.09em] text-faint"
+              >
+                Nom de l&apos;espace
+              </label>
+              <Input
+                id="workspace-name"
+                value={wsName}
+                onChange={(e) => setDraftName(e.target.value)}
+                className="bg-raised border-rule text-paper"
+              />
+            </div>
+            <Button type="submit" disabled={rename.isPending}>
+              Renommer
+            </Button>
+          </form>
+        </Card>
+      )}
 
       {isAdmin && (
         <Card className="border-rule bg-surface p-5">

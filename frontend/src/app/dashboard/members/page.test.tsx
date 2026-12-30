@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { membersApi } from "@/lib/api";
+import { membersApi, workspacesApi } from "@/lib/api";
 import MembersPage from "./page";
 
 const admin = { value: true };
@@ -34,11 +34,16 @@ vi.mock("@/lib/api", () => ({
     setRole: vi.fn(),
     remove: vi.fn(),
   },
+  workspacesApi: {
+    rename: vi.fn(() =>
+      Promise.resolve({ data: { id: 1, name: "Acme Labs", slug: "acme" } })
+    ),
+  },
 }));
 
 vi.mock("@/lib/use-current-user", () => ({
   useIsAdmin: () => admin.value,
-  useCurrentUser: () => ({ data: { data: { id: 1 } } }),
+  useCurrentUser: () => ({ data: { data: { id: 1, workspace: { id: 1, name: "Acme", slug: "acme" } } } }),
 }));
 
 function renderPage() {
@@ -55,6 +60,7 @@ describe("MembersPage", () => {
   beforeEach(() => {
     admin.value = true;
     vi.mocked(membersApi.add).mockClear();
+    vi.mocked(workspacesApi.rename).mockClear();
   });
 
   it("liste les membres avec leur rôle", async () => {
@@ -78,6 +84,18 @@ describe("MembersPage", () => {
     await waitFor(() =>
       expect(membersApi.add).toHaveBeenCalledWith({ email: "camille@example.test", role: "admin" })
     );
+  });
+
+  it("un admin renomme l'espace depuis la page", async () => {
+    renderPage();
+
+    await screen.findByText("Ada Admin");
+    const field = screen.getByLabelText("Nom de l'espace");
+    expect(field).toHaveValue("Acme");
+    fireEvent.change(field, { target: { value: "Acme Labs" } });
+    fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
+
+    await waitFor(() => expect(workspacesApi.rename).toHaveBeenCalledWith(1, "Acme Labs"));
   });
 
   it("un membre simple ne voit pas le formulaire d'invitation", async () => {

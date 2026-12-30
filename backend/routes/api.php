@@ -54,6 +54,7 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // Workspaces & members: the active space is a pointer on the user (see
     // SetCurrentWorkspace); an admin invites an existing account by e-mail.
     Route::get('/workspaces', [WorkspaceController::class, 'index']);
+    Route::patch('/workspaces/{workspace}', [WorkspaceController::class, 'update']);
     Route::post('/workspaces/{workspace}/switch', [WorkspaceController::class, 'switch']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/members', [MemberController::class, 'store'])->middleware('role:admin');

@@ -141,7 +141,7 @@ api_keys
 
 ## 3. Architecture API
 
-**87 routes** sous `/api`, générées depuis l'application :
+**88 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
@@ -478,8 +478,8 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] IMAP (réception) — `mail_list` / `mail_fetch`, bornés, et l'hôte IMAP passe par le même garde d'adresse que les autres steps
 
 **État au 2026-12-30 (mesuré, pas estimé) :** 656 tests / 2 743 assertions
-(tous passés sur PostgreSQL en CI), **87 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **56 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **83 tests vitest**
+(tous passés sur PostgreSQL en CI), **88 routes `/api`**, 22 types de steps servis par
+`/api/steps/types`, 8 templates, **56 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **84 tests vitest**
 côté frontend (24 fichiers) et **16** côté desktop (4 fichiers), dans la CI, 38 tests Playwright sur 16 specs (web) et 8 sur 3 (desktop), CI à 10 checks
 (backend Postgres, frontend, e2e, images Docker, desktop Tauri, ops promtool, analyse PHP,
 analyse TS, audits composer + npm, CodeQL). Les chiffres de

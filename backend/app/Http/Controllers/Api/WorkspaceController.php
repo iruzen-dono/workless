@@ -39,6 +39,35 @@ class WorkspaceController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function update(Request $request, Workspace $workspace): JsonResponse
+    {
+        // The gate is the role *in this workspace*: `role:admin` checks the
+        // current one, which may be another space altogether.
+        $membership = TeamMember::query()
+            ->where('user_id', $request->user()->id)
+            ->whereHas('team', fn ($query) => $query->where('workspace_id', $workspace->id))
+            ->first();
+
+        if (! $membership) {
+            abort(404);
+        }
+
+        if ($membership->role !== 'admin') {
+            return response()->json(['message' => 'This action requires an admin.'], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $workspace->update(['name' => $validated['name']]);
+
+        return response()->json([
+            'message' => 'Workspace renamed.',
+            'data' => $workspace->only(['id', 'name', 'slug']),
+        ]);
+    }
+
     public function switch(Request $request, Workspace $workspace): JsonResponse
     {
         $user = $request->user();

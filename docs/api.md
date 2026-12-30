@@ -10,7 +10,7 @@ version and additions land in minor releases (`docs/RELEASING.md`).
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 87 routes
+cd backend && php artisan route:list --path=api      # 88 routes
 ```
 
 ## A real session
@@ -433,6 +433,7 @@ method and path.
 | DELETE | `/api/webhooks/{webhookTrigger}` |
 | POST | `/api/webhooks/{webhookTrigger}/regenerate` |
 | POST | `/api/webhooks/{webhookTrigger}/toggle` |
+| PATCH | `/api/workspaces/{workspace}` |
 | GET | `/api/workspaces` |
 | POST | `/api/workspaces/{workspace}/switch` |
 | GET | `/api/workflows` |
