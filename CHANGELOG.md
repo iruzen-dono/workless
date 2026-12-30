@@ -8,6 +8,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.2.8] - 2026-12-30
+
+### Security
+- Dépendances : `composer update` des 4 paquets touchés par les advisories publiées le 28/12 —
+  `egulias/email-validator` 4.0.5 → 4.0.7 (2 high), `league/commonmark` 2.11.4 → 2.13.0
+  (medium), `nette/utils` v4.1.6 → 4.1.7 (low), `predis/predis` v3.8.2 → v3.9.0 (medium).
+  `composer audit` repasse au vert, ce qui débloque le job `audits (composer + npm)` et les
+  3 PR Dependabot (#233, #234, #235).
+
 ## [1.2.7] - 2026-12-27
 
 ### Added
