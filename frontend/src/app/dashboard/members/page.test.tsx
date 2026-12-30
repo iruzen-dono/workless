@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { membersApi, workspacesApi } from "@/lib/api";
+import { invitationsApi, membersApi, workspacesApi } from "@/lib/api";
 import MembersPage from "./page";
 
 const admin = { value: true };
@@ -34,6 +34,13 @@ vi.mock("@/lib/api", () => ({
     setRole: vi.fn(),
     remove: vi.fn(),
   },
+  invitationsApi: {
+    list: vi.fn(() => Promise.resolve({ data: [] })),
+    create: vi.fn(() =>
+      Promise.resolve({ data: { id: 1, email: "x@example.test", role: "member", url: "http://localhost:3000/invite/abc", expires_at: "", created_at: null } })
+    ),
+    revoke: vi.fn(),
+  },
   workspacesApi: {
     rename: vi.fn(() =>
       Promise.resolve({ data: { id: 1, name: "Acme Labs", slug: "acme" } })
@@ -61,6 +68,7 @@ describe("MembersPage", () => {
     admin.value = true;
     vi.mocked(membersApi.add).mockClear();
     vi.mocked(workspacesApi.rename).mockClear();
+    vi.mocked(invitationsApi.create).mockClear();
   });
 
   it("liste les membres avec leur rôle", async () => {
@@ -78,7 +86,7 @@ describe("MembersPage", () => {
     fireEvent.change(screen.getByLabelText("Adresse e-mail"), {
       target: { value: "camille@example.test" },
     });
-    fireEvent.change(screen.getByLabelText("Rôle"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Rôle du membre"), { target: { value: "admin" } });
     fireEvent.click(screen.getByRole("button", { name: /Ajouter/ }));
 
     await waitFor(() =>
@@ -96,6 +104,26 @@ describe("MembersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
 
     await waitFor(() => expect(workspacesApi.rename).toHaveBeenCalledWith(1, "Acme Labs"));
+  });
+
+  it("un admin crée un lien d'invitation et le voit prêt à copier", async () => {
+    renderPage();
+
+    await screen.findByText("Ada Admin");
+    fireEvent.change(screen.getByLabelText("Adresse à inviter"), {
+      target: { value: "camille@example.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Créer le lien/ }));
+
+    await waitFor(() =>
+      expect(invitationsApi.create).toHaveBeenCalledWith({
+        email: "camille@example.test",
+        role: "member",
+      })
+    );
+    expect(await screen.findByLabelText("Lien d'invitation")).toHaveValue(
+      "http://localhost:3000/invite/abc"
+    );
   });
 
   it("un membre simple ne voit pas le formulaire d'invitation", async () => {

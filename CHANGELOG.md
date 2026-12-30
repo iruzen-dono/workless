@@ -8,6 +8,24 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.3.0] - 2026-12-30
+
+### Added
+- **Renommer un espace.** `PATCH /api/workspaces/{workspace}` (admin dans cet espace, 404
+  hors membership) et le champ « Nom de l'espace » sur la page Équipe.
+- **Invitations par lien.** `POST /api/invitations` (admin) crée un lien pour une adresse
+  sans compte — le token n'est stocké qu'en SHA-256, vit 7 jours, ne s'affiche qu'une fois ;
+  `GET /api/invitations/{token}` est public (la page `/invite/{token}` dit qui invite, où,
+  pour quel rôle) ; `POST /api/invitations/{token}/accept` exige la session de la même
+  adresse → membre créé + espace courant ; `GET /api/invitations` liste les invitations en
+  attente, `DELETE /api/invitations/{invitation}` les révoque. Page Équipe : carte
+  « invitation par lien » + liste « invitations en attente ».
+- `/login` et `/register` acceptent `?next=` (chemin local seulement) pour revenir au lien
+  après connexion ou inscription.
+- e2e `members.spec.ts` : inviter, changer un rôle, retirer, basculer d'espace → 38 tests,
+  16 specs.
+- 5 routes → **93 routes** ; migration `invitations` ; `InvitationTest` (12), vitest 87.
+
 ## [1.2.9] - 2026-12-30
 
 ### Added

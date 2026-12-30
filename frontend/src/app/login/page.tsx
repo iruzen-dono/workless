@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,12 @@ import { setToken } from "@/lib/auth";
  * The login page is the title page of the document: the claim set in a serif on
  * the left, the form as a ruled block on the right. No card floating in the dark.
  */
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Only a local path: an absolute URL would turn the login into an open redirect.
+  const next = searchParams.get("next");
+  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +32,7 @@ export default function LoginPage() {
     try {
       const response = await authApi.login(email, password);
       setToken(response.data.token);
-      router.replace("/dashboard");
+      router.replace(destination);
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401
@@ -148,5 +152,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

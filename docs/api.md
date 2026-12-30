@@ -10,7 +10,7 @@ version and additions land in minor releases (`docs/RELEASING.md`).
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 88 routes
+cd backend && php artisan route:list --path=api      # 93 routes
 ```
 
 ## A real session
@@ -408,6 +408,11 @@ method and path.
 | GET | `/api/executions/{execution}/stream` |
 | GET | `/api/integrations` |
 | POST | `/api/integrations/{type}/connect` |
+| GET | `/api/invitations` |
+| POST | `/api/invitations` |
+| GET | `/api/invitations/{token}` |
+| POST | `/api/invitations/{token}/accept` |
+| DELETE | `/api/invitations/{invitation}` |
 | GET | `/api/metrics` |
 | GET | `/api/members` |
 | POST | `/api/members` |

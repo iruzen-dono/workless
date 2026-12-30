@@ -776,3 +776,44 @@ export const workspacesApi = {
       { method: 'POST' },
     ),
 };
+
+/* ---------- Invitations ---------- */
+
+export interface InvitationRow {
+  id: number;
+  email: string;
+  role: "admin" | "member";
+  expires_at: string;
+  created_at: string | null;
+}
+
+/** The public view of an invitation link — no session needed. */
+export interface PublicInvitation {
+  email: string;
+  role: "admin" | "member";
+  workspace: { name: string | null };
+  expires_at: string;
+  accepted: boolean;
+  valid: boolean;
+}
+
+export const invitationsApi = {
+  list: () => request<{ data: InvitationRow[] }>('/invitations'),
+
+  /** Returns the link once: the token is stored hashed and never shown again. */
+  create: (payload: { email: string; role: "admin" | "member" }) =>
+    request<{ message: string; data: InvitationRow & { url: string } }>('/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  revoke: (id: number) => request<void>(`/invitations/${id}`, { method: 'DELETE' }),
+
+  show: (token: string) => request<{ data: PublicInvitation }>(`/invitations/${token}`),
+
+  accept: (token: string) =>
+    request<{ message: string; data: { id: number; name: string; slug: string } }>(
+      `/invitations/${token}/accept`,
+      { method: 'POST' }
+    ),
+};

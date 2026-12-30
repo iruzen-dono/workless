@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AssistantSettingsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExecutionController;
 use App\Http\Controllers\Api\IntegrationController;
+use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\QueueMonitorController;
 use App\Http\Controllers\Api\ScheduleController;
@@ -43,6 +44,10 @@ Route::get('/audit/{execution}', [ExecutionController::class, 'sharedAudit'])
     ->middleware(['signed', 'throttle:webhook'])
     ->name('audit.share');
 
+// An invitation link: the token is the capability. Reading it needs no session;
+// accepting it does (that route lives in the protected group below).
+Route::get('/invitations/{token}', [InvitationController::class, 'show'])->middleware('throttle:api');
+
 // ========== Protected Routes ==========
 // AuthenticateApiKey accepts a `wk_…` key or a Sanctum token on the same
 // routes; both resolve the workspace the controllers below assume.
@@ -60,6 +65,13 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     Route::post('/members', [MemberController::class, 'store'])->middleware('role:admin');
     Route::patch('/members/{member}', [MemberController::class, 'update'])->middleware('role:admin');
     Route::delete('/members/{member}', [MemberController::class, 'destroy'])->middleware('role:admin');
+
+    // Invitations for addresses without an account: an admin mints a link, the
+    // invitee reads it (public route above) and accepts it once signed in.
+    Route::get('/invitations', [InvitationController::class, 'index'])->middleware('role:admin');
+    Route::post('/invitations', [InvitationController::class, 'store'])->middleware('role:admin');
+    Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy'])->middleware('role:admin');
+    Route::post('/invitations/{token}/accept', [InvitationController::class, 'accept']);
     Route::post('/auth/logout', [AuthController::class, 'logout'])->withoutMiddleware([SetCurrentWorkspace::class]);
 
     // API keys. Admin-only: a key must not mint or revoke keys.

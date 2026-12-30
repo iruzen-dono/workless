@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,11 @@ import { setToken } from "@/lib/auth";
 const fieldClass =
   "bg-ground border-rule text-paper placeholder:text-faint";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next");
+  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +38,7 @@ export default function RegisterPage() {
         workspace_name: workspace || undefined,
       });
       setToken(response.data.token);
-      router.replace("/dashboard");
+      router.replace(destination);
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {
         setError("Mot de passe trop court (8 caractères minimum) ou email déjà utilisé.");
@@ -141,5 +144,13 @@ export default function RegisterPage() {
         </p>
       </Card>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
   );
 }
