@@ -94,6 +94,23 @@ export default function Cockpit() {
   const hbAge = heartbeat ? Math.max(0, Math.round(Date.now() / 1000 - heartbeat)) : null;
   const pending = approvals.data?.data ?? [];
 
+  // File d'attention : la même « une » que le Tableau web — ce qui demande une
+  // décision, en tête. L'ancre est le run le plus récent, pas l'horloge.
+  const recentRuns = runs.data?.data ?? [];
+  const failedRecent = (() => {
+    const anchor = recentRuns.reduce((max, r) => {
+      const t = Date.parse(r.started_at ?? r.created_at ?? "");
+      return Number.isFinite(t) && t > max ? t : max;
+    }, 0);
+    if (!anchor) return [];
+    return recentRuns.filter((r) => {
+      if (r.status !== "failed") return false;
+      const t = Date.parse(r.started_at ?? r.created_at ?? "");
+      return Number.isFinite(t) && anchor - t < 24 * 3600 * 1000;
+    });
+  })();
+  const queueFailed = Number(m["workless_queue_failed"] ?? 0);
+
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
@@ -113,6 +130,40 @@ export default function Cockpit() {
       {metrics.isError && (
         <div style={{ marginTop: 12 }}>
           <ErrorCard message={`Métriques illisibles : ${(metrics.error as Error).message}`} />
+        </div>
+      )}
+
+      {(pending.length > 0 || failedRecent.length > 0 || queueFailed > 0) && (
+        <div
+          className="card"
+          role="region"
+          aria-label="À traiter"
+          style={{
+            marginTop: 16,
+            padding: "10px 14px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 14,
+            alignItems: "baseline",
+          }}
+        >
+          <span className="eyebrow">à traiter</span>
+          {pending.length > 0 && (
+            <Link to="/approvals" style={{ fontSize: 13 }}>
+              {pending.length} approbation{pending.length > 1 ? "s" : ""} en attente →
+            </Link>
+          )}
+          {failedRecent.length > 0 && (
+            <Link to={`/runs/${failedRecent[0].id}`} style={{ fontSize: 13 }}>
+              {failedRecent.length} run{failedRecent.length > 1 ? "s" : ""} en échec dans les
+              dernières 24 h →
+            </Link>
+          )}
+          {queueFailed > 0 && (
+            <Link to="/queue" style={{ fontSize: 13 }}>
+              {queueFailed} job{queueFailed > 1 ? "s" : ""} en échec dans la queue →
+            </Link>
+          )}
         </div>
       )}
 
