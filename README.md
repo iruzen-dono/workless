@@ -328,6 +328,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 | [`docs/desktop.md`](./docs/desktop.md) | The desktop client (Tauri 2 + Rust shell + React webview): stack, native pieces, dev, layout, updates |
 | [`docs/design.md`](./docs/design.md) | The web design system (« Noir »): palette with measured contrast, type, components, per-surface rules |
 | [`docs/recipes.md`](./docs/recipes.md) | Three importable workflows (uptime probe, human gate, nightly export) with the credentials each expects |
+| [`docs/deploy.md`](./docs/deploy.md) | Single-node deployment: what you need, the domain knobs (FRONTEND_URL, NEXT_PUBLIC_*), TLS, upgrades, backups, what it is not |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 

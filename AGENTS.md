@@ -49,7 +49,7 @@ frontend/               Next.js 16 App Router client (React Flow canvas)
 desktop/                Tauri 2 client (Rust shell + React 19 webview, its own design)
                         docs/desktop.md, DESIGN.md, scripts/latest-json.mjs
 docs/                   architecture.md, api.md, operations.md, design.md, steps.md, recipes.md,
-                        desktop.md, agent-integration.md, RELEASING.md, audit.schema.json,
+                        desktop.md, agent-integration.md, RELEASING.md, deploy.md, audit.schema.json,
                         recipes/, demo.gif, cover.png, engine.svg
 .github/workflows/      ci.yml (7 jobs) + codeql.yml (JS/TS) → 9 checks
 WORKLESS.md             the full specification
