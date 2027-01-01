@@ -8,6 +8,32 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 _Nothing yet._
 
+## [1.5.0] - 2027-01-01
+
+### Added
+- **Une invitation expirée reste visible — et révocable.** `GET /api/invitations` ne filtre plus
+  sur `expires_at` : les invitations non acceptées, expirées comprises, restent dans la liste
+  avec `expired: true`. La page Équipe (web) et la page Équipe desktop affichent « expirée » au
+  lieu de la date, et le bouton Révoquer reste là — avant, une invitation morte disparaissait
+  sans laisser de trace.
+- **La note de déploiement — `docs/deploy.md`.** Source + `APP_KEY`, les réglages du domaine à
+  poser avant le premier build (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `FRONTEND_URL`,
+  `CORS_ALLOWED_ORIGINS`), TLS derrière un proxy, backups, upgrades et rollback, la santé
+  (`/up`, `/api/metrics`, heartbeat) et ce que le projet n'est pas : pas de SaaS, nœud unique.
+- **e2e du parcours d'invitation.** `e2e/invitations.spec.ts` clique le chemin entier dans un
+  navigateur : admin → lien → `/invite/{token}` → « créer un compte » (register `?next=`) →
+  retour au lien → « Rejoindre » → `/dashboard`, et `/api/auth/me` dit Acme.
+- **a11y de la page publique.** `/invite/{token}` rejoint la suite axe (labels associés, règles,
+  contraste).
+- **vitest du `?next=`** : login et register reviennent au chemin local, un `?next=//evil…`
+  retombe sur `/dashboard`.
+
+### Fixed
+- **`FRONTEND_URL` manquait au compose** : le backend construit les liens d'invitation avec
+  `config('workless.frontend_url')`, et docker-compose ne la passait pas — un déploiement sur
+  domaine émettait des liens vers `http://localhost:3000`. Elle est maintenant dans
+  `x-app-env` (`${FRONTEND_URL:-http://localhost:3000}`) et documentée dans `.env.example`.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added
