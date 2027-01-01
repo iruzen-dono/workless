@@ -479,8 +479,8 @@ en production — sans ça, aucune planification ne se déclenche.
 
 **État au 2026-12-30 (mesuré, pas estimé) :** 656 tests / 2 743 assertions
 (tous passés sur PostgreSQL en CI), **93 routes `/api`**, 22 types de steps servis par
-`/api/steps/types`, 8 templates, **57 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **91 tests vitest**
-côté frontend (26 fichiers) et **18** côté desktop (5 fichiers), dans la CI, 39 tests Playwright sur 17 specs (web) et 8 sur 3 (desktop), CI à 10 checks
+`/api/steps/types`, 8 templates, **57 migrations**, 11 commandes `workless:*` (+ `schedule:check`), **95 tests vitest**
+côté frontend (28 fichiers) et **18** côté desktop (5 fichiers), dans la CI, 40 tests Playwright sur 17 specs (web) et 8 sur 3 (desktop), CI à 10 checks
 (backend Postgres, frontend, e2e, images Docker, desktop Tauri, ops promtool, analyse PHP,
 analyse TS, audits composer + npm, CodeQL). Les chiffres de
 cette ligne sont re-mesurés à chaque release — voir [[docs/RELEASING]] pour la

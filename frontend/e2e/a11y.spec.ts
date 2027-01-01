@@ -322,3 +322,36 @@ test("an unknown address answers a French 404", async ({ page }) => {
   ).toBeVisible();
   await audit(page, "/404");
 });
+
+test("the public invite page is labelled and passes the rules", async ({ page }) => {
+  const api = await playwrightRequest.newContext({ baseURL: API });
+  const created = await api.post("/api/auth/register", {
+    data: {
+      name: "E2E invite",
+      email: `e2e-invite-${Date.now()}@workless.test`,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "E2E invite",
+    },
+  });
+  expect(created.status()).toBe(201);
+  const token: string = (await created.json()).data.token;
+
+  const invite = await api.post("/api/invitations", {
+    headers: authHeader(token),
+    data: { email: `invitee-${Date.now()}@workless.test`, role: "member" },
+  });
+  expect(invite.status()).toBe(201);
+  const url: string = (await invite.json()).data.url;
+  await api.dispose();
+
+  await page.goto(`/invite/${url.split("/").pop()}`);
+  await expect(page.getByRole("heading", { name: /Rejoindre/ })).toBeVisible();
+
+  await assertLabelsAreAssociated(page, "/invite/{token}");
+  await audit(page, "/invite/{token}");
+
+  const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+  const violations = results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`);
+  expect(violations, violations.join("; ")).toEqual([]);
+});
