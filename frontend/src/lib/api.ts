@@ -784,6 +784,7 @@ export interface InvitationRow {
   email: string;
   role: "admin" | "member";
   expires_at: string;
+  expired: boolean;
   created_at: string | null;
 }
 

@@ -29,7 +29,6 @@ class InvitationController extends Controller
         $invitations = Invitation::query()
             ->where('workspace_id', $workspace->id)
             ->whereNull('accepted_at')
-            ->where('expires_at', '>', now())
             ->orderByDesc('created_at')
             ->get()
             ->map(fn (Invitation $invitation) => $this->row($invitation));
@@ -184,6 +183,7 @@ class InvitationController extends Controller
             'email' => $invitation->email,
             'role' => $invitation->role,
             'expires_at' => $invitation->expires_at->toIso8601String(),
+            'expired' => $invitation->expires_at->isPast(),
             'created_at' => $invitation->created_at?->toIso8601String(),
         ];
     }

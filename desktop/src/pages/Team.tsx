@@ -346,8 +346,8 @@ export default function Team() {
                           {invitation.email}
                         </td>
                         <td>{invitation.role === "admin" ? "admin" : "membre"}</td>
-                        <td style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--faint)" }}>
-                          {fmtDay(invitation.expires_at)}
+                        <td style={{ fontFamily: "var(--mono)", fontSize: 11, color: invitation.expired ? "var(--muted)" : "var(--faint)" }}>
+                          {invitation.expired ? "expirée" : fmtDay(invitation.expires_at)}
                         </td>
                         <td style={{ textAlign: "right", paddingRight: 14 }}>
                           <button

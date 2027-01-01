@@ -209,4 +209,19 @@ class InvitationTest extends TestCase
 
         $this->getJson('/api/invitations')->assertStatus(403);
     }
+
+    public function test_an_expired_invitation_stays_listed_and_can_be_revoked(): void
+    {
+        $invite = $this->invite('charlie@example.test');
+        Invitation::where('id', $invite['id'])->update(['expires_at' => now()->subMinute()]);
+
+        $row = collect($this->getJson('/api/invitations')->assertOk()->json('data'))
+            ->firstWhere('id', $invite['id']);
+
+        $this->assertNotNull($row, 'une invitation expirée reste visible');
+        $this->assertTrue($row['expired']);
+
+        $this->deleteJson('/api/invitations/'.$invite['id'])->assertNoContent();
+        $this->assertDatabaseMissing('invitations', ['id' => $invite['id']]);
+    }
 }

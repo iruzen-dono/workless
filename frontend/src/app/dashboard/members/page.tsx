@@ -397,8 +397,12 @@ export default function MembersPage() {
                   <td className="px-4 py-2.5 text-[11px] text-muted">
                     {invitation.role === "admin" ? "admin" : "membre"}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[11px] text-faint">
-                    expire {fmtDate(invitation.expires_at)}
+                  <td className="px-4 py-2.5 font-mono text-[11px]">
+                    {invitation.expired ? (
+                      <span className="text-muted">expirée</span>
+                    ) : (
+                      <span className="text-faint">expire {fmtDate(invitation.expires_at)}</span>
+                    )}
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <button
